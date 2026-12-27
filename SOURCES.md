@@ -2,13 +2,15 @@
 
 小屋使用已批准的原画与分层图像。Illustration layers created from the owner’s supplied cat references. 房屋、靠躺蛋白、手与手柄、屋顶和房间图层保留原有美术；网页代码添加导航、真实文章标题与动作控制。
 
+首页白天和夜间的横、竖插画以蛋白为原型，使用图像生成工具制作。站名、手写文字、导航和交互由网页排版。游戏柜的三幅场景图随 [game-journal](https://github.com/Llugaes/game-journal) 发布。网页所用 Ma Shan Zheng、Fraunces、Noto Serif SC 与 Caveat 为子集字体，许可随文件保存在 `docs/loft/*-OFL.txt`。
+
 ## 挂画
 
 `docs/assets/art-study/sora2-official-portrait.jpg` 为 1440×2160 原生 2:3 竖版官方美术，来源：[PlayStation《空之轨迹 the 2nd》](https://store.playstation.com/ja-jp/concept/10017650)。版权属于 Falcom 与相关权利人。
 
 ## 游戏游记与封面
 
-[Llugaes 游戏游记](https://llugaes.github.io/game-journal/) 及其公开 `journal-data.json`。已有本地封面映射位于 `docs/assets/journal/manifest.json`。游戏图像版权属于各发行方和权利人；每个条目直接链接原游记。
+[Llugaes 游戏游记](https://llugaes.github.io/game-journal/) 及其公开 `journal-data.json`。首页的选片来自本人已公开的游戏截图，保留原图说及截图编号。近期活动与封面来自 [GitHub 主页的公开记录](https://github.com/Llugaes/Llugaes/blob/main/docs/ACTIVITY.md)。已有本地封面映射位于 `docs/assets/journal/manifest.json`。游戏图像版权属于各发行方和权利人；每个条目直接链接原游记。
 
 ## 双语工具
 
@@ -16,7 +18,7 @@
 
 ## 电视与播放器
 
-电视使用 [Steam《空之轨迹 the 2nd》](https://store.steampowered.com/app/4225980/) 官方宣传片，静音播放，标记为官方素材。活动选择依据为公开 [Llugaes 活动记录](https://github.com/Llugaes/Llugaes/blob/main/data/activity.json)。配置位于 `docs/art-study-video-config.js`。本仓库不保存视频流分片。
+电视使用 [Steam《空之轨迹 the 2nd》](https://store.steampowered.com/app/4225980/) 官方宣传片，由访客点播，静音播放。选片固定，与首页近期排行分开。配置位于 `docs/art-study-video-config.js`。本仓库不保存视频流分片。
 
 HLS.js 1.6.13 的代码与许可位于 `docs/assets/art-study/vendor/`，许可文件为 `HLS-LICENSE.txt`。
 
