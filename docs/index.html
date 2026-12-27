@@ -11,20 +11,16 @@
   <link rel="preload" href="./loft/Brush.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./loft/shared.css?v=2">
   <link rel="stylesheet" href="./loft/welcome.css?v=2">
-  <link rel="stylesheet" href="./loft/play.css">
-  <link rel="modulepreload" href="./loft/expression.js">
-  <script>
-    function enterRoom() {
-      const room=new URLSearchParams(location.hash.slice(1)).get('room')
-      if(['games','films','learning','tools','diary'].includes(room)) location.replace('./house.html'+location.hash)
-    }
-    enterRoom()
-    window.addEventListener('hashchange',enterRoom)
-  </script>
+  <link rel="stylesheet" href="./loft/room.css">
+  <link rel="modulepreload" href="./loft/expression.js?v=4">
+  <link rel="stylesheet" href="./loft/rooms-panel.css">
+  <link rel="stylesheet" href="./loft/paws.css?v=4">
+  <link rel="preload" href="./loft/poses/idle.webp" as="image" type="image/webp" media="(any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)" fetchpriority="low">
+  <script type="module" src="./loft/rooms-panel.js"></script>
   <script src="./loft/light.js?v=2"></script>
-  <script type="module" src="./loft/welcome.js?v=3"></script>
-  <script type="module" src="./loft/window.js"></script>
-  <script type="module" src="./loft/play.js"></script>
+  <script type="module" src="./loft/welcome.js?v=4"></script>
+  <script type="module" src="./loft/window.js?v=4"></script>
+  <script type="module" src="./loft/room.js"></script>
 </head>
 <body>
   <header class="mast over">
@@ -67,7 +63,7 @@
           <p>代码不一定自己写，游戏一定得自己打！</p>
           <div class="doors">
             <a class="open-cabinet" href="./game-journal/"><svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#game"/></svg> 逛游戏柜</a>
-            <a class="open-house" href="./house.html">进互动小屋 <svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#arrow"/></svg></a>
+            <a class="open-house" href="./game-journal/#journey">翻翻游历 <svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#arrow"/></svg></a>
           </div>
         </div>
       </div>
@@ -75,9 +71,11 @@
       <button type="button" class="scene-touch" data-pet hidden aria-label="摸摸蛋白"></button>
       <button type="button" class="scene-touch" data-pad hidden aria-label="帮蛋白按一下手柄"></button>
       <button type="button" class="line-stop" hidden aria-label="点窗外的列车，抽一张游历车票" title="下一站，去哪儿？"><span>下一站？</span></button>
-      <button type="button" class="play-box" data-play hidden aria-label="和蛋白玩一局接卡带">
-        <span><svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#game"/></svg>玩一局</span>
-      </button>
+      <a class="piece floor-case" href="./game-journal/#game=steam-4225980&amp;inspect=open" hidden aria-label="打开地上的《空之轨迹 the 2nd》游戏盒" draggable="false"></a>
+      <a class="piece collection" href="./game-journal/" hidden aria-label="去书架上挑一盒游戏"></a>
+      <a class="piece stereo" href="#tv" hidden aria-label="用耳机旁边的主机看预告片"></a>
+      <a class="piece framed" href="#poster" hidden aria-label="看看相框里的挂画"></a>
+      <a class="piece tea" href="#written" hidden aria-label="喝杯咖啡，翻最近写的游历"></a>
       <button type="button" data-player-switch hidden aria-label="切换到普通鼠标" aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 12 C2 10 2 4 3 3 Q6 4 9 7 Q12 6 15 7 L21 3 Q23 7 21 12 C24 23 0 23 3 12Z"/>
@@ -189,7 +187,8 @@
         <div class="outside">
           <a href="https://steamcommunity.com/profiles/76561198256716552/">Steam ↗</a>
           <a href="https://github.com/Llugaes">GitHub ↗</a>
-          <a href="./house.html">互动小屋 ↗</a>
+          <a href="#tv">放映机 ↗</a>
+          <a href="#poster">挂画 ↗</a>
         </div>
       </div>
       <div class="projects">
@@ -212,6 +211,18 @@
         </article>
       </div>
     </section>
+    <noscript>
+      <div class="wrap still-rooms">
+        <h2>屋里的收藏</h2>
+        <p id="room=games"><a href="./game-journal/#journey">游戏游记</a> · <a href="./game-journal/">游戏柜</a> · <a href="./game-journal/#album">相册</a></p>
+        <p id="room=tools"><a href="https://github.com/Llugaes/bilingual-sora-2nd">空之轨迹 the 2nd 中日双语对话 MOD</a></p>
+        <p id="poster"><a href="./assets/art-study/sora2-official-portrait.jpg">看《空之轨迹 the 2nd》官方挂画</a></p>
+        <p id="tv"><a href="https://store.steampowered.com/app/4225980/">去 Steam 看《空之轨迹 the 2nd》官方宣传片</a></p>
+        <p id="room=films">暂无公开影视记录。</p>
+        <p id="room=learning">暂无公开学习笔记。</p>
+        <p id="room=diary">暂无公开日常记录。</p>
+      </div>
+    </noscript>
   </main>
   <footer class="foot"><div class="wrap">
     <a class="word" href="./"><img src="./loft/danbai.svg" alt=""><span>Llugaes</span></a>
@@ -233,30 +244,6 @@
         <img class="ticket-mark" src="./loft/danbai.svg" alt="">
       </section>
       <footer><button type="button">换一站</button><a href="./game-journal/#journey">出发 ↗</a></footer>
-    </div>
-  </dialog>
-  <dialog class="pocket-game" aria-labelledby="game-name">
-    <div class="console-rim">
-      <div class="console-top">
-        <h2 id="game-name"><svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#game"/></svg>蛋白接卡带</h2>
-        <button type="button" data-game-pause hidden>暂停</button>
-        <button type="button" data-game-close aria-label="收起游戏">×</button>
-      </div>
-      <div class="game-screen" data-stage="intro">
-        <canvas class="playfield" width="1056" height="630" aria-label="移动蛋白接住金色卡带，避开带刺的毛球" tabindex="0" aria-describedby="instructions"></canvas>
-        <div class="play-score" hidden><b data-tally>0 / 5</b><span data-chain></span><span data-time>24 s</span></div>
-        <div class="round-panel">
-          <p class="game-kicker" lang="en">DANBAI　✦　ARCADE</p>
-          <h3 data-banner>今晚玩什么？</h3>
-          <p data-tip>接住 5 张金色卡带，抽一篇游戏评测。</p>
-          <div class="round-actions">
-            <a data-prize hidden></a>
-            <button type="button" data-start>开始游戏</button>
-          </div>
-        </div>
-      </div>
-      <div class="controls-note"><p id="instructions">左右移动鼠标、滑动屏幕或按方向键。避开刺球。</p><a href="./player.html">动作册 ↗</a></div>
-      <p class="sr-only" data-score-note role="status"></p>
     </div>
   </dialog>
 </body>

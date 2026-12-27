@@ -1,19 +1,18 @@
+import { fitCase } from './carpet.js'
 import { coverFrame } from './paint.js'
-import { playmate } from './player.js'
-import { createArcade } from './arcade.js'
-import { journalForGame } from './welcome.js?v=3'
-import { drawPrize } from './round.js'
+import { playmate } from './player.js?v=4'
+import { journalForGame } from './welcome.js?v=4'
+import { drawPrize } from './ticket.js'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
 const view = room.querySelector('.panorama')
 const sunset = view.querySelector('img')
-const box = room.querySelector('[data-play]')
+const box = room.querySelector('.floor-case')
 const toggle = room.querySelector('[data-player-switch]')
 const big = room.querySelector('[data-pet]')
 const pad = room.querySelector('[data-pad]')
 const canvas = document.querySelector('[data-companion]')
-const dialog = document.querySelector('.pocket-game')
 const portrait = matchMedia('(max-width:640px)')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)')
 const stop = room.querySelector('.line-stop')
@@ -21,10 +20,23 @@ const ticket = document.querySelector('.ticket')
 
 function ready() {
   const ctx = canvas.getContext('2d')
-  if (!ctx || typeof Path2D !== 'function' || !root.dataset.light || !dialog.showModal) return
+  if (!ctx || typeof Path2D !== 'function' || !root.dataset.light || !ticket.showModal) return
   const friend = playmate(canvas, toggle)
-  const arcade = createArcade(dialog, journalForGame)
   const routes = []
+  // Start fetching the next document only after someone reaches for the box.
+  // The cabinet handles the hash and still works without prefetch support.
+  let prepared = false
+  function prepare() {
+    if (prepared || navigator.connection?.saveData) return
+    prepared = true
+    const hint = document.createElement('link')
+    hint.rel = 'prefetch'
+    hint.href = new URL('./game-journal/', location.href).href
+    hint.as = 'document'
+    document.head.append(hint)
+  }
+  for (const event of ['pointerenter', 'focus', 'pointerdown'])
+    box.addEventListener(event, prepare, { once: true })
   function reprint() {
     const destination = drawPrize(journalForGame(), routes)
     ticket.querySelector('h2').textContent = destination.title
@@ -42,7 +54,7 @@ function ready() {
       )
   }
   stop.onclick = () => {
-    friend.suspend(true)
+    friend?.suspend(true)
     ticket.showModal()
     room.inert = true
     reprint()
@@ -53,31 +65,10 @@ function ready() {
     if (e.target === ticket) ticket.close()
   })
   ticket.addEventListener('close', () => {
-    if (ticket.open || dialog.open) return
+    if (ticket.open) return
     room.inert = false
-    friend.suspend(false)
+    friend?.suspend(false)
     stop.focus({ preventScroll: true })
-  })
-  function open() {
-    if (dialog.open) return
-    friend.suspend(true)
-    room.dispatchEvent(new Event('playround'))
-    try {
-      arcade.open()
-      room.inert = true
-    } catch (error) {
-      if (dialog.open) dialog.close()
-      friend.suspend(false)
-      console.warn('小游戏暂时无法打开', error)
-    }
-  }
-  dialog.addEventListener('close', () => {
-    if (dialog.open || ticket.open) return
-    if (location.hash === '#arcade')
-      history.replaceState(history.state, '', location.pathname + location.search)
-    room.inert = false
-    friend.suspend(false)
-    box.focus({ preventScroll: true })
   })
   function position() {
     const narrow = portrait.matches
@@ -106,26 +97,44 @@ function ready() {
       height: bh + 'px',
     })
     stop.hidden = bw - crop < 34 || !sunset.naturalWidth
-    const w = Math.max(58, width * area.scale),
-      h = Math.max(42, height * area.scale)
-    const x = view.offsetLeft + area.x + cx * area.scale - w * 0.5
-    const y = view.offsetTop + area.y + cy * area.scale - h * 0.5
-    const cta = room.querySelector('.doors').getBoundingClientRect()
-    const cut =
-      y + h * 0.5 > room.clientHeight - 5 ||
-      x < 16 ||
-      x + w > room.clientWidth - 16 ||
-      (x + room.getBoundingClientRect().left < cta.right + 4 &&
-        room.getBoundingClientRect().top + y - 37 < cta.bottom + 3)
-    box.toggleAttribute('data-corner', cut || !sunset.naturalWidth)
-    Object.assign(box.style, {
-      left: x + 'px',
-      top: Math.min(y, room.clientHeight - h - 1) + 'px',
-      width: w + 'px',
-      height: h + 'px',
-    })
-    box.hidden = false
-    box.title = big.hidden ? '玩一局接卡带' : '点开游戏，或把游戏盒拖给蛋白'
+    function fit(selector, cx, cy, ww, hh) {
+      const a = room.querySelector(selector)
+      const w = Math.max(36, ww * area.scale),
+        h = Math.max(36, hh * area.scale)
+      const left = view.offsetLeft + area.x + cx * area.scale - w / 2
+      const top = view.offsetTop + area.y + cy * area.scale - h / 2
+      const r = room.getBoundingClientRect()
+      const text = room.querySelector('.welcome p').getBoundingClientRect()
+      const limit = room.querySelector('[data-pause-scene]').getBoundingClientRect()
+      const diff =
+        selector === '.framed' && !narrow
+          ? 0
+          : Math.max(
+              0,
+              top + r.top < text.bottom && top + h + r.top > text.top ? text.right - r.left - left + 6 : 0
+            )
+      const cut = limit.width && r.top + top + h > limit.top && r.left + left + w > limit.left - 55
+      a.hidden =
+        !sunset.naturalWidth ||
+        cut ||
+        w - diff < 32 ||
+        top + h < 24 ||
+        top > room.clientHeight - 23 ||
+        left + w < 27 ||
+        left + diff > room.clientWidth - 29
+      Object.assign(a.style, {
+        left: left + diff + 'px',
+        top: top + 'px',
+        width: w - diff + 'px',
+        height: h + 'px',
+      })
+    }
+    fit('.floor-case', cx, cy, width, height)
+    if (typeof DOMMatrix !== 'undefined') fitCase(view, area, narrow)
+    fit('.tea', ...(narrow ? [457, 1245, 166, 176] : [1100, 694, 121, 110]))
+    fit('.collection', ...(narrow ? [983, 697, 223, 113] : [1810, 155, 232, 100]))
+    fit('.stereo', ...(narrow ? [978, 916, 141, 106] : [1760, 331, 187, 109]))
+    fit('.framed', ...(narrow ? [83, 1075, 109, 137] : [607, 542, 99, 61]))
   }
   const geometry = new ResizeObserver(position)
   geometry.observe(view)
@@ -133,83 +142,69 @@ function ready() {
   geometry.observe(room.querySelector('.doors'))
   sunset.addEventListener('load', position)
   sunset.addEventListener('error', position)
-  let drag = null,
-    block = false
-  function cancel() {
-    pad.classList.remove('waiting')
-    big.classList.remove('waiting')
-    box.removeAttribute('data-dragging')
-    friend.carry(false)
+  view.querySelector('.night img').addEventListener('load', position)
+  document.fonts.ready.then(position)
+  position()
+
+  // Pick up the illustrated box on the rug. Dropping it on the controller
+  // opens the same physical edition as clicking the cover.
+  let drag,
+    ignoreClick = false
+  const cancel = () => {
+    if (!drag) return
+    box.removeAttribute('data-carrying')
+    for (const e of [pad, big]) e.classList.remove('waiting')
+    friend?.carry(false)
     drag = null
   }
   box.addEventListener('pointerdown', (e) => {
-    block = false
-    if (big.hidden || reduced.matches || !e.isPrimary || e.button !== 0) return
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, active: false }
+    if (e.button !== 0 || !e.isPrimary || !e.pointerType) return
+    ignoreClick = false
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
     box.setPointerCapture(e.pointerId)
   })
   box.addEventListener('pointermove', (e) => {
-    if (!drag || drag.id !== e.pointerId) return
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y
-    if (!drag.active && Math.hypot(dx, dy) < 8) return
-    if (!drag.active) {
-      box.setAttribute('data-dragging', '')
-      drag.active = true
-      friend.carry(true)
-      const dest = pad.hidden ? big : pad
-      dest.classList.add('waiting')
-    }
-    box.style.setProperty('--drag-x', dx + 'px')
-    box.style.setProperty('--drag-y', dy + 'px')
-  })
-  box.addEventListener('pointerup', (e) => {
-    if (!drag || e.pointerId !== drag.id) return
-    if (!drag.active) {
-      drag = null
+    if (!drag || drag.id !== e.pointerId) {
+      const r = box.getBoundingClientRect()
+      const reach = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
+      view.style.setProperty('--lift-lid', -18 - 39 * reach + 'deg')
       return
     }
-    const over = [big, pad].some((el) => {
-      if (el.hidden) return false
-      const r = el.getBoundingClientRect()
-      return (
-        e.clientX >= r.left - 9 &&
-        e.clientX <= r.right + 9 &&
-        e.clientY >= r.top - 9 &&
-        e.clientY <= r.bottom + 9
-      )
-    })
-    block = true
+    const x = e.clientX - drag.x,
+      y = e.clientY - drag.y
+    if (!drag.moved && Math.hypot(x, y) < 7) return
+    drag.moved = true
+    box.setAttribute('data-carrying', '')
+    box.style.setProperty('--x', x + 'px')
+    box.style.setProperty('--y', y + 'px')
+    friend?.carry(true)
+    const on = [pad, big].includes(document.elementFromPoint(e.clientX, e.clientY))
+    for (const el of [pad, big]) el.classList.toggle('waiting', on)
+  })
+  box.addEventListener('pointerup', (e) => {
+    if (!drag || drag.id !== e.pointerId) return
+    ignoreClick = !!drag.moved
+    const deliver = ignoreClick && [pad, big].includes(document.elementFromPoint(e.clientX, e.clientY))
     cancel()
-    if (over) open()
-  })
-  for (const event of ['lostpointercapture', 'pointercancel'])
-    box.addEventListener(event, () => {
-      if (drag) cancel()
-    })
-  window.addEventListener('blur', () => {
-    if (drag) cancel()
-  })
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && drag) {
-      block = true
-      cancel()
+    if (deliver) {
+      pad.click()
+      setTimeout(() => location.assign(box.href), 320)
     }
   })
   box.addEventListener('click', (e) => {
-    if (e.detail > 0 && block) {
-      block = false
-      return
+    if (ignoreClick && e.detail) {
+      e.preventDefault()
+      ignoreClick = false
     }
-    open()
   })
-  position()
-  const launch = () => {
-    if (location.hash === '#arcade') open()
-    else if (dialog.open) dialog.close()
-  }
-  window.addEventListener('hashchange', launch)
-  launch()
+  for (const type of ['lostpointercapture', 'pointercancel']) box.addEventListener(type, cancel)
+  window.addEventListener('blur', cancel)
+  window.addEventListener('keydown', (e) => {
+    if (drag && e.key === 'Escape') {
+      ignoreClick = true
+      cancel()
+    }
+  })
 }
 ready()
 

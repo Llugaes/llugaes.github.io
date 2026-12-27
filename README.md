@@ -1,38 +1,40 @@
 # 蛋白的游戏快乐屋
 
-[首页](https://llugaes.github.io/)　[互动小屋](https://llugaes.github.io/house.html)　[游戏柜](https://llugaes.github.io/game-journal/)　[游历](https://llugaes.github.io/game-journal/#journey)　[相册](https://llugaes.github.io/game-journal/#album)
+[首页](https://llugaes.github.io/)　[蛋白动作册](https://llugaes.github.io/player.html)　[游戏柜](https://llugaes.github.io/game-journal/)　[游历](https://llugaes.github.io/game-journal/#journey)　[相册](https://llugaes.github.io/game-journal/#album)
 
-首页和游戏柜共用开关灯的偏好。进互动小屋可以翻房间、看最近三篇游历、点播预告片。原来的 `/#room=games` 等房间链接继续有效。微信小程序和公众号在 [关于](https://llugaes.github.io/#about) 里，支持复制名称后在微信搜索。
+首页的书架、列车、相框和主机都能点。画里的台灯与游戏柜共用开关灯设置。原来的 `/#room=games` 等房间链接继续有效。微信小程序和公众号在 [关于](https://llugaes.github.io/#about) 里，支持复制名称后在微信搜索。
 
-## 和蛋白玩
+## 屋里有什么
 
-点右上角的月亮或画里的台灯，蛋白会抱着手柄睡觉。开灯时可以摸头，也可以按一下手柄。列车经过时，放开鼠标一会儿，它还会往窗边看。睡着时轻轻摸它，它会动动耳朵和尾巴。用 Tab 选中这些位置，按空格或回车也能玩。画面右下角可以暂停。此设置跟随浏览器，在首页、游戏柜、游历和相册之间保留。
+- 点台灯或右上角的月亮切换灯光。蛋白晚上继续打游戏。摸头、按手柄、停下来等列车经过，它的反应各不相同。右下角可以暂停背景，离开首屏或切到后台时自动暂停。
+- 点地上的盒子，或者把它拖给蛋白，直接打开[立体游戏盒](https://llugaes.github.io/game-journal/#game=steam-4225980&inspect=open)。书架通往游戏柜。咖啡杯带你翻到最近写的游历。相框里有挂画，主机旁可以点播预告片。
+- 点窗外的轨道，拿一张海湾慢车票。车票上印着一款写过评测的游戏。可以换一站，也可以直接去读。只有本地快照时打开相应的游戏盒。
+- 在桌面浏览器里移动鼠标，小蛋白会朝八个方向走、跑、停下。左键拍爪，右键抬爪，中键双爪扑下，滚轮翻身，来回晃动时会转圈。可点击的地方有一颗小星星标记落点。画里空白处按住 Shift 再点右键可打开浏览器菜单。
+- 画面右下角的猫头切换普通指针和蛋白鼠标。触屏保留原生手势。输入框、评测正文、立体展示和大图弹窗使用普通指针。系统开启减少动态时，背景静止，鼠标默认关闭，可以单独开启。按 Tab 也能在页面上的交互点之间移动。
 
-开启系统的减弱动态效果后直接显示对应的静态插画。离开首屏或切到后台会暂停绘制。画面里的灯在部分宽度可能裁出屏幕，右上角的开关始终可用。脚本或画布不可用时保留原画和文字链接。
+## 动画制作
 
-动画入口在 `docs/loft/window.js`。横版和竖版各用自己的画面坐标。`habits.js` 控制动作与切灯进度，`expression.js` 和 `danbai.js` 绘制蛋白，`seat.js` 和 `outdoors.js` 绘制座位与海湾。更换插画后须在两个方向检查眼睛、灯、手柄、列车和反光的位置。
+横竖版的动画入口在 `docs/loft/window.js`。灯光变化、手柄和眼神由 `habits.js` 协调。`expression.js` 和 `danbai.js` 绘制蛋白。`seat.js`、`outdoors.js` 和 `tide.js` 绘制座位与海湾。更换插画后检查两种画幅下的手柄、眼睛、台灯、列车和反光。
 
-移动鼠标会出现一只小蛋白，金色箭头尖端是实际点击位置。点右下角的猫头可以切回普通鼠标。在[动作册](https://llugaes.github.io/player.html)可以逐帧看它的动作和骨骼。用触屏、开启减少动态效果或强制颜色时保留系统指针。
+鼠标使用离线渲染的 WebP 序列帧。`tabby.js` 定义动作和关节，`sculpt.frag` 与 `studio.mjs` 负责造型和上色。`sprites.js` 读取序列帧，`player.js` 响应鼠标。动作册可以切方向、看骨骼和逐帧检查。首页不依赖 WebGL。
 
-点窗外的轨道可以拿到一张海湾慢车票，目的地是一篇游戏评测。点地上的游戏盒，或把它拖到蛋白手里，进入[接卡带](https://llugaes.github.io/#arcade)。用鼠标、触摸、方向键或 A 和 D 移动，空格暂停。奖品优先从公开游历抽取，只有本地快照时则去对应游戏盒。
-
-用 `node --test scripts/*.test.mjs` 检查姿态、小游戏、抽取规则和站内链接。
+安装 Playwright 并准备好支持 WebGL 2 的 Chromium 后，执行 `node scripts/tabby/bake.mjs` 重新渲染。也可在命令末尾加动作名，如 `left right both`。可通过 `CHROMIUM_PATH` 指定浏览器路径。渲染器对每帧检查轮廓是否越界，左右爪单独渲染八个朝向。
 
 ## 首页从哪儿取内容
 
 - **最近在玩**　读取 [近 14 天摘要](https://raw.githubusercontent.com/Llugaes/Llugaes/main/docs/now.json)，和 [GitHub 主页](https://github.com/Llugaes) 的卡片共用统计时刻。按平台与编号找游戏盒。同名游戏分开处理。未入柜的 Steam 游戏去商店，其他平台去完整记录。
 - **最近写的**　读取游戏柜的 [公开数据](https://llugaes.github.io/game-journal/journal-data.json)。按有正文的评测首次发表日、随笔日期倒排，每款游戏取最新的一篇。修改时间、截图日、最近游玩日不改变这个顺序。
 - **相册**　精选画面和原图说在站内保存，链接带截图编号。点开后可以在游戏柜看大图、回到游戏或打开 Steam 原帖。
-- **其他房间**　`docs/site-content.json` 维护影视、学习笔记、工具和日常。`docs/house.html` 同时包含房间的静态内容。可在浏览器里关闭或暂停动作。
+- **其他房间**　`docs/site-content.json` 维护影视、学习笔记、工具和日常。`docs/house.html` 保留旧地址的查询参数和书签，转回首页的对应内容。
 
-网络异常时，首页保留上次保存的活动日期、文章和配图。互动小屋和首页优先用实时游历，失败时取较新的浏览器缓存或仓库快照。公开页面没有账号接口、投稿入口或微信发送功能。
+网络异常时，首页保留上次保存的活动日期、文章和配图。首页优先用实时游历，失败时取较新的浏览器缓存或仓库快照。公开页面没有账号接口、投稿入口或微信发送功能。
 
 ## 本地预览与检验
 
 在仓库根目录执行以下命令，用浏览器打开 <http://localhost:8000/>。测试和快照脚本使用 Node.js 24，无需额外依赖。
 
 ```sh
-node --test scripts/site.test.mjs
+node --test scripts/*.test.mjs
 python -m http.server 8000 --directory docs
 ```
 
@@ -40,10 +42,10 @@ python -m http.server 8000 --directory docs
 
 ```sh
 node scripts/snapshot.mjs ../game-journal/public ../Llugaes
-node --test scripts/site.test.mjs
+node --test scripts/*.test.mjs
 ```
 
-脚本只读取公开 JSON、指定封面和选片，更新首页静态内容、互动小屋的公告板与地上三盒、相关图片和精简快照。选图列表在脚本的 `selection`。变更后检查 `git diff` 和新增文件，移除不再公开的旧素材。脚本不会采集账号、更新其他仓库或推送。
+脚本只读取公开 JSON、指定封面和选片，更新首页静态内容、相关图片和精简快照。选图列表在脚本的 `selection`。变更后检查 `git diff` 和新增文件，移除不再公开的旧素材。脚本不会采集账号、更新其他仓库或推送。
 
 ## 发布
 

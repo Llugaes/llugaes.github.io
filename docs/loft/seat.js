@@ -37,8 +37,8 @@ export function seat(portrait, night) {
     ctx.fillRect(x + 4, y + 6, 3, 6)
     if (i % 2) ctx.fillRect(x + 11, y + 6, 4, 6)
   }
-  for (let i = 0; i < 63; i++) {
-    const x = 45 + i * 7.5
+  for (let i = 0; i < 24; i++) {
+    const x = 54 + i * 8.5
     const y = 119 + 35 * Math.sin(i * 2.72) + 45 * Math.sin(i * 0.19) - 0.03 * x
     if (i % 3 === 0) oval(x, y, 2.1, 2.3, tone('#f6c77e', '#c39ba6'))
   }

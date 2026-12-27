@@ -1,5 +1,5 @@
 import { brush } from './paint.js'
-import { face } from './expression.js'
+import { face } from './expression.js?v=4'
 
 function body(b, m) {
   const { ctx, draw, oval, cut, grad, glow, tone, at } = b
@@ -14,7 +14,7 @@ function body(b, m) {
     tone('#b68b9d', '#69639e')
   )
   at(511, 692, 0, 1, 0.43, () => oval(0, 0, 411, 411, glow(0, 0, 411, '#050620df', '#070b2699', '#0a102800')))
-  at(651, 672, -0.007 * m.inhale, 1 + 0.008 * m.inhale, 1 + 0.024 * m.inhale, () => {
+  at(651, 672, -0.007 * m.inhale, 1 + 0.013 * m.inhale, 1 + 0.035 * m.inhale + 0.03 * m.leap, () => {
     ctx.translate(-651, -672)
     const body = draw(
       'M111 539 Q171 502 252 485 Q354 391 713 411 C904 422 960 584 873 696 Q810 754 637 739 C480 707 222 607 111 648Z',
@@ -46,8 +46,8 @@ function body(b, m) {
 function tail(b, m) {
   const { draw, cut, grad, tone, at, oval, glow } = b
   const { down, inhale, beat, curl, rumble } = m
-  const dx = -111 * down + 14 * curl
-  const dy = -33 * curl - 4.6 * beat * (1 - down) - 1.5 * inhale + 2 * rumble
+  const dx = -111 * down + 22 * curl
+  const dy = -47 * curl - 8.6 * beat - 15 * m.leap * (1 - down) - 1.5 * inhale + 2 * rumble
   const x = 636 + dx,
     y = 744 + dy
   const broad = down * 10
@@ -61,7 +61,15 @@ function tail(b, m) {
   at(x + 67, 773, -0.13, 1, 0.47, () => oval(0, 0, 206, 206, glow(0, 0, 206, '#080924da', '#07042100')))
   draw(
     body,
-    grad(721, 549, 786, 803, tone('#c39eaa', '#8e8abd'), tone('#efd0c5', '#c5bfe3'), tone('#d6b5b9', '#8982b9')),
+    grad(
+      721,
+      549,
+      786,
+      803,
+      tone('#c39eaa', '#8e8abd'),
+      tone('#efd0c5', '#c5bfe3'),
+      tone('#d6b5b9', '#8982b9')
+    ),
     ink,
     4.3
   )
@@ -111,9 +119,10 @@ function controller(b, m) {
   const { draw, grad, cut, oval, glow, at, alpha, tone } = b
   const { down, headX, headY, inhale, buttons, tilt, beat, lift } = m
   const awake = 1 - down
-  const angle = 0.162 + 0.035 * down + tilt * 0.06 - 0.02 * buttons - 0.086 * m.leap
-  const ox = 259 + headX * 3 - down * 10 + tilt * 7
-  const oy = 634 + down * 7 - inhale * 2 + 5 * buttons + awake * (beat * 2 + 3 * headY) - lift * 6 - 12 * m.leap
+  const angle = 0.162 + 0.035 * down + tilt * 0.092 - 0.054 * buttons - 0.126 * m.leap
+  const ox = 259 + headX * 5 - down * 10 + tilt * 13 - 8 * m.leap
+  const oy =
+    634 + down * 7 - inhale * 2 + 9 * buttons + awake * (beat * 4 + 4 * headY) - lift * 6 - 29 * m.leap
   at(ox, oy, angle, 1 - 0.03 * down, 1, () => {
     const shell = grad(0, -61, 0, 46, '#48384b', '#242842', '#101427', '#0b0b1a')
     const edge = '#0d0a19'
@@ -149,7 +158,7 @@ function controller(b, m) {
         draw('M-17 -19 L20 -21', null, '#78748b', 2.7)
         oval(-4, -48, 45, 14, '#25283b', edge, 4)
         oval(-5, -52, 36, 13, '#13131e', '#070511', 3)
-        const travel = sign === -1 ? 6 * beat * awake + headX * 4 : -buttons * 6
+        const travel = sign === -1 ? 10 * beat * awake + headX * 7 : -buttons * 10
         at(travel, -68 + (sign === 1 ? 6 * buttons : 0), 0.045 * travel, 1, 1, () => {
           draw('M-25 0 H23 L20 18 H-21Z', '#090b16')
           oval(0, 1, 35, 14, '#171727', '#100d19', 3)
@@ -169,14 +178,19 @@ function controller(b, m) {
       tone('#debbc0', '#9a91c8')
     )
     const ink = tone('#522f39', '#202042')
-    at(-161 + 1.5 * beat, -6 + 2 * inhale, 0, 1, 1, () => {
+    at(-151 + 8 * beat, -8 + 3 * inhale - 4 * beat, -0.075 * beat, 1, 1, () => {
       draw('M-37 -32 Q-37 -54 10 -70 L14 -32Z', fur)
-      draw('M-39 -54 C-87 -5 -31 90 -1 71 Q13 63 4 44 Q27 40 15 10 Q49 0 33 -34 Q13 -82 -39 -54Z', fur, ink, 3.5)
+      draw(
+        'M-39 -54 C-87 -5 -31 90 -1 71 Q13 63 4 44 Q27 40 15 10 Q49 0 33 -34 Q13 -82 -39 -54Z',
+        fur,
+        ink,
+        3.5
+      )
       draw('M-36 -52 Q-11 -80 18 -54 Q-35 -67 -52 19 Q-64 -23 -36 -52', warm)
       draw('M-14 2 Q7 25 22 5 Q3 11 -14 2 M-20 34 Q-1 56 11 42 Q-5 48 -20 34Z', tone('#bd898d', '#8578a6'))
       draw('M-32 42 Q-11 65 4 62 Q-6 76 -32 42Z', '#8b576b33')
     })
-    at(152, -2 + buttons * 6, -0.05 * buttons, 1, 1, () => {
+    at(149 - 6 * buttons, -4 + buttons * 11, -0.093 * buttons, 1, 1, () => {
       const paw = draw(
         'M80 -30 C58 -55 25 -79 -17 -61 C-53 -46 -61 -2 -42 4 Q-55 46 -17 45 C-12 74 55 68 84 22 Q99 -13 80 -30Z',
         fur
@@ -194,6 +208,10 @@ function controller(b, m) {
         'M-45 7 Q-35 -8 -10 -12 Q-36 -1 -43 12 M-20 48 Q-15 31 10 19 Q-14 35 -15 52Z',
         tone('#a97880', '#7e719b')
       )
+    })
+    alpha((0.28 + 0.65 * m.night) * m.screen, () => {
+      oval(0, -42, 116, 75, glow(0, -44, 82, '#96e6ff', '#4777ff00'))
+      draw('M-35 -44 H35', null, '#cff8ff', 8)
     })
     alpha(awake * buttons, () => oval(0, -43, 44, 10, glow(0, -44, 37, '#fffadc8b', '#ffdf7900')))
     alpha(m.rally, () => {

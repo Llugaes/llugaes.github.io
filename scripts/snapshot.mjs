@@ -70,36 +70,6 @@ for (const [key, value] of [
   if (!home.includes(start) || !home.includes(end)) throw Error(key)
   home = home.slice(0, home.indexOf(start) + start.length) + value + home.slice(home.indexOf(end))
 }
-const ground = entries
-  .map(
-    (g, i) =>
-      `<a class="floor-cartridge" href="${g.source}" aria-label="${e(g.title)}" transform="translate(${475 + i * 61} ${756 + i * 3}) skewX(${-6 + i * 2}) rotate(${-5 + i * 4} 29 15)"><title>${e(g.title)}</title><image width="58" height="30" href="${e(g.cover)}" preserveAspectRatio="xMidYMid slice"/><rect width="58" height="30" fill="none" stroke="#ad9276" stroke-width=".65" pointer-events="none"/></a>`
-  )
-  .join('')
-const board = entries
-  .map(
-    (g, i) =>
-      `<a class="board-link" href="${g.source}" aria-label="${e(g.title)} · 打开游戏盒" data-board-id="${g.id}"><title>${e(g.title)}</title><text x="175" y="${690 + i * 38}" transform="rotate(-2 175 ${690 + i * 38})" data-full-title="${e(g.title)}">${e(g.title.length > 12 ? g.title.slice(0, 10) + '…' : g.title)}</text></a>`
-  )
-  .join('')
-const cards = entries
-  .map(
-    (g) =>
-      `<a class="entry-card" data-content-key="${g.id}" href="${g.source}"><div class="cover"><img src="${e(g.cover)}" alt="" width="460" height="215" loading="lazy"><span class="cover-fallback" aria-hidden="true">封面暂时不可用</span></div><h3>${e(g.title)}</h3><span class="meta"><time datetime="${g.authoredDate}">${g.authoredDate}</time> · 打开游戏盒 ↗</span></a>`
-  )
-  .join('')
-const house = (await readFile(file('house.html'), 'utf8'))
-  .replace(/<g id="board-current-links">.*?<\/g>/, () => `<g id="board-current-links">${board}</g>`)
-  .replace(/<g id="ground-cards">.*?<\/g>/, () => `<g id="ground-cards">${ground}</g>`)
-  .replace(
-    /<div class="entry-grid">.*?<\/div><a class="panel-link"/,
-    () => `<div class="entry-grid">${cards}</div><a class="panel-link"`
-  )
-  .replace(
-    /<script id="journal-preview" type="application\/json">.*?<\/script>/,
-    () =>
-      `<script id="journal-preview" type="application/json">${JSON.stringify(entries).replaceAll('<', '\\u003c')}</script>`
-  )
 await mkdir(file('loft/frames'), { recursive: true })
 for (const [src, dest] of files) await copyFile(path.join(journal, src), file(dest))
 await mkdir(file('loft/playing'), { recursive: true })
@@ -113,7 +83,6 @@ for (const g of entries)
 await writeFile(file('assets/journal/manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
 await writeFile(file('journal-fallback.json'), JSON.stringify(snapshot) + '\n')
 await writeFile(file('index.html'), home)
-await writeFile(file('house.html'), house)
 console.log(
   'Snapshot',
   snapshot.games.length,

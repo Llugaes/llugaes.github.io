@@ -1,0 +1,345 @@
+.still-rooms {
+  padding-block: 22px 44px;
+}
+.still-rooms p {
+  margin-block: 0.72em;
+}
+.still-rooms :target {
+  color: var(--accent);
+}
+
+/* The bridge doubles as the ticket window. */
+.line-stop {
+  position: absolute;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+}
+.line-stop span {
+  position: absolute;
+  bottom: 93%;
+  padding: 3px 10px;
+  white-space: nowrap;
+  color: #fff1cb;
+  font: 600 12px/1.62 var(--body);
+  background: #101630de;
+  border: 1px solid #fff0c85c;
+  border-radius: 24px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: 0.24s;
+  pointer-events: none;
+}
+.line-stop:is(:focus-visible, :hover) span {
+  opacity: 1;
+  transform: none;
+}
+html:has(.ticket[open]) {
+  overflow: hidden;
+}
+.ticket {
+  width: min(455px, 90vw);
+  max-height: 93dvh;
+  border: none;
+  border-radius: 13px;
+  padding: 0;
+  background: none;
+  margin: auto;
+  color: #27233b;
+  filter: drop-shadow(0 17px 33px #08051c62);
+}
+.ticket::backdrop {
+  background: #110f2d82;
+  backdrop-filter: blur(5px);
+}
+.ticket .stub {
+  background: #fff0d0;
+  overflow: hidden;
+  border-radius: 12px;
+  mask-image:
+    radial-gradient(circle at 0 calc(100% - 73px), transparent 9px, #000 9.6px),
+    radial-gradient(circle at 100% calc(100% - 73px), transparent 9px, #000 9.6px);
+  mask-composite: intersect;
+}
+.ticket header,
+.ticket p,
+.ticket footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ticket header {
+  background: #923e2e;
+  color: #fff0cf;
+  height: 49px;
+  padding: 0 15px 0 25px;
+  font-size: 14px;
+  letter-spacing: 0.055em;
+}
+.ticket header button {
+  width: 35px;
+  height: 37px;
+  font: 24px/1 system-ui;
+  color: inherit;
+}
+.ticket section {
+  position: relative;
+  padding: 24px 26px 19px;
+  transform-origin: 50% 0;
+}
+.ticket .leaving {
+  font: 15px/1.7 var(--body);
+  color: #784534;
+}
+.ticket .leaving::after {
+  content: '　 ↓';
+  font-size: 19px;
+}
+.ticket h2 {
+  font: 680 clamp(22px, 4vw, 31px)/1.35 var(--body);
+  margin: 4px 0 19px;
+  max-width: 81%;
+  text-wrap: balance;
+}
+.ticket .ticket-mark {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  right: 22px;
+  top: 27px;
+  border-radius: 50%;
+  rotate: 12deg;
+  border: 1px dashed #984e3e;
+  padding: 5px;
+  opacity: 0.82;
+}
+.ticket p {
+  color: #724934;
+  gap: 6px;
+  flex-wrap: wrap;
+  font: 14px/1.65 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.ticket footer {
+  height: 73px;
+  padding: 0 22px;
+  border-top: 2px dashed #98594861;
+  background: #ffdfa4a1;
+  font-size: 15px;
+}
+.ticket footer a {
+  border-radius: 25px;
+  padding: 8px 22px;
+  text-decoration: none;
+  background: #342d50;
+  color: #fff0d0;
+  font-weight: 630;
+}
+.ticket footer button {
+  padding: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .ticket[open] .stub {
+    animation: snip 0.52s cubic-bezier(0.17, 0.82, 0.24, 1);
+  }
+  @keyframes snip {
+    0% {
+      transform: perspective(850px) rotateX(-41deg) translateY(-14%) rotateZ(-5deg);
+      opacity: 0.45;
+    }
+    77% {
+      transform: perspective(850px) rotateX(4deg) translateY(0) rotateZ(1deg);
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  html[data-motion='on'] :is(.now-art, .photo, .tearoff, .mod-photo, .pen) {
+    transition:
+      transform 0.37s cubic-bezier(0.2, 0.85, 0.22, 1),
+      box-shadow 0.49s;
+  }
+  html[data-motion='on'] [data-lift] {
+    transform: perspective(820px) rotateX(var(--tip-y, 0deg)) rotateY(var(--tip-x, 0deg)) translateZ(14px);
+    box-shadow:
+      var(--cast, 0) 18px 29px -14px #0d0c2c80,
+      0 4px 1px #1a163225;
+  }
+  html[data-motion='on'] .now-art[data-lift]::after,
+  html[data-motion='on'] .photo[data-lift]::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      116deg,
+      transparent 0%,
+      #fff0c403 calc(var(--spot) - 29%),
+      #ffefcc2b var(--spot),
+      #dff2ff0a calc(var(--spot) + 17%),
+      transparent 100%
+    );
+    box-shadow: inset 0 0 0 1px #fffad85e;
+  }
+  .photo {
+    position: relative;
+  }
+  .panorama canvas[data-detail='danbai'] {
+    transform: translate3d(var(--near-x, 0), var(--near-y, 0), 0);
+  }
+  .panorama canvas[data-detail='pollen'] {
+    transform: translate3d(var(--light-x, 0), var(--light-y, 0), 0);
+  }
+  .panorama canvas:is([data-detail='danbai'], [data-detail='pollen']) {
+    transition: transform 0.56s cubic-bezier(0.23, 0.83, 0.36, 1);
+  }
+  .panorama {
+    transition: transform 0.8s cubic-bezier(0.23, 0.83, 0.36, 1);
+  }
+  html[data-motion='on'] .panorama[data-depth] {
+    transform: scale(1.012) translate(var(--far-x, 0), var(--far-y, 0));
+  }
+  html[data-motion='off'] .panorama canvas {
+    transform: none;
+  }
+}
+
+.piece {
+  position: absolute;
+  display: block;
+  border-radius: 22px;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.piece:focus-visible {
+  outline: 2px solid #ffe39e;
+  outline-offset: 2px;
+}
+.piece::before {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #fff1b043, transparent);
+  opacity: 0;
+  transition: opacity 0.28s;
+}
+.piece:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+.floor-case {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.floor-case[data-carrying]::after {
+  content: '';
+  position: absolute;
+  left: 32%;
+  top: 8%;
+  width: 39%;
+  aspect-ratio: 3/4;
+  border-radius: 5%;
+  border: 2px solid #547fc3;
+  background: #2a4288 url('../assets/art-study/sora2-official-portrait.jpg') center/cover;
+  box-shadow:
+    -4px 3px #102751,
+    0 9px 13px #0c0b237a;
+  transform: translate(var(--x), var(--y)) perspective(450px) rotateY(-21deg) rotateZ(-9deg);
+  pointer-events: none;
+}
+.vista .waiting {
+  background: radial-gradient(closest-side, #b6efff68, transparent);
+}
+
+.rug-model,
+.rug-model > div,
+.rug-model .paper {
+  position: absolute;
+  width: 120px;
+  height: 159px;
+  transform-origin: 0 50%;
+  left: 0;
+  top: 0;
+  border-radius: 3px;
+}
+.rug-model {
+  pointer-events: none;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+  visibility: hidden;
+  transition: visibility 0s 0.56s;
+}
+.rug-model .tray {
+  background: linear-gradient(135deg, #142046, #284998 69%, #1d3390);
+  border: 4px solid #3a5ca0;
+  box-shadow: inset 1px 2px 8px #081137b0;
+}
+.rug-model .tray i {
+  position: absolute;
+  width: 99px;
+  height: 99px;
+  border-radius: 50%;
+  top: 26px;
+  left: 5px;
+  background:
+    radial-gradient(
+      closest-side,
+      #13244c 0 12%,
+      #e3eaff 13% 16%,
+      transparent 17% 88%,
+      #a5abce 89% 93%,
+      transparent 94%
+    ),
+    conic-gradient(#e2c199, #eff9ff, #9cb4e6, #a297da, #ffbf90, #fcf1ce, #7564ab, #354687, #c2faf8, #e2c199);
+  box-shadow: 0 0 0 4px #111f4a;
+}
+.rug-model .jacket {
+  transform: rotateY(0deg);
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.21, 0.78, 0.2, 1);
+}
+.rug-model .paper {
+  overflow: hidden;
+  background: #192e6a;
+  outline: 2.5px solid #2e457a;
+  box-shadow:
+    0 6px 0 #112153,
+    1px 9px 5px #0b104455;
+}
+.rug-model .paper b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background-position: 0 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.rug-model .paper b + b {
+  opacity: 0;
+  transition: opacity 1s;
+}
+[data-light='off'] .rug-model .paper b + b {
+  opacity: 1;
+}
+.rug-model .paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, #feeec634, transparent 52%, #f6e7d736);
+  box-shadow: inset 0 2px #f5e3bd91;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .vista:has(.floor-case:is(:hover, :focus-visible):not([data-carrying])) .rug-model {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  html[data-motion='on']
+    .vista:has(.floor-case:is(:hover, :focus-visible):not([data-carrying]))
+    .rug-model
+    .jacket {
+    transform: rotateY(var(--lift-lid, -34deg));
+  }
+}

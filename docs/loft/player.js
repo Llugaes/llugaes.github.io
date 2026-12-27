@@ -1,359 +1,451 @@
-import { kitten } from './kitten.js'
-import { actions } from './puppet.js'
+import { clips, contactPoint, impactFrame } from './tabby.js'
+import { fetchPose, frameAt, renderPose, directionOf } from './sprites.js'
 
 const root = document.documentElement
-const limit = (x, min, max) => Math.max(min, Math.min(max, x))
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const systemZones =
+  'dialog,[role="dialog"],.review-copy,.bench-field,.case-stage,.viewer,input,select,textarea,[contenteditable="true"],video,iframe,[data-native-cursor]'
+const links = 'a[href],button:not([disabled]),summary,[role="button"]'
+const clicks = ['left', 'both', 'right']
+const warm = ['idle', 'left', 'right', 'both', 'walk', 'run', 'roll']
+const pointerBox = 296
 
 export function playmate(canvas, button) {
+  const pixel = canvas.getContext('2d')
+  if (!pixel) return
   const fine = matchMedia('(any-pointer: fine)')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const contrast = matchMedia('(forced-colors: active)')
-  const pixel = canvas.getContext('2d')
-  if (!pixel) return
   let enabled = true,
-    active = false,
-    raf = 0,
-    previous = 0,
-    clock = 0,
-    lastDraw = 0
-  let width = 0,
-    height = 0,
-    dx = -0.56,
-    dy = 1,
-    x = 0,
-    y = 0,
-    last = -1,
-    speed = 0
-  let task = '',
-    since = 0,
-    held = false,
     suspended = false,
-    special = '',
-    over = ''
-  let shake = 0,
-    ahead = 0,
-    sign = 0,
+    active = false,
+    ready = false,
+    reduceMode = reduced.matches
+  let starting = false,
+    retry = 0,
+    retries = 0,
+    waitForPage = false,
+    face = 0
+  const inDrawing = (e) =>
+    !!e.target.closest?.('.vista,.scene') && !e.target.closest?.('a,button,img,video,summary')
+  let x = 0,
+    y = 0,
+    speed = 0,
+    dir = -2,
+    since = 0,
+    clock = 0,
+    lastMove = 0,
+    previous = 0,
+    raf = 0
+  let task = '',
+    start = 0,
+    shown = '',
+    hot = false,
+    carrying = false
+  let lastX = 0,
+    lastY = 0,
     turnX = 0,
     turnY = 0,
-    lastSign = -10
-  let offsetX = 37,
-    offsetY = 28,
-    sideX = 1,
-    sideY = 1,
-    size = 0.61,
-    shown = ''
-  const allowed = () =>
-    !reduced.matches && !contrast.matches && root.dataset.motion !== 'off' && !document.hidden
-  const show = () => enabled && allowed() && !suspended && fine.matches
-  const permanent = (value) => {
-    try {
-      localStorage.setItem('loft-player', value ? 'on' : 'off')
-    } catch {}
-  }
-  const change = () => {
-    const base = enabled ? '切换到普通鼠标' : '切换到蛋白鼠标'
-    button.hidden = !allowed() || !fine.matches
-    button.title = base
-    button.setAttribute('aria-label', base)
-    button.setAttribute('aria-pressed', String(enabled))
-    if (!show()) clear()
-  }
-  function reset() {
-    try {
-      enabled = localStorage.getItem('loft-player') !== 'off'
-    } catch {}
-    change()
-  }
-  function setTask(key) {
-    task = key
-    since = clock
-    tick()
-  }
+    sign = 0,
+    flips = 0,
+    changed = 0,
+    stroke = 0
+  let destX = 0,
+    destY = 0,
+    size = 0,
+    painted = '',
+    pendingWake = 0
+  const allowed = () => !contrast.matches && fine.matches
+  const show = () => enabled && allowed() && !suspended && !document.hidden
   function clear() {
     if (raf) cancelAnimationFrame(raf)
-    raf = previous = 0
-    active = held = false
-    last = -1
-    over = task = special = ''
-    speed = shake = 0
-    root.removeAttribute('data-player')
+    raf = previous = lastMove = speed = sign = flips = 0
+    carrying = active = hot = false
+    task = shown = painted = ''
+    waitForPage = false
     canvas.hidden = true
+    root.removeAttribute('data-player')
+  }
+  function change() {
+    if (button) {
+      button.hidden = !allowed()
+      const label = enabled ? '切换到普通鼠标' : '切换到蛋白鼠标'
+      button.title = label
+      button.setAttribute('aria-label', label)
+      button.setAttribute('aria-pressed', String(enabled))
+    }
+    if (!show()) return clear()
+    if (!ready && !starting && !retry) {
+      starting = true
+      fetchPose('idle').then((sheet) => {
+        starting = false
+        if (ready || !show()) return
+        if (!sheet) {
+          const delay = Math.min(60000, 2500 * 2 ** Math.min(5, retries++))
+          retry = setTimeout(() => {
+            retry = 0
+            if (show() && active) change()
+          }, delay)
+          return
+        }
+        ready = true
+        if (active) tick()
+        for (const clip of warm.slice(1)) fetchPose(clip)
+      })
+    }
+  }
+  function restore() {
+    reduceMode = reduced.matches
+    let mode = null
+    try {
+      mode = localStorage.getItem(reduced.matches ? 'loft-player-reduced' : 'loft-player')
+    } catch {}
+    enabled = reduced.matches ? mode === 'on' : mode !== 'off'
+    change()
   }
   function tick() {
-    if (!raf && active && show()) raf = requestAnimationFrame(frame)
+    if (ready && active && show() && !raf) raf = requestAnimationFrame(frame)
   }
-  function begin(e) {
+  function action(name) {
+    task = name
+    if (clicks.includes(name)) {
+      const side = x < innerWidth / 2 ? -1 : 1
+      face = x < 105 || x > innerWidth - 105 || dir === 0 || Math.abs(dir) > 2 ? side * 2 : dir
+      if (name === 'both') face = Math.sign(face)
+    }
+    start = clock
+    painted = ''
+    tick()
+  }
+  function notice(e) {
+    if (reduceMode !== reduced.matches) restore()
     if (
-      e.pointerType !== 'mouse' ||
       !show() ||
-      e.target.closest?.('input,textarea,select,[contenteditable="true"],dialog')
+      e.pointerType !== 'mouse' ||
+      e.target.closest?.(systemZones) ||
+      document.querySelector('dialog[open]')
     ) {
       if (active) clear()
       return false
     }
     if (!active) {
-      width = innerWidth
-      height = innerHeight
-      const ratio = Math.min(devicePixelRatio || 1, 2.5)
-      canvas.width = canvas.height = Math.round(228 * ratio)
+      const style = getComputedStyle(canvas)
+      if (style.position !== 'fixed' || style.pointerEvents !== 'none') return false
+      const ratio = Math.min(2, devicePixelRatio || 1)
+      canvas.width = canvas.height = Math.round(pointerBox * ratio)
       pixel.setTransform(
-        canvas.width / 228,
+        canvas.width / pointerBox,
         0,
         0,
-        canvas.height / 228,
-        (114 * canvas.width) / 228,
-        (114 * canvas.width) / 228
+        canvas.width / pointerBox,
+        canvas.width / 2,
+        canvas.height / 2
       )
-      clock = lastDraw = 0
-      last = -1
-      sideX = e.clientX > width - 80 ? -1 : 1
-      sideY = e.clientY > height - 80 ? -1 : 1
-      offsetX = sideX * 32
-      offsetY = sideY * 27
+      pixel.imageSmoothingQuality = 'high'
+      clock = start = since = 0
+      lastX = turnX = x = e.clientX
+      lastY = turnY = y = e.clientY
+      dir = x < innerWidth / 2 ? -2 : 2
       active = true
+      size = 0
+      if (!ready) change()
+      fetchPose('sit')
     }
+    hot = !!e.target.closest?.(links)
     return true
   }
-  function notice(target) {
-    const el = target?.closest?.('a,button,[data-play],#calendar')
-    if (!el) {
-      over = ''
-      return
-    }
-    if (el.matches('.photo,[href*="#album"],[data-step]')) over = 'camera'
-    else if (el.matches('.post,[href*="#journey"]')) over = 'book'
-    else if (el.closest('#calendar')) over = 'calendar'
-    else if (el.matches('[data-pet]')) over = 'purr'
-    else if (el.matches('[data-lamp],[data-switch-light]')) over = 'lamp'
-    else if (el.matches('[data-play]')) over = 'carry'
-    else over = 'sit'
-  }
-  function aim(e) {
-    const now = performance.now()
-    const delta = Math.max(6, now - last)
-    const vx = e.clientX - x,
-      vy = e.clientY - y
-    const length = Math.hypot(vx, vy)
-    if (last >= 0 && length > 0.5) {
-      if (shown === 'sleep' || shown === 'lie') setTask('wake')
-      speed = Math.min(2, speed * Math.exp(-delta / 36) * 0.36 + (0.72 * length) / delta)
-      const blend = length > 11 || delta > 50 ? 1 : 0.56
-      dx += (vx / length - dx) * blend
-      dy += (vy / length - dy) * blend
-      const a =
-        Math.abs(e.clientX - turnX) > Math.abs(e.clientY - turnY) ? e.clientX - turnX : e.clientY - turnY
-      if (Math.abs(a) > 30) {
-        const direction = Math.sign(a)
-        if (clock - lastSign > 0.36) shake = 0
-        if (sign && sign !== direction && !held && speed > 0.42) {
-          shake++
-          if (shake >= 6 && task !== 'dizzy') {
-            setTask('dizzy')
-            shake = 0
-          } else if (shake === 3 && task !== 'dizzy') setTask('purr')
+  function move(e) {
+    if (!notice(e)) return
+    waitForPage = false
+    const now = performance.now(),
+      dt = clamp(now - lastMove, 7, 67)
+    const dx = e.clientX - lastX,
+      dy = e.clientY - lastY,
+      d = Math.hypot(dx, dy)
+    if (lastMove && d >= 1.5) {
+      if (shown === 'sleep' || shown === 'lie') action('wake')
+      else if (task === 'wake' && clock - start > 0.21) task = ''
+      const fast = d / dt
+      speed = clamp(speed * 0.38 + fast * 0.62, 0, 4)
+      const angle = directionOf(dx, dy, dir)
+      if (d > 3 || angle === dir || now - lastMove > 88) {
+        dir = angle
+        lastX = e.clientX
+        lastY = e.clientY
+      }
+      const vx = e.clientX - turnX,
+        vy = e.clientY - turnY
+      const delta = Math.abs(vx) > Math.abs(vy) ? vx : vy
+      if (Math.abs(delta) > 33) {
+        if (clock - changed > 0.298) flips = 0
+        if (sign && sign !== Math.sign(delta) && !e.buttons && speed > 0.48) {
+          flips++
+          if (flips >= 6 && task !== 'dizzy') {
+            action('dizzy')
+            flips = 0
+          } else if (flips === 3 && !task) action('purr')
         }
-        sign = direction
-        lastSign = clock
+        sign = Math.sign(delta)
+        changed = clock
         turnX = e.clientX
         turnY = e.clientY
       }
-    } else if (last < 0) {
-      turnX = e.clientX
-      turnY = e.clientY
-      lastSign = -10
-      sign = 0
+      if (clicks.includes(task) && clock - start > 0.135 && d > 4) task = ''
     }
     x = e.clientX
     y = e.clientY
-    last = now
-    if (x > width - 80) sideX = -1
-    else if (x < width - 128) sideX = 1
-    if (y > height - 83) sideY = -1
-    else if (y < height - 126) sideY = 1
-    notice(e.target)
-    // The little arrow is exactly at the DOM event coordinate. Only the pet
-    // has inertia, so a fast click never activates the previous target.
-    canvas.style.transform = 'translate3d(' + (x - 114) + 'px,' + (y - 114) + 'px,0)'
+    lastMove = now
+    canvas.style.transform = 'translate3d(' + (x - pointerBox / 2) + 'px,' + (y - pointerBox / 2) + 'px,0)'
     tick()
   }
+
   function frame(now) {
     raf = 0
-    if (!active || !show()) {
-      clear()
-      return
-    }
-    const dt = previous ? Math.min(0.07, (now - previous) * 0.001) : 0
+    if (!active || !show()) return clear()
+    const dt = previous ? Math.min((now - previous) / 1000, 0.11) : 0
     previous = now
     clock += dt
-    const idle = Math.max(0, (now - last) * 0.001)
-    if (idle > 0.07) speed *= Math.exp(-dt * 20)
-    const dark = root.dataset.light === 'off'
-    if (task && !held && clock - since >= actions[task][1]) task = ''
-    const walking = idle < 0.119 && speed > 0.026
-    let next = special || task
+    const idle = Math.max(0, (now - lastMove) / 1000)
+    const motion = idle < 0.114 && speed > 0.023
+    if (task && clock - start >= clips[task][1]) task = ''
+    if (idle > 0.082) speed *= Math.exp(-dt * 23)
+    let next = carrying ? 'push' : task
     if (!next) {
-      if (walking) next = speed > 0.49 ? 'run' : 'walk'
-      else if (idle > (dark ? 4 : 15.6)) next = 'sleep'
-      else if (idle > (dark ? 2.45 : 14)) next = 'lie'
-      else if (over && over !== 'lamp' && (idle < 2.7 || !['purr', 'carry'].includes(over))) next = over
-      else if (idle > 5.85 && idle < 6.95) next = 'call'
-      else if (idle > 9.5 && idle < 11.34) next = 'stretch'
-      else if (idle > 1.65 || over === 'lamp') next = 'sit'
+      if (waitForPage) next = 'load'
+      else if (motion) next = speed > (shown === 'run' ? 0.495 : 0.74) ? 'run' : 'walk'
+      else if (idle > 19.1) next = 'sleep'
+      else if (idle > 17) next = 'lie'
+      else if (idle > 10.9 && idle < 13.7) next = 'stretch'
+      else if (idle > 6.6 && idle < 7.7) next = 'call'
+      else if (idle > 2.25 && idle < 10.9) next = 'sit'
       else next = 'idle'
     }
     if (next !== shown) {
+      if (['sleep', 'lie'].includes(next)) fetchPose('wake')
+      if (next === 'sit') fetchPose('call')
+      if (next === 'call') fetchPose('stretch')
+      if (next === 'stretch') fetchPose('lie')
+      if (next === 'lie') fetchPose('sleep')
+      if (next === 'walk' || next === 'run') fetchPose('push')
+      since = task && !carrying ? start : clock
       shown = next
-      ahead = clock
-      canvas.dataset.action = shown
     }
-    const limitFrames = walking || task || special || clock - ahead < 0.3 ? 60 : shown === 'sleep' ? 12 : 24
-    if (!lastDraw || clock - lastDraw >= 1 / limitFrames - 0.0016 || (!canvas.hidden && clock === ahead)) {
-      lastDraw = clock
-      let beat = clock - ahead
-      if (
-        !task &&
-        !special &&
-        ['walk', 'run', 'carry', 'camera', 'book', 'sit', 'calendar', 'ride', 'sleep', 'idle'].includes(next)
-      )
-        beat %= actions[next][1]
-      else if (!task && next === 'purr') beat = Math.min(beat, actions.purr[1])
-      else if (task && !special) beat = Math.min(clock - since, actions[task][1] * 0.99)
-      if (held && !special) beat = Math.min(beat, 0.118)
-      const compact = over && !special
-      const target = special ? 0.78 : compact ? 0.47 : 0.64
-      const rate = 1 - Math.exp(-dt * 19)
+    let duration = clock - since
+    if (task && !carrying) duration = clock - start
+    if (!task || carrying) duration %= clips[next][1]
+    const index = frameAt(next, duration)
+    // The toe lands at the physical event coordinate. The canvas transform
+    // tracks raw pointer events while the torso is free to turn around it.
+    const target = innerWidth < 800 ? (hot ? 88 : 116) : hot ? 113 : 158
+    const rate = 1 - Math.exp(-dt * 25)
+    const hit = clicks.includes(next)
+    let look = dir
+    if (hit) look = face
+    else if (carrying && (Math.abs(dir) >= 3 || dir === 0)) look = x < innerWidth * 0.5 ? -2 : 2
+    else if (!carrying && !motion && idle > 1.18 && Math.abs(dir) > 1) {
+      const side = dir === 4 ? (x < innerWidth / 2 ? -1 : 1) : Math.sign(dir)
+      look = side * Math.max(1, Math.abs(dir) - 1 - Math.floor((idle - 1.18) / 0.086))
+    }
+    const angle = (look * Math.PI) / 4
+    const reach = carrying ? 0.309 : 0.353
+    const aim = hit ? contactPoint(next, look) : [reach * Math.sin(angle), 0.206 + 0.079 * Math.cos(angle)]
+    const bodyX = -target * aim[0],
+      bodyY = -target * aim[1]
+    const pad = target * 0.335
+    const cx = clamp(bodyX, pad - x, innerWidth - pad - x)
+    const cy = clamp(y < 72 && hot ? target * 0.419 : bodyY, pad - y, innerHeight - pad - y)
+    if (!size) {
+      size = target
+      destX = cx
+      destY = cy
+    } else {
       size += (target - size) * rate
-      offsetX += (sideX * (compact ? 27 : 38) - offsetX) * rate
-      offsetY += (sideY * (compact ? 24 : 34) - offsetY) * rate
-      try {
-        pixel.clearRect(-114, -114, 228, 228)
+      const lean = hit ? (index >= impactFrame[next] ? 1 : Math.max(rate, 0.47)) : rate
+      destX += (cx - destX) * lean
+      destY += (cy - destY) * lean
+    }
+    const stamp = [
+      next,
+      index,
+      look,
+      Math.round(size),
+      Math.round(destX * 2),
+      Math.round(destY * 2),
+      hot,
+    ].join(',')
+    if (stamp !== painted) {
+      pixel.clearRect(-pointerBox / 2, -pointerBox / 2, pointerBox, pointerBox)
+      pixel.save()
+      pixel.translate(destX, destY)
+      const complete = renderPose(pixel, next, index, look, size)
+      if (!complete) renderPose(pixel, 'idle', 0, look, size)
+      pixel.restore()
+      if (complete) painted = stamp
+      else {
+        painted = ''
+        if (task && !pendingWake) {
+          pendingWake = 1
+          const key = task
+          fetchPose(key).then((img) => {
+            if (img && task === key) start = clock
+            pendingWake = 0
+          })
+        }
+      }
+      // A tiny four-point glint marks the target only on real controls.
+      if (hot && !carrying && (!hit || cy !== bodyY || cx !== bodyX)) {
         pixel.save()
-        const sl = walking && !special ? 1 : 0.33
-        pixel.translate(limit(offsetX, 32 - x, width - x - 32), limit(offsetY, 35 - y, height - y - 32))
-        pixel.scale(size, size)
-        const px = walking || special ? dx : dx * sl
-        kitten(pixel, next, beat, px, walking || special ? dy : 1, clock)
-        pixel.restore()
-        // A two-tone game selector stays legible on the sky and on cream paper.
-        pixel.lineJoin = 'round'
         pixel.beginPath()
-        pixel.moveTo(0, 0)
-        pixel.lineTo(4.8, 15)
-        pixel.lineTo(8.2, 9)
-        pixel.lineTo(15.8, 7.6)
+        for (let k = 0; k < 8; k++) {
+          const r = k % 2 ? 1.79 : 4.75
+          pixel.lineTo(r * Math.sin((k * Math.PI) / 4), r * Math.cos((k * Math.PI) / 4))
+        }
         pixel.closePath()
-        pixel.strokeStyle = '#211731'
-        pixel.lineWidth = 4
+        pixel.strokeStyle = '#301e32'
+        pixel.lineWidth = 2.2
         pixel.stroke()
-        pixel.strokeStyle = '#fffbee'
-        pixel.lineWidth = 1.25
-        pixel.stroke()
-        pixel.fillStyle = held ? '#ff7777' : over ? '#90f4e6' : '#ffca62'
+        pixel.fillStyle = '#ffdb7c'
         pixel.fill()
+        pixel.restore()
+      }
+      if (hit && index >= impactFrame[next] - 1) {
+        const q = clamp(
+          (duration - ((impactFrame[next] - 1) * clips[next][1]) / clips[next][2]) / 0.194,
+          0,
+          1
+        )
+        pixel.save()
+        pixel.globalAlpha = Math.sin(Math.PI * q)
+        pixel.lineCap = 'round'
+        for (let i = 0; i < 3; i++) {
+          const a = -Math.PI * 0.35 + i * 1.01 + (look < 0 ? Math.PI : 0)
+          pixel.beginPath()
+          pixel.moveTo(Math.cos(a) * (2 + q * 8), Math.sin(a) * (2 + q * 8))
+          pixel.lineTo(Math.cos(a) * (7 + q * 12), Math.sin(a) * (7 + q * 12))
+          pixel.strokeStyle = '#392c3c'
+          pixel.lineWidth = 3.8
+          pixel.stroke()
+          pixel.strokeStyle = '#fff4c9'
+          pixel.lineWidth = 2
+          pixel.stroke()
+        }
+        pixel.restore()
+      }
+      canvas.dataset.action = complete ? next : 'idle'
+      canvas.dataset.facing = String(look)
+      canvas.dataset.frame = String(complete ? index : 0)
+      if (canvas.hidden) {
         canvas.hidden = false
         root.dataset.player = 'active'
-      } catch {
-        clear()
-        button.hidden = true
-        enabled = false
-        return
       }
     }
     tick()
   }
-  window.addEventListener(
-    'pointermove',
+  document.addEventListener('pointermove', move, { passive: true, capture: true })
+  document.addEventListener(
+    'pointerover',
     (e) => {
-      if (!begin(e)) return
-      aim(e)
-      if (document.readyState !== 'complete' && !task) setTask('load')
+      if (!active && e.pointerType === 'mouse') move(e)
     },
-    { passive: true }
+    { capture: true, passive: true }
   )
-  window.addEventListener(
-    'load',
-    () => {
-      if (task === 'load') task = ''
-    },
-    { once: true }
-  )
-  window.addEventListener(
+  document.addEventListener(
     'pointerdown',
     (e) => {
-      if (!begin(e)) return
-      aim(e)
-      held = true
-      setTask(e.button === 1 || (e.buttons & 3) === 3 ? 'both' : e.button === 2 ? 'right' : 'left')
-    },
-    { passive: true }
-  )
-  window.addEventListener(
-    'pointerup',
-    (e) => {
+      move(e)
       if (!active || e.pointerType !== 'mouse') return
-      if (held) since = clock - Math.min(0.12, clock - since)
-      held = false
-      if (e.target.closest?.('[data-pet]')) setTask('purr')
-      if (e.target.closest?.('[data-pad]')) setTask('both')
-      if (e.target.closest?.('[data-switch-light],[data-lamp]'))
-        setTask(root.dataset.light === 'off' ? 'wake' : 'lie')
+      if (clicks[e.button]) action(clicks[e.button])
+      if (ready && e.button === 1 && !hot && inDrawing(e)) e.preventDefault()
+      if (ready && raf) {
+        cancelAnimationFrame(raf)
+        frame(performance.now())
+      }
     },
-    { passive: true }
+    { capture: true }
   )
-  window.addEventListener(
-    'contextmenu',
-    () => {
-      held = false
-      if (active) setTask('right')
-    },
-    { passive: true }
-  )
+  document.addEventListener('contextmenu', (e) => {
+    if (
+      ready &&
+      active &&
+      !hot &&
+      inDrawing(e) &&
+      task === 'right' &&
+      !e.shiftKey &&
+      !getSelection()?.toString()
+    )
+      e.preventDefault()
+  })
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[href]')
+    if (
+      !active ||
+      !link ||
+      e.defaultPrevented ||
+      e.button ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey ||
+      e.metaKey ||
+      link.hasAttribute('download') ||
+      link.target
+    )
+      return
+    if (link.origin === location.origin && link.pathname !== location.pathname) waitForPage = true
+  })
   window.addEventListener(
     'wheel',
     (e) => {
-      if (!active || e.ctrlKey || special) return
-      if (task !== 'roll') setTask('roll')
+      if (!active || e.ctrlKey || carrying || !e.deltaY || e.target.closest?.(systemZones)) return
+      if (clock - stroke > 0.52 || task !== 'roll') {
+        stroke = clock
+        action('roll')
+      }
     },
     { passive: true }
   )
   window.addEventListener(
     'scroll',
     () => {
-      if (active) notice(document.elementFromPoint(x, y))
+      if (!active) return
+      const el = document.elementFromPoint(x, y)
+      if (el?.closest(systemZones)) return clear()
+      hot = !!el?.closest(links)
     },
     { passive: true }
   )
-  window.addEventListener('pointercancel', clear)
-  window.addEventListener('blur', clear)
-  window.addEventListener('pagehide', clear)
+  for (const ev of ['blur', 'pagehide', 'resize', 'pointercancel', 'dragstart'])
+    window.addEventListener(ev, clear)
+  document.addEventListener('visibilitychange', change)
+  window.addEventListener('pageshow', restore)
+  root.addEventListener('pointerleave', clear)
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Tab' || e.key === 'Escape') clear()
+    if (active && !e.repeat && ['AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute'].includes(e.key))
+      action('call')
   })
-  document.addEventListener('dragstart', clear)
-  root.addEventListener('pointerleave', clear)
-  window.addEventListener('resize', clear)
-  document.addEventListener('visibilitychange', change)
-  new MutationObserver(change).observe(root, {
-    attributes: true,
-    attributeFilter: ['data-motion', 'data-light'],
-  })
-  for (const query of [reduced, contrast, fine]) query.addEventListener('change', change)
+  // Opening a native dialog or entering a full-size viewer is immediate,
+  // even if the user has not moved the mouse since the activating click.
+  new MutationObserver(() => {
+    if (active && document.querySelector('dialog[open]')) clear()
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
+  for (const query of [fine, contrast]) query.addEventListener('change', change)
+  reduced.addEventListener('change', restore)
   window.addEventListener('storage', (e) => {
-    if (e.key === 'loft-player' || e.key === null) reset()
+    if (e.key === null || e.key === 'loft-player' || e.key === 'loft-player-reduced') restore()
   })
-  button.addEventListener('click', () => {
+  button?.addEventListener('click', (e) => {
     enabled = !enabled
-    permanent(enabled)
+    try {
+      localStorage.setItem(reduced.matches ? 'loft-player-reduced' : 'loft-player', enabled ? 'on' : 'off')
+    } catch {}
     change()
+    if (enabled && e.detail && e.pointerType === 'mouse') move(e)
   })
-  reset()
+  restore()
   return {
     carry(value) {
-      special = value ? 'carry' : ''
-      if (!value) {
-        held = false
-        task = ''
-      }
+      carrying = value
+      if (!value) task = ''
       tick()
     },
     suspend(value) {

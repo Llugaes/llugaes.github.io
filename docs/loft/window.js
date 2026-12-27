@@ -1,8 +1,9 @@
 import { coverFrame, ease } from './paint.js'
-import { seat } from './seat.js'
-import { danbai } from './danbai.js'
-import { habits } from './habits.js'
-import { outdoors } from './outdoors.js'
+import { seat } from './seat.js?v=4'
+import { danbai } from './danbai.js?v=4'
+import { habits } from './habits.js?v=4'
+import { tide } from './tide.js'
+import { outdoors } from './outdoors.js?v=4'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -17,8 +18,9 @@ const targeted = () => Number(root.dataset.light === 'off')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const narrow = matchMedia('(max-width:640px)')
 const alt = sunset.alt
-const nightAlt = '月光照进阁楼，蛋白抱着手柄睡着了。'
+const nightAlt = '月光照进阁楼，屏幕的光映在蛋白脸上，它还在通宵打游戏。'
 const cat = habits(targeted())
+let modal = false
 let scene,
   visible = true,
   paused = false,
@@ -85,6 +87,7 @@ function drawing(frame, portrait) {
     prints.push(() => [sunset, moon][night].closest('.still').append(canvas))
   }
   outdoors(layer, portrait, under)
+  tide(layer, portrait)
   const [l, t, sx, sy] = portrait ? [606.6, 877.7, 0.413, 0.421] : [1265, 275, 0.5, 0.5]
   const backdrops = Array.from(view.querySelectorAll('.still'), (still, i) => {
     const canvas = seat(portrait, i)
@@ -138,7 +141,7 @@ function stop() {
   frame = prev = 0
 }
 function alive() {
-  return scene && visible && !document.hidden && !paused && !reduced.matches && !room.inert
+  return scene && visible && !document.hidden && !paused && !reduced.matches && !room.inert && !modal
 }
 function animate(now) {
   frame = 0
@@ -169,9 +172,9 @@ function sync() {
   const onlyMoon = Boolean(!sunset.naturalWidth && moon.naturalWidth)
   view.setAttribute('role', 'img')
   view.setAttribute('aria-label', onlyMoon || (dark && moon.naturalWidth) ? nightAlt : alt)
-  touch.setAttribute('aria-label', dark ? '轻轻摸摸睡着的蛋白' : '摸摸蛋白')
-  touch.hidden = paused || !scene || !focus?.visible
-  pad.hidden = paused || !scene || !controller?.visible || Boolean(dark)
+  touch.setAttribute('aria-label', dark ? '摸摸通宵打游戏的蛋白' : '摸摸蛋白')
+  touch.hidden = reduced.matches || paused || !scene || !focus?.visible
+  pad.hidden = reduced.matches || paused || !scene || !controller?.visible
   pause.hidden = !scene
   resume()
 }
@@ -219,7 +222,7 @@ function layout() {
   position(lamp, portrait ? [1062, 852, 102, 123] : [1906, 256, 115, 135], area)
   focus = position(touch, portrait ? [799, 1060, 345, 274] : [1480, 496, 381, 310], area)
   controller = position(pad, portrait ? [709, 1149, 102, 63] : [1397, 595, 123, 78], area)
-  if (!useSunset || !useMoon || reduced.matches || typeof Path2D !== 'function') {
+  if (!useSunset || !useMoon || typeof Path2D !== 'function') {
     hideLayers()
     if (!useSunset && useMoon) sky.style.opacity = '1'
     sync()
@@ -266,11 +269,10 @@ function follow(ev) {
   if (ev.target === touch && ev.buttons === 1 && Math.abs(relativeX) < 0.5) cat.pet(relativeX)
   until = Math.max(until, performance.now() + 410)
 }
-room.addEventListener('playround', () => {
-  if (!targeted()) cat.play()
-  else cat.pet(1)
-  until = performance.now() + 1360
-})
+new MutationObserver(() => {
+  modal = !!document.querySelector('dialog[open]')
+  resume()
+}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
 new MutationObserver(resume).observe(room, { attributes: true, attributeFilter: ['inert'] })
 function pat(e) {
   if (!alive()) return

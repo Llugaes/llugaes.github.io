@@ -1,12 +1,12 @@
 # 内容与图像来源
 
-小屋使用已批准的原画与分层图像。Illustration layers created from the owner’s supplied cat references. 房屋、靠躺蛋白、手与手柄、屋顶和房间图层保留原有美术；网页代码添加导航、真实文章标题与动作控制。
+小屋使用已批准的原画与分层图像。Illustration layers created from the owner’s supplied cat references. 旧版房屋、靠躺蛋白、手与手柄、屋顶和房间图层保留原有美术。
 
 首页白天和夜间的横、竖插画以蛋白为原型，使用图像生成工具制作。站名、手写文字、导航和交互由网页排版。游戏柜的三幅场景图随 [game-journal](https://github.com/Llugaes/game-journal) 发布。网页所用 Ma Shan Zheng、Fraunces、Noto Serif SC 与 Caveat 为子集字体，许可随文件保存在 `docs/loft/*-OFL.txt`。
 
 首页的动态蛋白以对应原画为参考，用 Canvas 的曲线、渐变和独立动作绘制耳朵、眼睛、头、尾巴、爪子和手柄。窗外列车、月亮、灯光、杯口热气等也是程序绘制。关闭动画或加载失败时可以直接使用原始插画。
 
-小蛋白鼠标的跟随、动作预览和骨骼查看交互参考了 [Cat Cursor](https://cat-cursor-xi.vercel.app/#sheet)。本页的银灰虎斑造型、骨架、动作、游戏画面和海湾车票由本站绘制和实现，没有使用参考站的代码或图像文件。车票和小游戏从游戏柜的公开记录中选择目的地。
+小蛋白鼠标的跟随、动作预览和骨骼查看交互参考了 [Cat Cursor](https://cat-cursor-xi.vercel.app/#sheet)。动作时长和帧数参考了公开演示。银灰虎斑造型、三维骨架、动画、着色器与海湾车票由本站绘制和实现，未使用参考站的代码或图像文件。游戏盒链接和车票目的地来自游戏柜的公开记录。
 
 ## 挂画
 

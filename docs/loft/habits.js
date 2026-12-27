@@ -44,7 +44,9 @@ export function habits(initial, random = Math.random) {
     earSide = 1,
     glance = 0
   let shootingStar = initial ? 1.3 : Infinity
-  let combo = -5
+  let combo = -5,
+    nextAttack = 2.37,
+    lastLight = -4
   function move(nx, ny) {
     player = [Math.max(-1, Math.min(1, nx)), Math.max(-1, Math.min(1, ny))]
     watchUntil = time + 2.45
@@ -56,14 +58,16 @@ export function habits(initial, random = Math.random) {
     watchUntil = 0
   }
   function play() {
-    if (goal || time - combo < 1.05 || light > 0.1) return
+    if (time - combo < 0.48) return
     combo = time
+    nextAttack = time + between(4.4, 7.8)
     stroke = -10
     move(-0.96, -0.23)
   }
   function switchTo(dark, instant = false) {
     if (goal !== dark) {
       previous = goal
+      lastLight = instant ? -4 : time
       goal = dark
       if (time - stroke < 0.84) stroke = time - 0.84
       watchUntil = 0
@@ -77,8 +81,16 @@ export function habits(initial, random = Math.random) {
     if (light !== goal) light = clamp(light + (goal ? dt / 1.16 : -dt / 1.02))
     const night = ease(0, 1, light)
     if (time > shootingStar + 1.14) shootingStar = time + between(10.2, 19.7)
-    const down = ease(0.18, 0.88, light)
-    const sleeping = ease(0.07, 0.305, light)
+    // On a long session the lamp changes the room, not the game. Anticipate
+    // the next button run with a forward lean, then spring back on impact.
+    if (time >= nextAttack) {
+      if (time - stroke > 1.52) combo = time
+      nextAttack = time + between(4.3, 7.5) - 0.83 * night
+    }
+    const anticipation = ease(0.59, 0, nextAttack - time)
+    const down = 0.086 * night + 0.182 * anticipation + 0.077 * pulse(time - combo - 0.53, 1.08)
+    const flinch = 0.67 * pulse(time - lastLight, 0.308)
+
     const p = time - stroke
     const pleased = ease(0, 0.18, p) * (1 - ease(0.84, 1.42, p))
     if (time > wink + 0.3) {
@@ -105,11 +117,11 @@ export function habits(initial, random = Math.random) {
       look = time + between(1.1, 3.75)
     }
     const watching = player && time < watchUntil
-    const toward = 1 - Math.max(sleeping, pleased)
+    const toward = 1 - pleased
     const train = crossing(time)
     const distance = -train.direction * (train.pos + 8)
     const passing = ease(3, 15, distance) * (1 - ease(48, 70, distance))
-    const interest = watching || goal || p < 1.5 ? 0 : passing * toward
+    const interest = watching || time - combo < 1.2 || p < 1.5 ? 0 : passing * toward
     glance += (interest - glance) * (1 - exp(-dt * 8))
     if (!interest && glance < 0.00001) glance = 0
     const lookX = watching ? player[0] : mix(aimX, -1, interest)
@@ -119,7 +131,7 @@ export function habits(initial, random = Math.random) {
     headX += (x - headX) * (1 - exp(-dt * 4.3))
     headY += (y - headY) * (1 - exp(-dt * 4.3))
     const u = time - combo
-    const leap = pulse(u, 0.59) * (1 - sleeping)
+    const leap = pulse(u, 0.63) * toward
     const rally =
       (pulse(u, 0.16) + pulse(u - 0.19, 0.16) + pulse(u - 0.42, 0.2) + 0.92 * pulse(u - 0.75, 0.21)) * toward
     const buttons = Math.max(
@@ -135,10 +147,20 @@ export function habits(initial, random = Math.random) {
       (left === k < 0 ? twitch : 0) +
       ear(p - (earSide === k ? 0.06 : 0.25)) * (1 - 0.46 * down) +
       (previous === 1 ? ear((0.46 - light) * 1.25) : 0)
-    const lid = Math.max(u < 1 ? 0 : blink(time - wink), sleeping, pleased)
+    const lid = Math.max(u < 1 ? 0 : blink(time - wink), flinch, pleased)
     const nuzzle = pleased * (1 - 0.78 * down)
     const beat = sin(time * 2.18 + 0.45 * sin(time * 0.78))
+    const screen =
+      0.29 +
+      0.11 * sin(3.7 * time + 0.55 * sin(time * 2.1)) +
+      0.074 * sin(6.3 * time) +
+      0.28 * leap +
+      0.13 * rally +
+      0.18 * anticipation
     return {
+      screen,
+      anticipation,
+      warm: 0.5 + 0.5 * sin(1.25 * time + sin(time * 0.4)),
       time,
       train,
       glance: glance * toward,
@@ -161,7 +183,7 @@ export function habits(initial, random = Math.random) {
       twitchL: ears(-1) + 0.7 * leap + 0.63 * glance * toward,
       twitchR: ears(1) + 0.38 * leap,
       curl: pulse(time - stretch, 1.85) * (1 - 0.54 * down) + pulse(p - 0.18, 1.55) * (1 - 0.58 * down),
-      tilt: Math.sin((time - sway) * 2.28) * pulse(time - sway, 2.75) * toward,
+      tilt: Math.sin((time - sway) * 2.28) * pulse(time - sway, 2.75) * toward + 0.34 * leap,
       lift: pulse(p, 1.2) * (1 - 0.68 * down),
       rumble: sin(33 * p) * pleased,
       wake: previous === 1 ? pulse(0.67 - light, 0.67) : 0,

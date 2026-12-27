@@ -37,7 +37,7 @@ function eye(b, m, near) {
         2.7
       )
       cut(opening, () => {
-        const cx = (near ? -5 : 1) + eyes[0] * 10
+        const cx = (near ? -5 : 1) + eyes[0] * 12
         const cy = 5 + eyes[1] * 8
         const r = near ? 45 : 37
         oval(
@@ -59,7 +59,7 @@ function eye(b, m, near) {
           oval(cx + (near ? -17 : -17), cy - 23, 3.8, 4.5, '#fffbe5')
           oval(cx + 3, cy + 39, 11, 2.7, '#ffcf56aa')
           if (!near) {
-            const shine = 0.95 + 0.12 * Math.sin(time * 2.83) + 0.62 * m.leap
+            const shine = 0.95 + 0.12 * Math.sin(time * 2.83) + 0.62 * m.leap + m.screen * 0.39
             at(cx + 19, cy + 2, 0, shine, shine, () => {
               oval(0, 0, 23, 23, glow(0, 0, 23, '#fffbee', '#ffac20a0', '#ff8f1100'))
               draw('M0 -16 Q3 -3 14 0 Q3 2 0 18 Q-3 2 -14 0 Q-3 -2 0 -16', '#fff5bf')
@@ -215,17 +215,23 @@ export function face(b, m) {
   const zoom = 1 - 0.109 * down
   // The skull turns at the neck, while the chin settles between the sticks.
   const cx =
-    438 - 55 * down + 12 * headX + 7 * tilt + earSide * (13 * nuzzle + 7 * lift) - 10 * m.leap - 15 * m.glance
+    438 -
+    55 * down +
+    17 * headX +
+    14 * tilt +
+    earSide * (13 * nuzzle + 7 * lift) -
+    17 * m.leap -
+    15 * m.glance
   const cy =
     396 +
     42 * down -
-    5 * inhale +
-    6 * headY -
+    8 * inhale +
+    9 * headY -
     21 * lift -
     9 * wake +
     rumble +
-    (1 - down) * beat * 2.5 -
-    20 * m.leap -
+    (1 - down) * beat * 4.3 -
+    34 * m.leap -
     14 * m.glance
   const angle =
     0.365 -
@@ -326,6 +332,16 @@ export function face(b, m) {
       eye(b, m, true)
       muzzle(b, m)
       whiskers(b, m)
+    })
+    cut(head, () => {
+      ctx.globalCompositeOperation = 'screen'
+      const x = 269 + m.headX * 61
+      alpha(m.screen * (0.3 + 0.53 * m.night), () => {
+        oval(x, 478, 411, 390, glow(x, 480, 368, '#6bcaff', '#859eff40', '#77baff00'))
+      })
+      alpha(m.warm * m.screen * 0.55, () => {
+        oval(464, 567, 341, 200, glow(472, 550, 310, '#f88db7', '#ff709300'))
+      })
     })
     if (m.rally)
       cut(head, () =>

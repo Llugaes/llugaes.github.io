@@ -1,30 +1,29 @@
-import { actions } from './puppet.js'
-import { kitten } from './kitten.js'
+import { clips as actions } from './tabby.js'
+import { renderPose, fetchPose, slot, frameAt } from './sprites.js'
 
 const tips = {
-  idle: '稍微停一下，看看蛋白在等谁。',
+  idle: '停下鼠标，蛋白的耳朵和尾巴还在动。',
   walk: '慢慢移动鼠标，四只爪子交替落地。',
-  run: '快速移动，后腿蹬地，尾巴转向。',
-  sit: '移到游戏封面上，抱好手柄等你选。',
-  load: '读盘时头顶的星星会转起来。',
-  lie: '关灯，蛋白就慢慢趴下。',
-  sleep: '停久一点，它会抱着手柄睡着。',
-  wake: '再动一下鼠标，把它叫醒。',
-  left: '按鼠标左键，左爪出招。',
-  right: '按右键抬爪格挡，浏览器菜单照常打开。',
-  both: '按中键，或者帮沙发上的蛋白按手柄。',
-  dizzy: '快速来回晃动鼠标，小心它转晕。',
-  purr: '摸摸大蛋白，或小幅来回晃动鼠标。',
-  stretch: '开着灯等一会儿，看看它怎么伸懒腰。',
-  call: '这是蛋白无声的招呼。',
+  run: '快速移动鼠标，蛋白会蹬地跑起来。',
+  sit: '停一会儿，蛋白会坐下来。',
+  load: '等待读盘时，三颗星星在头顶打转。',
+  lie: '鼠标歇久了，小蛋白会就地趴下。',
+  sleep: '小蛋白打个盹，沙发上的蛋白还在通宵打游戏。',
+  wake: '轻轻挪一下鼠标，把小蛋白叫醒。',
+  left: '按左键，左前爪拍向落点。',
+  right: '按右键，蛋白抬高右爪再拍下。按住 Shift 可打开右键菜单。',
+  both: '按下鼠标中键，蛋白张开两只前爪，再一起扑下。',
+  dizzy: '快速左右晃动鼠标，蛋白会转晕。',
+  purr: '轻轻来回晃动鼠标，蛋白会转身蹭蹭。',
+  stretch: '等一等，看它把前爪伸到最远。',
+  call: '张嘴打个招呼。',
   roll: '滚动页面时，它也跟着翻个跟头。',
-  carry: '把窗边的游戏盒拖到大蛋白的手柄上。',
-  book: '移到游历或评测上，翻开那一页。',
-  camera: '移到相册上，蛋白举起相机。',
-  calendar: '停在单机日历上，看看下个发售日。',
-  ride: '小游戏里，站上手柄去接卡带。',
-  cheer: '接到 5 张卡带就能看到它庆祝。',
+  push: '拖动地毯上的游戏盒，让小蛋白把它推到手柄边。',
 }
+let lens,
+  lastFrame = '',
+  loading = ''
+const directions3D = [-3, 4, 3, -2, 0, 2, -1, 0, 1]
 const get = (id) => document.getElementById(id)
 const view = get('main-pose')
 const ctx = view.getContext('2d')
@@ -42,18 +41,35 @@ let key = valid(location.hash.slice(1)),
   playing = !reduce.matches && document.documentElement.dataset.motion !== 'off',
   last = 0,
   raf = 0
-const frames = () => Math.max(12, Math.round(actions[key][1] * 30))
+const frames = () => actions[key][2]
 function draw() {
   const [label, length] = actions[key]
   const n = frames(),
     i = Math.min(n - 1, Math.floor((elapsed * n) / length))
-  const x = (dir % 3) - 1,
-    y = Math.floor(dir / 3) - 1
+  const d = directions3D[dir]
+  const token = [key, d, i, debug].join('/')
+  if (token === lastFrame) return
+  const { kind, angle } = slot(key, i, d)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.clearRect(0, 0, view.width, view.height)
   ctx.translate(475, 346)
-  ctx.scale(3.75, 3.75)
-  kitten(ctx, key, elapsed, x, y, elapsed, debug)
+  let picture = null
+  if (lens)
+    try {
+      picture = lens([[kind, i, angle]])
+    } catch {
+      lens = null
+    }
+  if (renderPose(ctx, key, i, d, 790, debug, picture)) lastFrame = token
+  else if (loading !== kind) {
+    loading = kind
+    fetchPose(kind).then((sheet) => {
+      if (loading !== kind) return
+      loading = ''
+      if (sheet) draw()
+      else get('tip').textContent = '动作图暂时没有加载，稍后可以重试。'
+    })
+  }
   get('seek').value = String(i)
   get('seek').setAttribute('aria-valuetext', label + ' 第 ' + (i + 1) + ' 帧')
   get('frames').textContent = i + 1 + ' / ' + n
@@ -92,7 +108,7 @@ function sync() {
 function select(name) {
   key = name
   elapsed = playing ? 0 : actions[key][1] * 0.31
-  if (!['walk', 'carry', 'run', 'stretch'].includes(key)) dir = 4
+  if (!['walk', 'push', 'run', 'stretch', 'left', 'right'].includes(key)) dir = 4
   else if (dir === 4) dir = 3
   sync()
 }
@@ -108,15 +124,30 @@ if (ctx && typeof Path2D === 'function') {
     thumb.setAttribute('aria-hidden', 'true')
     const c = thumb.getContext('2d')
     c.translate(117, 117)
-    c.scale(1.34, 1.34)
-    kitten(
-      c,
-      name,
-      name === 'dizzy' ? 1.31 : name === 'lie' ? 1.28 : name === 'roll' ? 0.255 : length * 0.276,
-      -1,
-      0.2,
-      1.4
-    )
+    c.scale(1.1, 1.1)
+    const preview = {
+      dizzy: 0.57,
+      lie: 0.69,
+      roll: 0.37,
+      stretch: 0.48,
+      both: 0.24,
+      left: 0.32,
+      right: 0.24,
+      walk: 0.04,
+      run: 0.78,
+      load: 0.2,
+      purr: 0.11,
+    }
+    const index = frameAt(name, (preview[name] ?? 0.28) * length)
+    const d = ['walk', 'run', 'push', 'stretch', 'left', 'right'].includes(name)
+      ? -2
+      : name === 'both'
+        ? 0
+        : -1
+    const { kind } = slot(name, index, d)
+    fetchPose(kind).then((sheet) => {
+      if (sheet) renderPose(c, name, index, d, 266)
+    })
     button.append(thumb, label)
     button.onclick = () => {
       select(name)
@@ -174,4 +205,23 @@ if (ctx && typeof Path2D === 'function') {
   window.addEventListener('hashchange', () => select(valid(location.hash.slice(1))))
   document.querySelector('.desk').hidden = false
   select(key)
+  // On capable devices use the source sculpt for the large view. A context
+  // loss or slow shader compilation never blocks the pre-rendered frames.
+  if (!navigator.connection?.saveData && typeof WebGL2RenderingContext !== 'undefined') {
+    Promise.all([
+      import('./studio.mjs'),
+      fetch(new URL('./sculpt.frag', import.meta.url)).then((r) => {
+        if (!r.ok) throw Error('no shader')
+        return r.text()
+      }),
+    ])
+      .then(([module, src]) => {
+        lens = module.studio(src, 864, 1, 1)
+        lastFrame = ''
+        draw()
+      })
+      .catch(() => {
+        lens = null
+      })
+  }
 }

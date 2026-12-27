@@ -15,7 +15,7 @@ import { coverFrame, tint } from '../docs/loft/paint.js'
 
 const documentAt = (name) => new URL('../docs/' + name, import.meta.url)
 
-test('列车经过时蛋白望向窗外，摸头、手柄和睡眠优先', () => {
+test('列车经过时蛋白望向窗外，优先回应摸头和手柄', () => {
   const cat = habits(0, () => 0.5)
   const advance = (frames) => {
     let pose
@@ -36,28 +36,35 @@ test('列车经过时蛋白望向窗外，摸头、手柄和睡眠优先', () =>
   cat.pet()
   assert.equal(advance(14).glance, 0)
   cat.switchTo(1)
-  assert.equal(advance(930).glance, 0)
+  const later = advance(930)
+  assert.equal(later.night, 1)
+  assert.ok(later.down < 0.3 && later.glance <= 1)
 })
 
-test('关灯先眯眼再趴下，熟睡时轻抚只会动耳朵和尾巴', () => {
-  const cat = habits(0, () => 0.5)
-  cat.switchTo(1)
-  const first = cat.step(0.31)
-  assert.ok(first.lid > 0.9 && first.down < 0.1)
-  const asleep = cat.step(0.99)
-  assert.equal(asleep.down, 1)
-  assert.equal(asleep.lid, 1)
-  cat.pet(-1)
-  const tapped = cat.step(0.14)
-  assert.equal(tapped.down, 1)
-  assert.equal(tapped.lid, 1)
-  assert.ok(tapped.twitchL > 0.5)
-  assert.equal(tapped.buttons, 0)
-  assert.ok(cat.step(0.67).curl > 0.3)
-  cat.switchTo(0)
-  const opening = cat.step(0.56)
-  assert.ok(opening.down < 0.5 && opening.lid > 0.9)
-  assert.equal(cat.step(0.49).lid, 0)
+test('夜里灯光改变，蛋白继续盯屏、按手柄、回应摸头', () => {
+  for (const initial of [0, 1]) {
+    const cat = habits(initial, () => 0.5)
+    cat.switchTo(1)
+    let strokes = 0,
+      movement = 0,
+      open = 0,
+      glow = new Set()
+    for (let i = 0; i < 60 * 16; i++) {
+      const pose = cat.step(1 / 60)
+      assert.ok(pose.down < 0.36)
+      if (pose.buttons > 0.56) strokes++
+      if (pose.leap > 0.68) movement++
+      if (pose.lid < 0.2) open++
+      glow.add(pose.screen.toFixed(2))
+    }
+    assert.ok(strokes > 45 && movement > 10 && open > 818 && glow.size > 32)
+    cat.pet(-1)
+    const tapped = cat.step(0.14)
+    assert.ok(tapped.twitchL > 0.45 && tapped.lid > 0.82)
+    assert.ok(cat.step(0.67).curl > 0.3)
+    cat.switchTo(0)
+    assert.equal(cat.step(1.15).night, 0)
+  }
 })
 
 test('连按和反向切灯从原进度继续，暂停后按最后一次选择落位', () => {
@@ -99,17 +106,18 @@ test('横竖插画按各自的裁切焦点定位，半透明颜色中途仍透�
   assert.equal(tint('#ff000066', '#0000ff66', 0.5), 'rgba(128,0,128,0.4)')
 })
 
-test('按手柄触发连按，熟睡或正在关灯时保持安静', () => {
+test('白天、关灯期间及深夜按手柄都会触发连按', () => {
   const cat = habits(0, () => 0.73)
   cat.play()
   assert.ok(cat.step(0.08).rally > 0.9)
   assert.ok(cat.step(0.19).leap > 0.9)
   cat.switchTo(1)
-  cat.step(1.5)
-  cat.play()
-  const asleep = cat.step(0.08)
-  assert.equal(asleep.rally, 0)
-  assert.equal(asleep.leap, 0)
+  for (const seconds of [0.36, 1.5]) {
+    cat.step(seconds)
+    cat.play()
+    assert.ok(cat.step(0.08).rally > 0.9)
+    assert.ok(cat.step(0.19).leap > 0.9)
+  }
 })
 
 const library = {

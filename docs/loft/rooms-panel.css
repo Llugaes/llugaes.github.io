@@ -1,0 +1,185 @@
+.loft-rooms-panel {
+  box-sizing: border-box;
+  width: min(690px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border, #c8c3bf);
+  border-radius: 18px;
+  color: var(--ink, #202237);
+  background: var(--sheet, #fffdf9);
+  box-shadow: 0 24px 80px #1013225c;
+  overscroll-behavior: contain;
+}
+.loft-rooms-panel::backdrop {
+  background: #101322b8;
+  backdrop-filter: blur(5px);
+}
+.loft-rooms-panel * {
+  box-sizing: border-box;
+}
+.loft-panel-head {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 23px 28px 17px;
+  border-bottom: 1px solid var(--rule, #dedbd5);
+  background: var(--sheet, #fffdf9);
+}
+.loft-panel-head small {
+  color: var(--muted, #6c6b76);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+.loft-panel-head h2 {
+  margin: 4px 0 0;
+  font: 600 25px/1.3 var(--display, serif);
+}
+.loft-rooms-panel button {
+  font: inherit;
+  cursor: pointer;
+}
+.loft-panel-close {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border, #c8c3bf);
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  font-size: 25px !important;
+}
+.loft-panel-body {
+  min-height: 130px;
+  padding: 24px 28px;
+  line-height: 1.75;
+}
+.loft-panel-body a,
+.loft-panel-nav a {
+  color: var(--accent, #a8402d);
+  text-underline-offset: 3px;
+}
+.loft-panel-subtitle {
+  margin: 0 0 18px;
+  color: var(--muted, #6c6b76);
+  font-size: 13px;
+}
+.loft-panel-list {
+  display: grid;
+  gap: 12px;
+}
+.loft-panel-card {
+  display: grid;
+  gap: 5px;
+  padding: 15px;
+  border: 1px solid var(--rule, #dedbd5);
+  border-radius: 12px;
+  background: var(--paper, #f8f5ef);
+  color: var(--ink, #202237) !important;
+  text-decoration: none;
+}
+.loft-panel-card:hover {
+  border-color: var(--accent, #a8402d);
+}
+.loft-panel-card img {
+  width: 100%;
+  max-height: 230px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.loft-panel-card span,
+.loft-panel-card time {
+  color: var(--muted, #6c6b76);
+  font-size: 13px;
+}
+.loft-panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 22px 0 0;
+}
+.loft-panel-note h3 {
+  font: 600 22px/1.4 var(--display, serif);
+}
+.loft-panel-note time {
+  color: var(--muted, #6c6b76);
+}
+.loft-panel-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 15px 28px 24px;
+  border-top: 1px solid var(--rule, #dedbd5);
+}
+.loft-panel-nav a {
+  padding: 5px 12px;
+  border: 1px solid var(--border, #c8c3bf);
+  border-radius: 20px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.loft-panel-nav a[aria-current] {
+  background: var(--tint, #ebddd1);
+}
+.loft-panel-poster {
+  margin: 0;
+  text-align: center;
+}
+.loft-panel-poster img {
+  display: block;
+  max-height: 58dvh;
+  max-width: 100%;
+  margin: auto;
+  object-fit: contain;
+}
+.loft-panel-poster figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted, #6c6b76);
+}
+.loft-panel-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #111;
+  object-fit: contain;
+}
+.loft-panel-tv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.loft-panel-tv-actions button,
+.loft-panel-body [data-retry] {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--border, #c8c3bf);
+  border-radius: 22px;
+  color: inherit;
+  background: var(--soft, #ede9e3);
+}
+.loft-panel-tv-actions span {
+  color: var(--muted, #6c6b76);
+  font-size: 13px;
+}
+.loft-rooms-panel :is(a, button):focus-visible {
+  outline: 3px solid var(--accent, #a8402d);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .loft-panel-head {
+    padding: 18px 18px 13px;
+  }
+  .loft-panel-body {
+    padding: 20px 18px;
+  }
+  .loft-panel-nav {
+    padding: 14px 18px 20px;
+  }
+}

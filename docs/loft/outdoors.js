@@ -14,8 +14,8 @@ function star(b, x, y, size, brightness, color) {
   )
 }
 
-// Two clean patches behind one moon. Each belongs to its own illustration;
-// only the crescent, not a second copy of the sky, moves along the arc.
+// Fade each painted crescent into its own patch of sky. The sun and moon
+// then have independent paths, both driven by the lamp's reversible clock.
 function clearSky(ctx, portrait, night) {
   const { at, draw, grad, glow, oval } = brush(ctx, night)
   const [x, y] = portrait ? (night ? [478, 750] : [535, 713]) : night ? [1083, 116] : [1138, 79]
@@ -57,22 +57,31 @@ function sky(ctx, m, portrait) {
   const y = (portrait ? 713 : 79) + 37 * n - 17 * sin(PI * n)
   const r = (portrait ? 16.8 : 19.6) * (1 + n * 0.32)
   const cold = tone('#fff1ab', '#f3fbff')
-  at(x, y, -0.31 + 0.26 * n, 1, 1, () => {
-    const halo = r * (1.99 + 0.84 * n + 0.1 * sin(t * 1.39))
-    alpha(0.69, () =>
-      oval(
-        0,
-        0,
-        halo,
-        halo,
-        glow(0, 0, halo, tone('#fff4af0d', '#5679ff61'), [0.41, tone('#ffc97346', '#527bff78')], '#6e96ff00')
+  alpha(ease(0.28, 0.87, n), () =>
+    at(x, y - 24 * (1 - n), -0.54 + 0.49 * n, 1, 1, () => {
+      const halo = r * (1.99 + 0.84 * n + 0.1 * sin(t * 1.39))
+      alpha(0.69, () =>
+        oval(
+          0,
+          0,
+          halo,
+          halo,
+          glow(
+            0,
+            0,
+            halo,
+            tone('#fff4af0d', '#5679ff61'),
+            [0.41, tone('#ffc97346', '#527bff78')],
+            '#6e96ff00'
+          )
+        )
       )
-    )
-    const moon = new Path2D()
-    moon.arc(0, 0, r, 0.82, -1.64)
-    moon.bezierCurveTo(-0.76 * r, -0.68 * r, -0.64 * r, 0.65 * r, 0.68 * r, 0.73 * r)
-    draw(moon, cold)
-  })
+      const moon = new Path2D()
+      moon.arc(0, 0, r, 0.82, -1.64)
+      moon.bezierCurveTo(-0.76 * r, -0.68 * r, -0.64 * r, 0.65 * r, 0.68 * r, 0.73 * r)
+      draw(moon, cold)
+    })
+  )
   const fixed = portrait
     ? [
         [465, 737, 7, 0],
