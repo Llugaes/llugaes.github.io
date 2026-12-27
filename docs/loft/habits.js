@@ -1,0 +1,171 @@
+import { clamp, ease, mix } from './paint.js'
+
+const { sin, PI, exp } = Math
+const pulse = (t, length) => (t > 0 && t < length ? sin((t / length) * PI) ** 2 : 0)
+const blink = (u) => ease(0, 0.083, u) * (1 - ease(0.121, 0.269, u))
+
+// The same train position drives both the passing headlights and the cat's
+// brief glance away from the game. Alternate directions on successive trips.
+function crossing(time) {
+  const phase = (time + 4.67) / 16.4
+  const trip = (phase % 1) * 16.4
+  const direction = Math.floor(phase) % 2 === 0 ? 1 : -1
+  const pos = direction === 1 ? 202 - trip * 43.25 : -287 + trip * 43.25
+  return { pos, direction }
+}
+
+// The clock advances only while the room is on screen. All joints share the
+// same progress for the lamp, so reversing midway never creates a second cat.
+export function habits(initial, random = Math.random) {
+  const between = (a, b) => mix(a, b, random())
+  let time = 0,
+    light = initial,
+    goal = initial,
+    previous = initial
+  let wink = between(1.9, 3.4),
+    double = false,
+    flick = between(2, 5),
+    left = false
+  let tap = between(0.65, 1.3),
+    doubleTap = false,
+    look = between(1.1, 2.1),
+    aimX = 0,
+    aimY = 0
+  let player = null,
+    watchUntil = 0,
+    stroke = -10,
+    x = 0,
+    y = 0,
+    headX = 0,
+    headY = 0
+  let stretch = between(2, 4),
+    sway = 0,
+    nextSway = between(5, 9),
+    earSide = 1,
+    glance = 0
+  let shootingStar = initial ? 1.3 : Infinity
+  let combo = -5
+  function move(nx, ny) {
+    player = [Math.max(-1, Math.min(1, nx)), Math.max(-1, Math.min(1, ny))]
+    watchUntil = time + 2.45
+  }
+  function pet(side = 1) {
+    if (time - stroke < 1.32) return
+    stroke = time
+    earSide = side < 0 ? -1 : 1
+    watchUntil = 0
+  }
+  function play() {
+    if (goal || time - combo < 1.05 || light > 0.1) return
+    combo = time
+    stroke = -10
+    move(-0.96, -0.23)
+  }
+  function switchTo(dark, instant = false) {
+    if (goal !== dark) {
+      previous = goal
+      goal = dark
+      if (time - stroke < 0.84) stroke = time - 0.84
+      watchUntil = 0
+      if (!dark) wink = time + between(2.2, 3.6)
+      shootingStar = dark ? time + 0.53 : Infinity
+    }
+    if (instant) light = goal
+  }
+  function step(dt) {
+    time += dt
+    if (light !== goal) light = clamp(light + (goal ? dt / 1.16 : -dt / 1.02))
+    const night = ease(0, 1, light)
+    if (time > shootingStar + 1.14) shootingStar = time + between(10.2, 19.7)
+    const down = ease(0.18, 0.88, light)
+    const sleeping = ease(0.07, 0.305, light)
+    const p = time - stroke
+    const pleased = ease(0, 0.18, p) * (1 - ease(0.84, 1.42, p))
+    if (time > wink + 0.3) {
+      wink = time + (double ? 0.036 : between(3.25, 7.45))
+      double = !double && random() < 0.26
+    }
+    if (time > flick + 0.7) {
+      flick = time + between(3.2, 8.7)
+      left = random() < 0.51
+    }
+    if (time > tap + 0.51) {
+      tap = time + between(0.55, 2.37)
+      doubleTap = random() < 0.54
+    }
+    if (time > stretch + 1.85) stretch = time + between(3.3, 8.4)
+    if (time > nextSway) {
+      sway = time
+      nextSway = time + between(5.2, 10.5)
+    }
+    if (time > look) {
+      const r = random()
+      aimX = r < 0.38 ? -0.89 : r < 0.65 ? 0.24 : -0.17
+      aimY = r < 0.28 ? 0.12 : r < 0.58 ? -0.43 : 0
+      look = time + between(1.1, 3.75)
+    }
+    const watching = player && time < watchUntil
+    const toward = 1 - Math.max(sleeping, pleased)
+    const train = crossing(time)
+    const distance = -train.direction * (train.pos + 8)
+    const passing = ease(3, 15, distance) * (1 - ease(48, 70, distance))
+    const interest = watching || goal || p < 1.5 ? 0 : passing * toward
+    glance += (interest - glance) * (1 - exp(-dt * 8))
+    if (!interest && glance < 0.00001) glance = 0
+    const lookX = watching ? player[0] : mix(aimX, -1, interest)
+    const lookY = watching ? player[1] : mix(aimY, -0.36 + train.direction * 0.12, interest)
+    x += (lookX * toward - x) * (1 - exp(-dt * 14))
+    y += (lookY * toward - y) * (1 - exp(-dt * 14))
+    headX += (x - headX) * (1 - exp(-dt * 4.3))
+    headY += (y - headY) * (1 - exp(-dt * 4.3))
+    const u = time - combo
+    const leap = pulse(u, 0.59) * (1 - sleeping)
+    const rally =
+      (pulse(u, 0.16) + pulse(u - 0.19, 0.16) + pulse(u - 0.42, 0.2) + 0.92 * pulse(u - 0.75, 0.21)) * toward
+    const buttons = Math.max(
+      1.56 * rally,
+      (pulse(time - tap, 0.22) + (doubleTap ? pulse(time - tap - 0.235, 0.21) : 0)) * toward * (1 - glance)
+    )
+    const ear = (t) => pulse(t, 0.16) - 0.41 * pulse(t - 0.16, 0.21) + 0.2 * pulse(t - 0.37, 0.19)
+    const twitch = ear(time - flick) * (1 - 0.44 * down)
+    const inhale =
+      (sin(time * 1.84 + 0.22 * sin(time * 0.8)) + 0.11 * sin(time * 3.68)) * (1 - down) +
+      (sin(time * 1.34) + 0.15 * sin(time * 2.68 + 0.45)) * down
+    const ears = (k) =>
+      (left === k < 0 ? twitch : 0) +
+      ear(p - (earSide === k ? 0.06 : 0.25)) * (1 - 0.46 * down) +
+      (previous === 1 ? ear((0.46 - light) * 1.25) : 0)
+    const lid = Math.max(u < 1 ? 0 : blink(time - wink), sleeping, pleased)
+    const nuzzle = pleased * (1 - 0.78 * down)
+    const beat = sin(time * 2.18 + 0.45 * sin(time * 0.78))
+    return {
+      time,
+      train,
+      glance: glance * toward,
+      light,
+      night,
+      down,
+      lid,
+      pleased,
+      nuzzle,
+      earSide,
+      meteor: time - shootingStar,
+      eyes: [x, y],
+      headX,
+      headY,
+      inhale,
+      buttons,
+      beat,
+      leap,
+      rally,
+      twitchL: ears(-1) + 0.7 * leap + 0.63 * glance * toward,
+      twitchR: ears(1) + 0.38 * leap,
+      curl: pulse(time - stretch, 1.85) * (1 - 0.54 * down) + pulse(p - 0.18, 1.55) * (1 - 0.58 * down),
+      tilt: Math.sin((time - sway) * 2.28) * pulse(time - sway, 2.75) * toward,
+      lift: pulse(p, 1.2) * (1 - 0.68 * down),
+      rumble: sin(33 * p) * pleased,
+      wake: previous === 1 ? pulse(0.67 - light, 0.67) : 0,
+    }
+  }
+  return { move, pet, play, switchTo, step }
+}

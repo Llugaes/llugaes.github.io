@@ -10,8 +10,108 @@ import {
   safeCover,
 } from '../docs/content.js'
 import { playerHTML, checkActivity, activityKey, postsHTML } from '../docs/loft/feed.mjs'
+import { habits } from '../docs/loft/habits.js'
+import { coverFrame, tint } from '../docs/loft/paint.js'
 
 const documentAt = (name) => new URL('../docs/' + name, import.meta.url)
+
+test('列车经过时蛋白望向窗外，摸头、手柄和睡眠优先', () => {
+  const cat = habits(0, () => 0.5)
+  const advance = (frames) => {
+    let pose
+    for (let i = 0; i < frames; i++) pose = cat.step(1 / 60)
+    return pose
+  }
+  const curious = advance(54)
+  assert.ok(curious.train.pos > -55 && curious.train.pos < -20)
+  assert.ok(curious.glance > 0.95 && curious.eyes[0] < -0.97 && curious.buttons < 0.04)
+  cat.move(1, 0)
+  const lookingBack = advance(19)
+  assert.ok(lookingBack.glance < 0.1 && lookingBack.eyes[0] > 0.92)
+  assert.equal(advance(200).glance, 0)
+  const returning = advance(860)
+  assert.ok(returning.train.direction === -1 && returning.glance > 0.92)
+  cat.play()
+  assert.ok(advance(6).rally > 0.5)
+  cat.pet()
+  assert.equal(advance(14).glance, 0)
+  cat.switchTo(1)
+  assert.equal(advance(930).glance, 0)
+})
+
+test('关灯先眯眼再趴下，熟睡时轻抚只会动耳朵和尾巴', () => {
+  const cat = habits(0, () => 0.5)
+  cat.switchTo(1)
+  const first = cat.step(0.31)
+  assert.ok(first.lid > 0.9 && first.down < 0.1)
+  const asleep = cat.step(0.99)
+  assert.equal(asleep.down, 1)
+  assert.equal(asleep.lid, 1)
+  cat.pet(-1)
+  const tapped = cat.step(0.14)
+  assert.equal(tapped.down, 1)
+  assert.equal(tapped.lid, 1)
+  assert.ok(tapped.twitchL > 0.5)
+  assert.equal(tapped.buttons, 0)
+  assert.ok(cat.step(0.67).curl > 0.3)
+  cat.switchTo(0)
+  const opening = cat.step(0.56)
+  assert.ok(opening.down < 0.5 && opening.lid > 0.9)
+  assert.equal(cat.step(0.49).lid, 0)
+})
+
+test('连按和反向切灯从原进度继续，暂停后按最后一次选择落位', () => {
+  const cat = habits(0, () => 0.51)
+  for (let i = 0; i < 41; i++) {
+    const start = cat.step(0.055 + (i % 4) * 0.009)
+    cat.switchTo((i + 1) % 2)
+    const after = cat.step(0)
+    assert.equal(start.light, after.light)
+    assert.equal(start.down, after.down)
+  }
+  assert.equal(cat.step(1.4).night, 1)
+  cat.switchTo(0, true)
+  assert.equal(cat.step(0).night, 0)
+  cat.move(-3, 2)
+  assert.ok(cat.step(0.23).eyes[0] < -0.94)
+  cat.pet()
+  for (let i = 0; i < 15; i++) {
+    cat.step(0.04)
+    cat.pet()
+  }
+  assert.ok(cat.step(0.83).pleased < 0.01)
+})
+
+test('横竖插画按各自的裁切焦点定位，半透明颜色中途仍透明', () => {
+  for (const [w, h, p, pos] of [
+    [320, 400, true, '50% 68%'],
+    [640, 666, true, '50% 68%'],
+    [641, 470, false, '65% 50%'],
+    [1080, 515, false, '66% 50%'],
+    [2040, 710, false, '57% 55%'],
+  ]) {
+    const { x, y, scale } = coverFrame(w, h, pos, p)
+    assert.ok(x < 0.01 && y < 0.01)
+    const faceX = x + (p ? 799 : 1480) * scale
+    const faceY = y + (p ? 1060 : 496) * scale
+    assert.ok(faceX > w * 0.55 && faceX < w && faceY > 0 && faceY < h)
+  }
+  assert.equal(tint('#ff000066', '#0000ff66', 0.5), 'rgba(128,0,128,0.4)')
+})
+
+test('按手柄触发连按，熟睡或正在关灯时保持安静', () => {
+  const cat = habits(0, () => 0.73)
+  cat.play()
+  assert.ok(cat.step(0.08).rally > 0.9)
+  assert.ok(cat.step(0.19).leap > 0.9)
+  cat.switchTo(1)
+  cat.step(1.5)
+  cat.play()
+  const asleep = cat.step(0.08)
+  assert.equal(asleep.rally, 0)
+  assert.equal(asleep.leap, 0)
+})
+
 const library = {
   games: [
     {
@@ -69,7 +169,14 @@ test('跨站匹配只认平台与编号，缺失时长、部分记录与未入�
   assert.equal(activityKey({ platform: 'steam', id: '1a' }), '')
   assert.equal(activityKey({ platform: 'other', id: '111' }), '')
   assert.match(playerHTML({ ...data, recent: [], totalMinutes: null }, games), /暂缺时长/)
-  const row = { ...data.recent[0], platform: 'steam', id: '999', cover: null, name: '未入柜 < &', stale: true }
+  const row = {
+    ...data.recent[0],
+    platform: 'steam',
+    id: '999',
+    cover: null,
+    name: '未入柜 < &',
+    stale: true,
+  }
   const store = playerHTML({ ...data, recent: [row] }, games)
   assert.match(store, /store\.steampowered\.com\/app\/999\//)
   assert.doesNotMatch(store, /#game=steam-999/)
@@ -100,7 +207,9 @@ test('实时数据不要求本地存储，缓存破损时仍可读独立快照',
   assert.ok(entries.length)
   for (const g of snapshot.games)
     assert.ok(
-      Object.keys(g).every((k) => ['id', 'title', 'categories', 'summary', 'cover', 'authoredDate'].includes(k))
+      Object.keys(g).every((k) =>
+        ['id', 'title', 'categories', 'summary', 'cover', 'authoredDate'].includes(k)
+      )
     )
 })
 

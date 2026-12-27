@@ -10,18 +10,45 @@
   color: #fff4df;
   height: clamp(515px, 40vw, 710px);
 }
-.vista picture,
-.vista picture::after {
+.vista .panorama,
+.vista .panorama::after {
   position: absolute;
   inset: 0;
   z-index: -1;
 }
-.vista picture::after {
+.vista .panorama::after {
   content: '';
   background:
     linear-gradient(90deg, #0a0f28a8, #10122c44 30%, transparent 53%),
     linear-gradient(0deg, #0f143426, transparent 25%);
   z-index: 1;
+}
+.panorama {
+  overflow: hidden;
+  pointer-events: none;
+}
+.panorama .still,
+.panorama picture {
+  position: absolute;
+  inset: 0;
+}
+.panorama canvas {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.panorama .night.broken {
+  visibility: hidden;
+}
+.vista [data-lamp]:hover {
+  background: radial-gradient(closest-side, #ffedac55, transparent);
+}
+.vista [data-pet] {
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+.vista [data-pet]:active {
+  cursor: grabbing;
 }
 .vista img {
   width: 100%;
@@ -554,17 +581,17 @@
   display: none;
 }
 @media (min-width: 1775px) {
-  .vista picture {
+  .vista .panorama {
     max-width: 2040px;
     margin: auto;
     mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
   }
-  .vista picture::after {
+  .vista .panorama::after {
     background: linear-gradient(90deg, #0d102999, #0e133178 37%, transparent 56%);
   }
 }
 @media (max-width: 1100px) {
-  .vista picture::after {
+  .vista .panorama::after {
     background: linear-gradient(90deg, #070b239c 1%, #0e12325c 38%, transparent 62%);
   }
   .welcome p {
@@ -670,11 +697,11 @@
     height: clamp(455px, 133vw, 666px);
     background: #080f2b;
   }
-  .vista picture {
+  .vista .panorama {
     top: auto;
     height: min(125vw, 100%);
   }
-  .vista picture::after {
+  .vista .panorama::after {
     background: linear-gradient(180deg, #080f2b5e, transparent 24%);
   }
   .vista img {
@@ -931,7 +958,6 @@
 }
 .vista .night {
   opacity: 0;
-  transition: opacity 0.5s;
 }
 [data-light='off'] .vista .night {
   opacity: 1;
@@ -947,7 +973,7 @@
   .vista img {
     object-position: 66% center;
   }
-  .vista picture::after {
+  .vista .panorama::after {
     background: linear-gradient(90deg, #070b23ac 1%, #0e123275 38%, transparent 62%);
   }
 }

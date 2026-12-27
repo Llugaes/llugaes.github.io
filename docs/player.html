@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151630">
+  <title>蛋白的动作册 · Llugaes</title>
+  <link rel="icon" type="image/svg+xml" href="./loft/danbai.svg">
+  <link rel="stylesheet" href="./loft/shared.css?v=2">
+  <link rel="stylesheet" href="./loft/binder.css">
+  <script src="./loft/light.js?v=2"></script>
+  <script type="module" src="./loft/binder.js"></script>
+</head>
+<body>
+  <header class="wrap binder-top">
+    <a class="word" href="./"><img src="./loft/danbai.svg" width="38" height="36" alt="">Llugaes</a>
+    <div class="back"><a href="./">回快乐屋 ↗</a><a href="./game-journal/">游戏柜 ↗</a>
+      <button data-switch-light aria-label="切换明暗"><svg class="ico moon" aria-hidden="true"><use href="./loft/icons.svg#moon"/></svg><svg class="ico sun" aria-hidden="true"><use href="./loft/icons.svg#sun"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading"><h1>蛋白的动作册</h1><span>Player one</span></div>
+    <noscript>动作册需要 JavaScript。<a href="./">回快乐屋</a></noscript>
+    <div class="desk" hidden>
+      <section class="studio" aria-label="动作预览">
+        <div class="scene">
+          <div class="scene-title"><small></small><h2 id="pose-name"></h2></div>
+          <canvas width="950" height="640" aria-labelledby="pose-name" id="main-pose"></canvas>
+          <div class="compass" role="group" aria-label="朝向"></div>
+          <div class="ghost"></div>
+          <button id="bones" type="button" aria-pressed="false">显示骨骼</button>
+        </div>
+        <div class="transport">
+          <button id="prev" aria-label="上一帧">‹</button>
+          <button id="pause">暂停</button>
+          <button id="next" aria-label="下一帧">›</button>
+          <input type="range" id="seek" aria-label="逐帧查看" min="0" value="0" step="1">
+          <span id="frames"></span>
+        </div>
+        <div class="notice"><p id="tip" aria-live="polite"></p><div class="speeds" role="group" aria-label="播放速度">
+          <button aria-pressed="false" data-rate="0.25">¼×</button><button aria-pressed="false" data-rate="0.5">½×</button><button aria-pressed="true" data-rate="1">1×</button>
+        </div></div>
+      </section>
+      <section class="choices" aria-label="挑个动作"></section>
+    </div>
+    <p class="end-note">这只小蛋白住在快乐屋的鼠标上。回到首页，试试把地上的游戏盒拖给它。<a href="./#arcade">去玩接卡带 ↗</a></p>
+  </main>
+</body>
+</html>

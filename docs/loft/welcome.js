@@ -58,6 +58,10 @@ function decorate(node) {
   }
 }
 let games = []
+let library = null
+export function journalForGame() {
+  return library
+}
 let activity = null
 let source = 'embedded'
 function drawLive() {
@@ -69,6 +73,7 @@ function drawLive() {
 function render(snapshot) {
   if (source === 'live') return
   games = snapshot.games
+  library = snapshot
   source = snapshot.mode
   if (!$('#entries').contains(document.activeElement) && games.some((g) => g.authoredDate)) {
     $('#entries').innerHTML = postsHTML(games, staticCovers)
@@ -105,6 +110,37 @@ if (slides.length > 1) {
     slides.forEach((slide, n) => {
       slide.hidden = index !== n
     })
+    if (
+      offset &&
+      !matchMedia('(prefers-reduced-motion:reduce)').matches &&
+      document.documentElement.dataset.motion === 'on'
+    ) {
+      const picture = slides[index].querySelector('a')
+      picture
+        .getAnimations()
+        .filter((animation) => animation.id === 'turn-print')
+        .forEach((animation) => animation.cancel())
+      picture.animate(
+        [
+          {
+            transform:
+              'perspective(980px) rotateY(' +
+              -23 * offset +
+              'deg) translateX(' +
+              offset * 7 +
+              '%) translateZ(-48px)',
+            opacity: 0.36,
+          },
+          {
+            transform: 'perspective(980px) rotateY(' + 2 * offset + 'deg) translateZ(6px)',
+            opacity: 1,
+            offset: 0.72,
+          },
+          { transform: 'perspective(980px) rotateY(0deg)' },
+        ],
+        { id: 'turn-print', duration: 550, easing: 'cubic-bezier(.21,.74,.17,1)' }
+      )
+    }
     $('#frame-counter').textContent =
       `${String(index + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`
   }
