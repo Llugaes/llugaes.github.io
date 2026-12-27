@@ -16,7 +16,7 @@
 
 横竖版的动画入口在 `docs/loft/window.js`。灯光变化、手柄和眼神由 `habits.js` 协调。`expression.js` 和 `danbai.js` 绘制蛋白。`seat.js`、`outdoors.js` 和 `tide.js` 绘制座位与海湾。更换插画后检查两种画幅下的手柄、眼睛、台灯、列车和反光。
 
-鼠标使用离线渲染的 WebP 序列帧。`tabby.js` 定义动作和关节，`sculpt.frag` 与 `studio.mjs` 负责造型和上色。`sprites.js` 读取序列帧，`player.js` 响应鼠标。动作册可以切方向、看骨骼和逐帧检查。首页不依赖 WebGL。
+鼠标使用离线渲染的 WebP 序列帧。`tabby.js` 定义动作和关节，`sculpt.frag` 与 `studio.mjs` 负责造型和上色。`sprites.js` 读取序列帧，`player.js` 响应鼠标。动作册可以切方向、看骨骼和逐帧检查。首页不依赖 WebGL。首包 `first.webp` 在切换鼠标前一次备好三键、走跑、翻滚和拖盒的关键帧，后续图集加载时仍可操作。
 
 安装 Playwright 并准备好支持 WebGL 2 的 Chromium 后，执行 `node scripts/tabby/bake.mjs` 重新渲染。也可在命令末尾加动作名，如 `left right both`。可通过 `CHROMIUM_PATH` 指定浏览器路径。渲染器对每帧检查轮廓是否越界，左右爪单独渲染八个朝向。
 

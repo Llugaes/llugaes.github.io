@@ -1,6 +1,6 @@
 import { fitCase } from './carpet.js'
 import { coverFrame } from './paint.js'
-import { playmate } from './player.js?v=4'
+import { playmate } from './player.js?v=5'
 import { journalForGame } from './welcome.js?v=4'
 import { drawPrize } from './ticket.js'
 

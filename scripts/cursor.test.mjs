@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { clips, contactPoint, impactFrame, project, rig, viewsFor } from '../docs/loft/tabby.js'
 import { directionOf, frameAt, slot } from '../docs/loft/sprites.js'
+import { firstFrame, firstFrames, firstColumns, firstSize } from '../docs/loft/arrival.js'
 
 const file = (path) => new URL('../docs/' + path, import.meta.url)
 const directions = [0, 1, 2, 3, 4, -3, -2, -1]
@@ -41,6 +42,29 @@ test('动作册与首页共享同一组帧，每个姿态在图集内且各关�
       }
     }
   }
+})
+
+test('冷启动只拿到首图也能走跑、拖盒、滚动，在出爪的准确帧击中目标', async () => {
+  const image = await readFile(file('loft/poses/first.webp'))
+  assert.equal(image.toString('ascii', 8, 12), 'WEBP')
+  assert.equal(1 + image.readUIntLE(24, 3), firstColumns * firstSize)
+  assert.equal(1 + image.readUIntLE(27, 3), Math.ceil(firstFrames.length / firstColumns) * firstSize)
+  const pawViews = [-2, -1, 1, 2]
+  for (const key of ['idle', 'walk', 'run', 'roll', 'push', 'sit', 'load', 'left', 'right', 'both']) {
+    const views = key === 'both' ? [-1, 1] : ['left', 'right', 'push'].includes(key) ? pawViews : directions
+    for (const view of views) {
+      for (let i = 0; i < clips[key][2]; ++i) {
+        const { angle } = slot(key, i, view)
+        const [src, frame, facing] = firstFrames[firstFrame(key, i, angle)]
+        assert.equal(src, key === 'load' ? 'sit' : key)
+        assert.equal(facing, angle)
+        assert.ok(frame <= i)
+        if (i === impactFrame[key]) assert.equal(frame, i)
+      }
+    }
+  }
+  const page = await readFile(file('index.html'), 'utf8')
+  assert.match(page, /rel="preload"[^>]+poses\/first\.webp/)
 })
 
 test('不同按键有各自的发力和落点，掉头后左右爪不会互换', () => {

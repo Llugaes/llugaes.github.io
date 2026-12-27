@@ -1,5 +1,5 @@
 import { clips, contactPoint, impactFrame } from './tabby.js'
-import { fetchPose, frameAt, renderPose, directionOf } from './sprites.js'
+import { fetchPose, frameAt, renderPose, directionOf } from './sprites.js?v=5'
 
 const root = document.documentElement
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -54,7 +54,8 @@ export function playmate(canvas, button) {
     destY = 0,
     size = 0,
     painted = '',
-    pendingWake = 0
+    pendingWake = 0,
+    rising = false
   const allowed = () => !contrast.matches && fine.matches
   const show = () => enabled && allowed() && !suspended && !document.hidden
   function clear() {
@@ -65,6 +66,13 @@ export function playmate(canvas, button) {
     waitForPage = false
     canvas.hidden = true
     root.removeAttribute('data-player')
+  }
+  async function firstTouch() {
+    if (await fetchPose('first')) return true
+    // A mirror can temporarily be missing the new atlas. Preserve the system
+    // cursor until every mouse button works with the individual files.
+    if (!show()) return false
+    return (await Promise.all(warm.map(fetchPose))).every(Boolean)
   }
   function change() {
     if (button) {
@@ -77,7 +85,7 @@ export function playmate(canvas, button) {
     if (!show()) return clear()
     if (!ready && !starting && !retry) {
       starting = true
-      fetchPose('idle').then((sheet) => {
+      firstTouch().then((sheet) => {
         starting = false
         if (ready || !show()) return
         if (!sheet) {
@@ -90,7 +98,7 @@ export function playmate(canvas, button) {
         }
         ready = true
         if (active) tick()
-        for (const clip of warm.slice(1)) fetchPose(clip)
+        for (const clip of warm) fetchPose(clip)
       })
     }
   }
@@ -108,6 +116,11 @@ export function playmate(canvas, button) {
   }
   function action(name) {
     task = name
+    rising = false
+    if (name === 'roll' || name === 'call') {
+      lastMove = performance.now()
+      speed = 0
+    }
     if (clicks.includes(name)) {
       const side = x < innerWidth / 2 ? -1 : 1
       face = x < 105 || x > innerWidth - 105 || dir === 0 || Math.abs(dir) > 2 ? side * 2 : dir
@@ -116,6 +129,14 @@ export function playmate(canvas, button) {
     start = clock
     painted = ''
     tick()
+  }
+  function respond(name) {
+    action(name)
+    if (!raf || !ready) return
+    // Start on the actual input event, even if a slow frame preceded it.
+    cancelAnimationFrame(raf)
+    previous = 0
+    frame(performance.now())
   }
   function notice(e) {
     if (reduceMode !== reduced.matches) restore()
@@ -164,7 +185,7 @@ export function playmate(canvas, button) {
       d = Math.hypot(dx, dy)
     if (lastMove && d >= 1.5) {
       if (shown === 'sleep' || shown === 'lie') action('wake')
-      else if (task === 'wake' && clock - start > 0.21) task = ''
+      else if (task === 'wake') rising = true
       const fast = d / dt
       speed = clamp(speed * 0.38 + fast * 0.62, 0, 4)
       const angle = directionOf(dx, dy, dir)
@@ -180,6 +201,8 @@ export function playmate(canvas, button) {
         if (clock - changed > 0.298) flips = 0
         if (sign && sign !== Math.sign(delta) && !e.buttons && speed > 0.48) {
           flips++
+          if (flips === 1) fetchPose('purr')
+          if (flips === 3) fetchPose('dizzy')
           if (flips >= 6 && task !== 'dizzy') {
             action('dizzy')
             flips = 0
@@ -190,7 +213,7 @@ export function playmate(canvas, button) {
         turnX = e.clientX
         turnY = e.clientY
       }
-      if (clicks.includes(task) && clock - start > 0.135 && d > 4) task = ''
+      if (clicks.includes(task) && d > 4 && frameAt(task, clock - start) > impactFrame[task]) task = ''
     }
     x = e.clientX
     y = e.clientY
@@ -202,11 +225,17 @@ export function playmate(canvas, button) {
   function frame(now) {
     raf = 0
     if (!active || !show()) return clear()
-    const dt = previous ? Math.min((now - previous) / 1000, 0.11) : 0
-    previous = now
+    const dt = previous ? clamp((now - previous) / 1000, 0, 0.11) : 0
+    previous = Math.max(previous, now)
     clock += dt
     const idle = Math.max(0, (now - lastMove) / 1000)
     const motion = idle < 0.114 && speed > 0.023
+    // A small nudge plays the full stretch. On continued movement, finish
+    // lifting the head before the first stride, instead of cutting from sleep.
+    if (task === 'wake' && rising && motion) {
+      start -= dt * 2.5
+      if (clock - start >= 1.18) task = ''
+    }
     if (task && clock - start >= clips[task][1]) task = ''
     if (idle > 0.082) speed *= Math.exp(-dt * 23)
     let next = carrying ? 'push' : task
@@ -354,12 +383,8 @@ export function playmate(canvas, button) {
     (e) => {
       move(e)
       if (!active || e.pointerType !== 'mouse') return
-      if (clicks[e.button]) action(clicks[e.button])
+      if (clicks[e.button]) respond(clicks[e.button])
       if (ready && e.button === 1 && !hot && inDrawing(e)) e.preventDefault()
-      if (ready && raf) {
-        cancelAnimationFrame(raf)
-        frame(performance.now())
-      }
     },
     { capture: true }
   )
@@ -398,7 +423,7 @@ export function playmate(canvas, button) {
       if (!active || e.ctrlKey || carrying || !e.deltaY || e.target.closest?.(systemZones)) return
       if (clock - stroke > 0.52 || task !== 'roll') {
         stroke = clock
-        action('roll')
+        respond('roll')
       }
     },
     { passive: true }

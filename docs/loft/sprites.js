@@ -1,4 +1,5 @@
 import { clips, rig, bones, project, span, elevation, center, viewsFor } from './tabby.js'
+import { firstFrames, firstFrame, firstSize, firstColumns } from './arrival.js'
 const sheets = new Map()
 const pending = new Map()
 const width = 176
@@ -15,15 +16,15 @@ export function fetchPose(key) {
   const job = image
     .decode()
     .then(() => {
-      if (
-        image.naturalWidth !== width * 10 ||
-        image.naturalHeight !== Math.ceil((viewsFor(key) * clips[key][2]) / 10) * width
-      )
+      const side = key === 'first' ? firstSize : width
+      const columns = key === 'first' ? firstColumns : 10
+      const count = key === 'first' ? firstFrames.length : viewsFor(key) * clips[key][2]
+      if (image.naturalWidth !== side * columns || image.naturalHeight !== Math.ceil(count / columns) * side)
         throw Error('Bad sheet')
       // Keep the hot animations ready. Drop decoded one-off sheets after use.
       if (sheets.size >= 12)
         for (const k of sheets.keys()) {
-          if (!['idle', 'walk', 'run', 'left', 'right', 'both', 'roll'].includes(k)) {
+          if (!['first', 'idle', 'walk', 'run', 'left', 'right', 'both', 'roll'].includes(k)) {
             sheets.delete(k)
             break
           }
@@ -32,7 +33,7 @@ export function fetchPose(key) {
       return image
     })
     .catch(() => {
-      retry.set(key, performance.now() + (key === 'idle' ? 2250 : 12000))
+      retry.set(key, performance.now() + (key === 'idle' || key === 'first' ? 2250 : 12000))
       return null
     })
     .finally(() => pending.delete(key))
@@ -154,17 +155,31 @@ function ornament(ctx, key, pose, frame) {
 export function renderPose(ctx, key, frame, direction, size, debug = false, external = null) {
   const { kind, angle, reflected, col, row } = slot(key, frame, direction)
   const img = external || sheets.get(kind === 'load' ? 'sit' : kind)
+  let small
   if (!img) {
     fetchPose(kind)
-    return false
+    small = sheets.has('first') ? firstFrame(kind, frame, angle) : undefined
+    if (small === undefined) return false
   }
-  const pose = rig(kind, frame, angle)
+  const pose = small === undefined ? rig(kind, frame, angle) : rig(...firstFrames[small])
   ctx.save()
   ctx.scale(reflected ? -size : size, size)
   ctx.translate(-0.5, -0.5)
   shadow(ctx, pose)
   if (external) ctx.drawImage(img, 0, 0, 1, 1)
-  else ctx.drawImage(img, col * width, row * width, width, width, 0, 0, 1, 1)
+  else if (img) ctx.drawImage(img, col * width, row * width, width, width, 0, 0, 1, 1)
+  else
+    ctx.drawImage(
+      sheets.get('first'),
+      (small % firstColumns) * firstSize,
+      Math.floor(small / firstColumns) * firstSize,
+      firstSize,
+      firstSize,
+      0,
+      0,
+      1,
+      1
+    )
   if (debug) skeleton(ctx, pose.points)
   if (reflected) {
     ctx.translate(1, 0)
