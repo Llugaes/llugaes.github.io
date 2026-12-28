@@ -6,9 +6,9 @@ const { cos, sin, PI, atan2, sqrt, abs, max, min, hypot } = Math
 const tau = PI * 2
 const k = cos(elevation),
   s = sin(elevation)
-const ink = '#392b42'
-const white = '#fffaf1'
-const stripe = '#8d839a'
+const ink = '#332f34'
+const white = '#fffdf5'
+const stripe = '#77777b'
 const rose = '#fd9588'
 const clamp = (x) => min(1, max(0, x))
 const at = (a, b, t) => a + (b - a) * t
@@ -176,11 +176,11 @@ function paintEye(b, pose, side) {
   }
   if (f < 0.05) return
   const border = circle(0, 0, 12.65, ry)
-  fill(border, grad(0, -15, 0, 15, '#191425', '#45273b', '#ffac2e'), '#2b1e31', 2.2)
+  fill(border, grad(0, -15, 0, 15, '#27232a', '#51474b', '#d7c84e'), '#332f34', 2.2)
   cut(border, () => {
-    spot(-0.65 * side, -2.4, 10.6, 12.95, '#211929')
-    spot(-0.88 * side, -6.7, 9.2, 7.7, '#171422')
-    spot(1, 11.8, 6.8, 1.77, '#ffd95c')
+    spot(-0.65 * side, -2.4, 10.6, 12.95, '#8c812e')
+    spot(-0.88 * side, -6.7, 9.2, 7.7, '#39352e')
+    spot(1, 11.8, 6.8, 1.77, '#f1e77a')
     spot(-4.62, -6.74, 3.86, 4.17, '#fffff6', 0.37)
     spot(5, 3.3, 1.85, 1.83, '#ffedc9')
   })
@@ -257,8 +257,8 @@ function face(b, head, pose) {
       mark(1.94 * d, 0.083, 0.929 * d, -0.201, 0.069, stripe)
       mark(1.98 * d, -0.156, 1.09 * d, -0.39, 0.075, stripe)
       mark(0.89 * d, 1.52, 0.223 * d, 0.476, 0.124, stripe)
-      mark(2.81 * d, 1.42, 2.65 * d, 0.2, 0.167, '#968ba1')
-      mark(2.58 * d, 0.93, 2.31 * d, 0.146, 0.1, '#a497ab')
+      mark(2.81 * d, 1.42, 2.65 * d, 0.2, 0.167, '#77777b')
+      mark(2.58 * d, 0.93, 2.31 * d, 0.146, 0.1, '#8b8b8f')
     }
     mark(0, 1.59, 0, 0.385, 0.12, stripe)
     mark(PI, 1.48, PI, 0.024, 0.125, stripe)
@@ -333,7 +333,7 @@ function paintLeg(b, leg, near) {
     hip[1] - 20,
     x,
     y + 6,
-    ...(near ? ['#dbd2df', '#f6eef0', white] : ['#90839e', '#b8afc6', '#ddd4dd'])
+    ...(near ? ['#dfdddd', '#f7f5ef', white] : ['#8f8e94', '#b8b8bc', '#deddd8'])
   )
   fill(shape, fur)
   cut(shape, () => {
@@ -348,7 +348,7 @@ function paintLeg(b, leg, near) {
           [a + 7, u - 13],
           [a + 10, u - 18],
         ]),
-        '#91849f89'
+        '#77777b89'
       )
     }
     spot(x, y, 16.8, 15.66, near ? '#fff9ef' : '#e6dfe7')
@@ -364,19 +364,19 @@ function paintLeg(b, leg, near) {
   const phi = atan2(dy, dx)
   const arc = new Path2D()
   arc.arc(x, y, 14.44, phi - 1.629, phi + 1.634)
-  fill(arc, null, '#736074', 1.68)
+  fill(arc, null, '#5d585e', 1.68)
 }
 function paintTail(b, list, p) {
   const { fill, grad, cut } = b
   const [x, y] = list[0],
     [u, v] = list.at(-1)
-  fill(p, grad(x, y, u, v, '#bbb0c4', '#efebef', '#fff9ee'))
+  fill(p, grad(x, y, u, v, '#97969b', '#ecebe7', '#fffdf5'))
   cut(p, () => {
     for (const i of [2, 5, 8, 11]) {
       const [a, h] = list[i],
         q = list[i - 1]
       const angle = atan2(h - q[1], a - q[0])
-      const stripe = i === 11 ? '#80778e' : '#988da3'
+      const stripe = i === 11 ? '#65646a' : '#85858a'
       fill(circle(a, h, i === 11 ? 11 : 5.8, 20, angle), stripe)
     }
   })
@@ -385,7 +385,7 @@ function paintBody(b, xyz, body, pose) {
   const { fill, cut, grad, spot, on } = b
   const [x, y] = xyz[1],
     [u, v] = xyz[3]
-  fill(body, grad(x - 21, y - 34, x + 7, v + 40, '#d1c7d6', '#f4eff1', '#ddd3df'))
+  fill(body, grad(x - 21, y - 34, x + 7, v + 40, '#c0bfc3', '#f7f5ef', '#d9d8d8'))
   cut(body, () => {
     const base = atan2(y - v, x - u)
     const side = sin(pose.yaw) >= 0 ? 1 : -1
@@ -417,8 +417,8 @@ function paintBody(b, xyz, body, pose) {
     if (xyz[0][2] > xyz[2][2]) {
       const [x, y] = xyz[0]
       const cast = b.ctx.createRadialGradient(x, y + 1, 24, x, y + 3, 68)
-      cast.addColorStop(0, '#47325e7a')
-      cast.addColorStop(1, '#66355800')
+      cast.addColorStop(0, '#4b464b7a')
+      cast.addColorStop(1, '#5f565f00')
       spot(x, y, 74, 74, cast)
     }
   })
