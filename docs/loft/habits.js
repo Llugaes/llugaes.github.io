@@ -31,6 +31,12 @@ export function habits(initial, random = Math.random) {
     look = between(1.1, 2.1),
     aimX = 0,
     aimY = 0
+  let course = null,
+    bankX = 0,
+    bankY = 0
+  function steer(x, y) {
+    course = Number.isFinite(x) && Number.isFinite(y) ? [clamp(x) * 2 - 1, clamp(y) * 2 - 1] : null
+  }
   let player = null,
     watchUntil = 0,
     stroke = -10,
@@ -80,6 +86,9 @@ export function habits(initial, random = Math.random) {
     time += dt
     if (light !== goal) light = clamp(light + (goal ? dt / 1.16 : -dt / 1.02))
     const night = ease(0, 1, light)
+    const follow = 1 - exp(-dt * (course ? 5.25 : 2.83))
+    bankX += ((course?.[0] || 0) - bankX) * follow
+    bankY += ((course?.[1] || 0) - bankY) * follow
     if (time > shootingStar + 1.14) shootingStar = time + between(10.2, 19.7)
     // On a long session the lamp changes the room, not the game. Anticipate
     // the next button run with a forward lean, then spring back on impact.
@@ -159,6 +168,8 @@ export function habits(initial, random = Math.random) {
       0.18 * anticipation
     return {
       screen,
+      bankX,
+      bankY,
       anticipation,
       warm: 0.5 + 0.5 * sin(1.25 * time + sin(time * 0.4)),
       time,
@@ -189,5 +200,5 @@ export function habits(initial, random = Math.random) {
       wake: previous === 1 ? pulse(0.67 - light, 0.67) : 0,
     }
   }
-  return { move, pet, play, switchTo, step }
+  return { move, pet, play, steer, switchTo, step }
 }

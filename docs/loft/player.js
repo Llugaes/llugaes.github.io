@@ -1,5 +1,5 @@
-import { clips, contactPoint, impactFrame } from './tabby.js'
-import { fetchPose, frameAt, renderPose, directionOf } from './sprites.js?v=5'
+import { clips, contactPoint, impactFrame, tumble } from './tabby.js?v=7'
+import { fetchPose, frameAt, renderPose, directionOf, liveModel, continuous } from './sprites.js?v=7'
 
 const root = document.documentElement
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -9,6 +9,9 @@ const links = 'a[href],button:not([disabled]),summary,[role="button"]'
 const clicks = ['left', 'both', 'right']
 const warm = ['idle', 'left', 'right', 'both', 'walk', 'run', 'roll']
 const pointerBox = 296
+const eighth = Math.PI / 4
+const angleDistance = (target, now) => ((((target - now + 28) % 8) + 8) % 8) - 4
+const gaits = ['walk', 'run', 'push']
 
 export function playmate(canvas, button) {
   const pixel = canvas.getContext('2d')
@@ -48,26 +51,37 @@ export function playmate(canvas, button) {
     turnY = 0,
     sign = 0,
     flips = 0,
-    changed = 0,
-    stroke = 0
+    changed = 0
   let destX = 0,
     destY = 0,
     size = 0,
     painted = '',
     pendingWake = 0,
     rising = false
+  let heading = -2,
+    desired = -2,
+    walkCycle = 0,
+    travel = 0,
+    carryStep = 0,
+    rollHeading = 0,
+    rolling
+  const poseState = {}
   const allowed = () => !contrast.matches && fine.matches
   const show = () => enabled && allowed() && !suspended && !document.hidden
   function clear() {
     if (raf) cancelAnimationFrame(raf)
     raf = previous = lastMove = speed = sign = flips = 0
     carrying = active = hot = false
+    travel = carryStep = walkCycle = 0
+    poseState.last = poseState.start = poseState.kind = null
+    rolling = null
     task = shown = painted = ''
     waitForPage = false
     canvas.hidden = true
     root.removeAttribute('data-player')
   }
   async function firstTouch() {
+    if ((await liveModel) && continuous()) return true
     if (await fetchPose('first')) return true
     // A mirror can temporarily be missing the new atlas. Preserve the system
     // cursor until every mouse button works with the individual files.
@@ -98,7 +112,7 @@ export function playmate(canvas, button) {
         }
         ready = true
         if (active) tick()
-        for (const clip of warm) fetchPose(clip)
+        if (!continuous()) for (const clip of warm) fetchPose(clip)
       })
     }
   }
@@ -154,19 +168,12 @@ export function playmate(canvas, button) {
       if (style.position !== 'fixed' || style.pointerEvents !== 'none') return false
       const ratio = Math.min(2, devicePixelRatio || 1)
       canvas.width = canvas.height = Math.round(pointerBox * ratio)
-      pixel.setTransform(
-        canvas.width / pointerBox,
-        0,
-        0,
-        canvas.width / pointerBox,
-        canvas.width / 2,
-        canvas.height / 2
-      )
       pixel.imageSmoothingQuality = 'high'
       clock = start = since = 0
       lastX = turnX = x = e.clientX
       lastY = turnY = y = e.clientY
       dir = x < innerWidth / 2 ? -2 : 2
+      heading = desired = dir
       active = true
       size = 0
       if (!ready) change()
@@ -183,17 +190,19 @@ export function playmate(canvas, button) {
     const dx = e.clientX - lastX,
       dy = e.clientY - lastY,
       d = Math.hypot(dx, dy)
-    if (lastMove && d >= 1.5) {
+    if (lastMove && d >= 0.75) {
+      if (now - lastMove < 166) travel += Math.min(d, 51)
       if (shown === 'sleep' || shown === 'lie') action('wake')
       else if (task === 'wake') rising = true
       const fast = d / dt
       speed = clamp(speed * 0.38 + fast * 0.62, 0, 4)
       const angle = directionOf(dx, dy, dir)
-      if (d > 3 || angle === dir || now - lastMove > 88) {
-        dir = angle
-        lastX = e.clientX
-        lastY = e.clientY
-      }
+      const aim = Math.atan2(dx, dy) / eighth
+      const weight = d > 5 || now - lastMove > 76 ? 0.84 : 0.44
+      desired += angleDistance(aim, desired) * weight
+      dir = angle
+      lastX = e.clientX
+      lastY = e.clientY
       const vx = e.clientX - turnX,
         vy = e.clientY - turnY
       const delta = Math.abs(vx) > Math.abs(vy) ? vx : vy
@@ -229,14 +238,15 @@ export function playmate(canvas, button) {
     previous = Math.max(previous, now)
     clock += dt
     const idle = Math.max(0, (now - lastMove) / 1000)
-    const motion = idle < 0.114 && speed > 0.023
+    const motion = idle < 0.114 && speed > 0.006
     // A small nudge plays the full stretch. On continued movement, finish
     // lifting the head before the first stride, instead of cutting from sleep.
     if (task === 'wake' && rising && motion) {
       start -= dt * 2.5
       if (clock - start >= 1.18) task = ''
     }
-    if (task && clock - start >= clips[task][1]) task = ''
+    const roll = task === 'roll' ? rolling.step(dt) : null
+    if (roll?.done || (task && !roll && clock - start >= clips[task][1])) task = ''
     if (idle > 0.082) speed *= Math.exp(-dt * 23)
     let next = carrying ? 'push' : task
     if (!next) {
@@ -256,16 +266,29 @@ export function playmate(canvas, button) {
       if (next === 'stretch') fetchPose('lie')
       if (next === 'lie') fetchPose('sleep')
       if (next === 'walk' || next === 'run') fetchPose('push')
+      if (!gaits.includes(shown) && gaits.includes(next)) walkCycle = 0
       since = task && !carrying ? start : clock
       shown = next
     }
     let duration = clock - since
     if (task && !carrying) duration = clock - start
     if (!task || carrying) duration %= clips[next][1]
+    if (next === 'roll') duration = roll.at * clips.roll[1]
+    if (gaits.includes(next)) {
+      // Stride length follows distance. Cap the cadence on a fast flick,
+      // and use fractional phases for slow, sub-pixel movement.
+      const run = next === 'run'
+      const span = (size || 165) * (run ? 0.94 : 0.31)
+      const step = Math.min(travel / span, dt * (run ? 3.14 : 2.21))
+      carryStep += (step - carryStep) * (1 - Math.exp(-dt * 38))
+      walkCycle = (walkCycle + carryStep) % 1
+      duration = walkCycle * clips[next][1]
+    } else carryStep = 0
+    travel = 0
     const index = frameAt(next, duration)
     // The toe lands at the physical event coordinate. The canvas transform
     // tracks raw pointer events while the torso is free to turn around it.
-    const target = innerWidth < 800 ? (hot ? 88 : 116) : hot ? 113 : 158
+    const target = innerWidth < 800 ? (hot ? 99 : 131) : hot ? 124 : 171
     const rate = 1 - Math.exp(-dt * 25)
     const hit = clicks.includes(next)
     let look = dir
@@ -275,8 +298,16 @@ export function playmate(canvas, button) {
       const side = dir === 4 ? (x < innerWidth / 2 ? -1 : 1) : Math.sign(dir)
       look = side * Math.max(1, Math.abs(dir) - 1 - Math.floor((idle - 1.18) / 0.086))
     }
-    const angle = (look * Math.PI) / 4
-    const reach = carrying ? 0.309 : 0.353
+    if (next === 'roll') look = rollHeading
+    const aimHeading = hit ? look : next === 'roll' ? rollHeading : motion && !carrying ? desired : look
+    const turn = angleDistance(aimHeading, heading)
+    const locked = hit && index >= impactFrame[next] - 1
+    heading += locked ? turn : turn * (1 - Math.exp(-dt * (hit ? 41 : motion ? 26 : 17)))
+    if (Math.abs(heading) > 4) heading -= 8 * Math.sign(heading)
+    if (Math.abs(desired) > 4) desired -= 8 * Math.sign(desired)
+    const view = continuous() ? heading : look
+    const angle = view * eighth
+    const reach = carrying ? 0.309 : next === 'roll' ? 0.247 : 0.321
     const aim = hit ? contactPoint(next, look) : [reach * Math.sin(angle), 0.206 + 0.079 * Math.cos(angle)]
     const bodyX = -target * aim[0],
       bodyY = -target * aim[1]
@@ -288,7 +319,7 @@ export function playmate(canvas, button) {
       destX = cx
       destY = cy
     } else {
-      size += (target - size) * rate
+      size += (target - size) * (locked ? 1 : rate)
       const lean = hit ? (index >= impactFrame[next] ? 1 : Math.max(rate, 0.47)) : rate
       destX += (cx - destX) * lean
       destY += (cy - destY) * lean
@@ -297,18 +328,40 @@ export function playmate(canvas, button) {
       next,
       index,
       look,
+      continuous() ? Math.floor(duration * (next === 'idle' || next === 'sleep' ? 36 : 240)) : 0,
+      Math.round(view * 200),
       Math.round(size),
       Math.round(destX * 2),
       Math.round(destY * 2),
       hot,
     ].join(',')
     if (stamp !== painted) {
+      // Re-establish the input coordinate system even if the fallback was
+      // selected after a failed first vector draw.
+      const unit = canvas.width / pointerBox
+      pixel.setTransform(unit, 0, 0, unit, canvas.width / 2, canvas.height / 2)
       pixel.clearRect(-pointerBox / 2, -pointerBox / 2, pointerBox, pointerBox)
       pixel.save()
       pixel.translate(destX, destY)
-      const complete = renderPose(pixel, next, index, look, size)
-      if (!complete) renderPose(pixel, 'idle', 0, look, size)
+      const complete = renderPose(pixel, next, index, view, size, false, {
+        at: duration / clips[next][1],
+        windup: roll?.windup,
+        remaining: roll?.remaining,
+        state: poseState,
+        elapsed: clock - since,
+        dt,
+      })
+      const visible = complete || renderPose(pixel, 'idle', 0, look, size)
       pixel.restore()
+      if (!visible) {
+        // Only hide the system pointer after a replacement is painted.
+        root.removeAttribute('data-player')
+        canvas.hidden = true
+        ready = false
+        painted = ''
+        change()
+        return
+      }
       if (complete) painted = stamp
       else {
         painted = ''
@@ -361,7 +414,7 @@ export function playmate(canvas, button) {
         pixel.restore()
       }
       canvas.dataset.action = complete ? next : 'idle'
-      canvas.dataset.facing = String(look)
+      canvas.dataset.facing = String(Math.round(look))
       canvas.dataset.frame = String(complete ? index : 0)
       if (canvas.hidden) {
         canvas.hidden = false
@@ -421,10 +474,15 @@ export function playmate(canvas, button) {
     'wheel',
     (e) => {
       if (!active || e.ctrlKey || carrying || !e.deltaY || e.target.closest?.(systemZones)) return
-      if (clock - stroke > 0.52 || task !== 'roll') {
-        stroke = clock
-        respond('roll')
+      if (task === 'roll') {
+        rolling.input(e.deltaY)
+        if (!continuous()) fetchPose('roll-loop')
+        lastMove = performance.now()
+        return
       }
+      rolling = tumble(e.deltaY)
+      rollHeading = continuous() ? heading : dir
+      respond('roll')
     },
     { passive: true }
   )

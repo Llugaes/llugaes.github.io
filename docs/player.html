@@ -7,9 +7,9 @@
   <title>蛋白的动作册 · Llugaes</title>
   <link rel="icon" type="image/svg+xml" href="./loft/danbai.svg">
   <link rel="stylesheet" href="./loft/shared.css?v=2">
-  <link rel="stylesheet" href="./loft/binder.css">
+  <link rel="stylesheet" href="./loft/binder.css?v=7">
   <script src="./loft/light.js?v=2"></script>
-  <script type="module" src="./loft/binder.js?v=4"></script>
+  <script type="module" src="./loft/binder.js?v=7"></script>
 </head>
 <body>
   <header class="wrap binder-top">
@@ -37,6 +37,7 @@
           <input type="range" id="seek" aria-label="逐帧查看" min="0" value="0" step="1">
           <span id="frames"></span>
         </div>
+        <div id="film" role="group" aria-label="连续画格，点击停在这一帧，左右键换帧"></div>
         <div class="notice"><p id="tip" aria-live="polite"></p><div class="speeds" role="group" aria-label="播放速度">
           <button aria-pressed="false" data-rate="0.25">¼×</button><button aria-pressed="false" data-rate="0.5">½×</button><button aria-pressed="true" data-rate="1">1×</button>
         </div></div>

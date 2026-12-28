@@ -1,22 +1,25 @@
-import { coverFrame, ease } from './paint.js'
-import { seat } from './seat.js?v=4'
+import { ease } from './paint.js'
+import { geometry as dimensions, hitBounds } from './compositions.js?v=7'
+import { television } from './television.js?v=7'
+import { seat } from './seat.js?v=7'
 import { danbai } from './danbai.js?v=4'
-import { habits } from './habits.js?v=4'
-import { tide } from './tide.js'
-import { outdoors } from './outdoors.js?v=4'
+import { habits } from './habits.js?v=7'
+import { tide } from './tide.js?v=7'
+import { outdoors } from './outdoors.js?v=7'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
 const view = room.querySelector('.panorama')
 const [sunset, moon] = view.querySelectorAll('img')
 const sky = moon.closest('.still')
+const day = sunset.closest('.still')
 const touch = room.querySelector('[data-pet]')
+const tv = room.querySelector('.stereo')
 const pad = room.querySelector('[data-pad]')
 const lamp = room.querySelector('[data-lamp]')
 const pause = room.querySelector('[data-pause-scene]')
 const targeted = () => Number(root.dataset.light === 'off')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const narrow = matchMedia('(max-width:640px)')
 const alt = sunset.alt
 const nightAlt = '月光照进阁楼，屏幕的光映在蛋白脸上，它还在通宵打游戏。'
 const cat = habits(targeted())
@@ -29,8 +32,10 @@ let scene,
   until = 0,
   focus,
   controller
-function drawing(frame, portrait) {
-  const { x, y, scale } = frame
+function drawing(frame) {
+  const { plan, x, y, scale } = frame
+  view.style.setProperty('--sun-x', x + plan.sun[0] * scale + 'px')
+  view.style.setProperty('--sun-y', y + plan.sun[1] * scale + 'px')
   const content = document.createDocumentFragment()
   const painters = []
   function layer(name, box, draw, density = 1) {
@@ -43,7 +48,8 @@ function drawing(frame, portrait) {
     )
       return
     const canvas = document.createElement('canvas')
-    const ratio = Math.min(2, Math.max(0.75, devicePixelRatio * scale, density))
+    const factor = density < 0.9 ? density : 1
+    const ratio = Math.max(0.6, density, Math.min(devicePixelRatio * scale * factor, 1.35))
     canvas.width = Math.ceil(w * ratio)
     canvas.height = Math.ceil(h * ratio)
     canvas.dataset.detail = name
@@ -67,30 +73,12 @@ function drawing(frame, portrait) {
       ctx.restore()
     })
   }
-  const prints = []
-  function under(night, box, paint) {
-    const [l, t, w, h] = box
-    const canvas = document.createElement('canvas')
-    canvas.width = w * 2
-    canvas.height = h * 2
-    canvas.setAttribute('aria-hidden', 'true')
-    Object.assign(canvas.style, {
-      left: x + l * scale + 'px',
-      top: y + t * scale + 'px',
-      width: w * scale + 'px',
-      height: h * scale + 'px',
-    })
-    const ctx = canvas.getContext('2d')
-    ctx.scale(2, 2)
-    ctx.translate(-l, -t)
-    paint(ctx)
-    prints.push(() => [sunset, moon][night].closest('.still').append(canvas))
-  }
-  outdoors(layer, portrait, under)
-  tide(layer, portrait)
-  const [l, t, sx, sy] = portrait ? [606.6, 877.7, 0.413, 0.421] : [1265, 275, 0.5, 0.5]
+  outdoors(layer, plan, [sunset, moon])
+  tide(layer, plan)
+  painters.push(television(content, frame, () => scene?.render(cat.step(0), true)))
+  const [l, t, sx, sy] = plan.cat
   const backdrops = Array.from(view.querySelectorAll('.still'), (still, i) => {
-    const canvas = seat(portrait, i)
+    const canvas = seat(plan, i)
     canvas.setAttribute('aria-hidden', 'true')
     Object.assign(canvas.style, {
       left: x + l * scale + 'px',
@@ -108,18 +96,30 @@ function drawing(frame, portrait) {
       ctx.scale(sx, sy)
       danbai(ctx, m)
     },
-    1.6
+    1.32
   )
   let previous,
     lastBackground = -1
   return {
     content,
-    backdrops: [...backdrops, ...prints],
-    render(m) {
-      const fade = ease(0.045, 0.95, m.light)
-      const background = previous !== fade || m.time - lastBackground >= 1 / 30 - 0.0018
+    backdrops,
+    render(m, refresh = false) {
+      const fade = ease(0.01, 0.9, m.light)
+      const background =
+        refresh || previous !== fade || m.time - lastBackground >= 1 / 30 - 0.0018 || previous === undefined
       if (previous !== fade) {
-        sky.style.opacity = String(fade)
+        day.style.visibility = fade === 1 ? 'hidden' : ''
+        // Wall light drains from the bulb first, the sky lingers over the
+        // water. Both directions reuse the same progress, including on reversal.
+        if (fade === 0 || fade === 1) {
+          sky.style.opacity = String(fade)
+          sky.style.maskImage = ''
+        } else {
+          const stop = fade * 166 - 66
+          sky.style.opacity = '1'
+          sky.style.maskImage = 'linear-gradient(232deg,#000 ' + stop + '%,transparent ' + (stop + 66) + '%)'
+        }
+        view.style.setProperty('--twilight', String(4 * fade * (1 - fade)))
         previous = fade
       }
       for (const paint of painters) paint(m, background)
@@ -130,7 +130,10 @@ function drawing(frame, portrait) {
 
 function hideLayers() {
   for (const el of view.querySelectorAll('canvas')) el.remove()
+  day.style.removeProperty('visibility')
   sky.style.removeProperty('opacity')
+  sky.style.removeProperty('mask-image')
+  view.style.removeProperty('--twilight')
   scene = null
   touch.hidden = true
   pad.hidden = true
@@ -185,7 +188,7 @@ function position(button, rect, area) {
     h = Math.max(42, height * scale)
   const midX = x + cx * scale,
     midY = y + cy * scale
-  button.hidden = midX < 16 || midX > view.clientWidth - 16 || midY < 16 || midY > view.clientHeight - 16
+  button.hidden = midX < 2 || midX > view.clientWidth - 2 || midY < 2 || midY > view.clientHeight - 2
   const left = Math.max(1, Math.min(midX - w * 0.5, view.clientWidth - w - 1))
   const top = Math.max(1, Math.min(midY - h * 0.5, view.clientHeight - h - 1))
   Object.assign(button.style, {
@@ -204,10 +207,13 @@ function position(button, rect, area) {
 }
 function layout() {
   stop()
-  const portrait = narrow.matches
   const { clientWidth: w, clientHeight: h } = view
-  const area = coverFrame(w, h, getComputedStyle(sunset).objectPosition, portrait)
-  const ready = (img) => img.complete && img.naturalWidth && img.naturalHeight > img.naturalWidth === portrait
+  const area = dimensions(view)
+  const { plan } = area
+  const ready = (img) =>
+    img.complete &&
+    img.naturalWidth &&
+    Math.abs(img.naturalWidth / img.naturalHeight - plan.w / plan.h) < 0.01
   sky.classList.toggle('broken', moon.complete && !moon.naturalWidth)
   const useMoon = ready(moon)
   const useSunset = ready(sunset)
@@ -219,22 +225,23 @@ function layout() {
     view.removeAttribute('aria-label')
     return
   }
-  position(lamp, portrait ? [1062, 852, 102, 123] : [1906, 256, 115, 135], area)
-  focus = position(touch, portrait ? [799, 1060, 345, 274] : [1480, 496, 381, 310], area)
-  controller = position(pad, portrait ? [709, 1149, 102, 63] : [1397, 595, 123, 78], area)
+  const hit = hitBounds(plan)
+  position(lamp, hit.lamp, area)
+  focus = position(touch, hit.face, area)
+  controller = position(pad, hit.controller, area)
   if (!useSunset || !useMoon || typeof Path2D !== 'function') {
     hideLayers()
     if (!useSunset && useMoon) sky.style.opacity = '1'
     sync()
     return
   }
-  const key = [portrait, w, h, area.x, area.y, devicePixelRatio].join('/')
+  const key = [plan.w, w, h, area.x, area.y, devicePixelRatio].join('/')
   if (scene?.key === key) {
     sync()
     return
   }
   try {
-    const next = drawing(area, portrait)
+    const next = drawing(area)
     next.key = key
     for (const el of view.querySelectorAll('canvas')) el.remove()
     scene = next
@@ -267,7 +274,7 @@ function follow(ev) {
   const relativeY = (ev.clientY - r.top - focus.cy) / focus.h
   cat.move(relativeX * 2.45, relativeY * 2.8)
   if (ev.target === touch && ev.buttons === 1 && Math.abs(relativeX) < 0.5) cat.pet(relativeX)
-  until = Math.max(until, performance.now() + 410)
+  // Pointer feedback stays on the input clock. Eye tracking shares the room clock.
 }
 new MutationObserver(() => {
   modal = !!document.querySelector('dialog[open]')
@@ -287,6 +294,16 @@ pad.addEventListener('click', () => {
   until = performance.now() + 1320
 })
 room.addEventListener('pointermove', follow, { passive: true })
+tv.addEventListener(
+  'pointermove',
+  (e) => {
+    if (!alive() || e.pointerType === 'touch') return
+    const r = tv.getBoundingClientRect()
+    cat.steer((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
+  },
+  { passive: true }
+)
+tv.addEventListener('pointerleave', () => cat.steer())
 document.addEventListener('visibilitychange', wake)
 window.addEventListener('pageshow', wake)
 for (const image of [sunset, moon]) {
@@ -294,7 +311,7 @@ for (const image of [sunset, moon]) {
   image.addEventListener('error', resize)
 }
 reduced.addEventListener('change', layout)
-narrow.addEventListener('change', resize)
+window.addEventListener('resize', resize)
 const geometry = new ResizeObserver(resize)
 geometry.observe(view)
 geometry.observe(room)

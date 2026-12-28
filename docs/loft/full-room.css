@@ -1,0 +1,719 @@
+/* Keep the whole controller and screen in the first view. The eaves can
+   extend into a dark header on taller displays without stretching the cat. */
+.mast.over {
+  background: linear-gradient(#040722ad, #050b270d 88%, transparent);
+  --top: clamp(52px, 8.2svh, 85px);
+  text-shadow: 0 2px 9px #0b0d2a;
+}
+.mast-inner.wrap {
+  width: min(89.2%, 200svh);
+  max-width: none;
+}
+.mast nav a {
+  color: #fff8eb;
+  text-shadow:
+    0 1px 3px #0009,
+    0 2px 10px #040722d6;
+}
+.mast .site-tools > * {
+  filter: drop-shadow(0 1px 4px #1118329c);
+}
+.vista {
+  --picture-h: min(100%, 57.3vw);
+  --picture-w: min(100%, 198svh);
+  --gutter: max(5.4vw, 50% - 88svh);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(#070e29, #151d4a 45%, #090c24);
+  color: #fff4df;
+  height: 100vh;
+  height: 100svh;
+  min-height: 320px;
+}
+.vista .panorama,
+.vista::after,
+.vista::before {
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+}
+.vista .panorama {
+  height: var(--picture-h);
+  width: var(--picture-w);
+  margin-inline: auto;
+  z-index: -2;
+  overflow: hidden;
+}
+.vista::after {
+  content: '';
+  height: 100%;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #05091ee8 0%, #04092478 6%, transparent 19%),
+    radial-gradient(ellipse 38% 24% at left 92%, #04081ec7, transparent),
+    radial-gradient(ellipse 39% 28% at 10% 16%, #05092278, transparent 93%);
+}
+@media (min-aspect-ratio: 198/100) {
+  .vista::before {
+    content: '';
+    z-index: -3;
+    inset: -44px;
+    background: center / cover url('bay/day.webp');
+    filter: blur(32px) brightness(0.54);
+  }
+  [data-light='off'] .vista::before {
+    background-image: url('bay/night.webp');
+  }
+  .vista .panorama {
+    mask-image: linear-gradient(90deg, transparent, #000 5% 95%, transparent);
+  }
+}
+@media (max-aspect-ratio: 175/100) and (min-aspect-ratio: 1401/1000),
+  (max-aspect-ratio: 95/100) and (min-aspect-ratio: 701/1000),
+  (max-aspect-ratio: 54/100) {
+  .vista::before {
+    content: '';
+    z-index: -1;
+    bottom: auto;
+    top: calc(100% - var(--picture-h) - 1px);
+    height: calc(var(--picture-h) * 0.115);
+    background: linear-gradient(#090f2c, transparent);
+  }
+}
+.panorama::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 36% 24% at var(--sun-x, 41%) var(--sun-y, 38%), #ffb95746, transparent),
+    linear-gradient(118deg, transparent 32%, #ff98611a 47%, #f8925333 49%, transparent 65%),
+    linear-gradient(0deg, #2f165754, transparent 46%, #54266833);
+  opacity: var(--twilight, 0);
+  pointer-events: none;
+}
+.panorama .still,
+.panorama picture {
+  position: absolute;
+  inset: 0;
+}
+.panorama canvas {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+@media (min-width: 1400px) and (prefers-reduced-motion: no-preference) {
+  [data-motion='on'] .panorama > canvas[data-detail='moon'],
+  [data-motion='on'] .panorama > canvas[data-detail='flight'],
+  [data-motion='on'] .panorama > canvas[data-detail='clouds'] {
+    will-change: transform;
+  }
+}
+.panorama .night.broken {
+  visibility: hidden;
+}
+.vista [data-lamp]:hover {
+  background: radial-gradient(closest-side, #ffedac55, transparent);
+}
+.vista [data-pet] {
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+.vista [data-pet]:active {
+  cursor: grabbing;
+}
+.vista img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 63%;
+}
+.vista .wrap,
+.welcome {
+  display: contents;
+}
+.welcome h1,
+.welcome p,
+.doors {
+  position: absolute;
+  left: var(--gutter);
+  text-shadow: 0 3px 19px #0e102b61;
+}
+.welcome h1 {
+  font: normal min(4.65vw, 7.85svh)/1.07 var(--hand);
+  bottom: calc(var(--picture-h) * 0.743);
+  margin-left: -0.045em;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 12px #0b1028a6;
+}
+.welcome h1 > span {
+  display: block;
+  position: relative;
+  width: fit-content;
+}
+.welcome h1 > span:first-child {
+  font-size: 0.625em;
+  margin-bottom: 0.022em;
+  letter-spacing: 0.05em;
+  color: #ffda92;
+}
+.welcome h1 .star {
+  position: absolute;
+  width: 0.39em;
+  right: -0.57em;
+  top: 0.15em;
+  rotate: 10deg;
+  color: var(--gold);
+}
+.welcome h1 .star::after {
+  content: '';
+}
+.welcome h1 .scribble:after {
+  bottom: -0.025em;
+}
+.welcome p {
+  bottom: calc(var(--picture-h) * 0.687);
+  font-size: clamp(13px, 1.11vw, 23px);
+  line-height: 1.5;
+  color: #fff3e3;
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 7px #080f31;
+}
+.doors {
+  bottom: 5.7%;
+  gap: clamp(20px, 2.1vw, 42px);
+}
+.doors a {
+  font-size: clamp(14px, 1.08vw, 19px);
+  min-height: clamp(42px, 5.7svh, 57px);
+}
+.open-house {
+  text-shadow:
+    0 1px 4px #04091d,
+    0 2px 11px #000;
+}
+.below {
+  position: absolute;
+  left: 50%;
+  bottom: 1.3%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  gap: 6px;
+  height: 45px;
+  width: 96px;
+  text-decoration: none;
+  color: #fff4e4d9;
+  text-shadow: 0 1px 5px #080c23;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+.below svg {
+  width: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='on'] .below svg {
+    animation: ebb 2.5s ease-in-out infinite;
+  }
+  html[data-motion='on'] {
+    scroll-behavior: smooth;
+  }
+}
+@keyframes ebb {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.below:hover {
+  color: var(--gold);
+}
+.vista .stereo {
+  border-radius: 2%;
+}
+.vista .stereo::before {
+  inset: -2%;
+  background: radial-gradient(ellipse at 18% 30%, #fff6d814, transparent 74%);
+}
+@media (max-aspect-ratio: 7/5) {
+  .vista {
+    --picture-w: 100%;
+    --picture-h: min(100%, 104vw);
+  }
+  .vista img {
+    object-position: 50% 62%;
+  }
+  .welcome h1 {
+    font-size: min(6vw, 7.5svh);
+    bottom: calc(var(--picture-h) * 0.741);
+  }
+  .welcome p {
+    bottom: calc(var(--picture-h) * 0.683);
+    font-size: clamp(13px, 1.46vw, 20px);
+    text-shadow:
+      0 1px 4px #0b1238,
+      0 1px 10px #06092c;
+  }
+  .doors {
+    bottom: 5%;
+  }
+  .vista::after {
+    background:
+      linear-gradient(0deg, #070b21cf, #060b2470 7%, transparent 18%),
+      radial-gradient(ellipse 45% 35% at left 26%, #080c2c96, transparent);
+  }
+}
+@media (min-aspect-ratio: 121/100) and (max-aspect-ratio: 7/5) {
+  .below {
+    left: 65%;
+    width: 82px;
+    bottom: 1%;
+  }
+  .below span {
+    display: none;
+  }
+  .welcome h1 {
+    font-size: min(5.3vw, 7.2svh);
+    bottom: 75%;
+  }
+  .welcome p {
+    bottom: 69%;
+    font-size: clamp(12px, 1.34vw, 19px);
+  }
+}
+@media (max-aspect-ratio: 94/100) and (min-aspect-ratio: 701/1000) {
+  .vista::before {
+    height: calc(var(--picture-h) * 0.21);
+    background: linear-gradient(#0e1538, transparent);
+  }
+  .welcome h1 {
+    font-size: min(8.5vw, 6.8svh);
+    bottom: auto;
+    top: 14%;
+  }
+  .welcome p {
+    bottom: auto;
+    top: calc(14% + min(17vw, 13.6svh));
+    font-size: 2.04vw;
+  }
+  .vista::after {
+    background:
+      linear-gradient(0deg, #070b21b8, transparent 18%),
+      radial-gradient(ellipse 60% 26% at left 22%, #070e2c85, transparent);
+  }
+}
+@media (max-aspect-ratio: 7/10) {
+  .vista {
+    --picture-h: min(100%, 183vw);
+    min-height: 500px;
+  }
+  .vista img {
+    object-position: 50% 52%;
+  }
+  .welcome h1,
+  .welcome p,
+  .doors {
+    left: 0;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .welcome h1 {
+    font-size: min(10.3vw, 6svh);
+    letter-spacing: 0;
+    bottom: auto;
+    top: calc((100% - var(--picture-h)) * 0.36 + var(--picture-h) * 0.13);
+  }
+  .welcome h1 > span,
+  .welcome h1 > span:first-child {
+    display: inline;
+    font-size: inherit;
+    letter-spacing: 0;
+  }
+  .welcome h1 .star {
+    display: none;
+  }
+  .welcome p {
+    top: calc((100% - var(--picture-h)) * 0.36 + var(--picture-h) * 0.209);
+    bottom: auto;
+    font-size: clamp(13px, 3.42vw, 19px);
+    letter-spacing: 0.025em;
+  }
+  .doors {
+    justify-content: center;
+    gap: 5.5vw;
+    bottom: 6.5%;
+  }
+  .welcome h1,
+  .welcome p {
+    text-shadow:
+      0 2px 7px #030723,
+      0 1px 18px #030722;
+  }
+  .vista::before {
+    height: calc(var(--picture-h) * 0.105);
+  }
+  .vista::after {
+    background:
+      linear-gradient(0deg, #040921df, #03051d69 9%, transparent 20%),
+      radial-gradient(ellipse 72% 22% at 50% 15%, #060b2959, transparent);
+  }
+  .below {
+    height: 26px;
+    gap: 1px;
+    bottom: 1.1%;
+  }
+  .below span {
+    font-size: 11px;
+  }
+  .below svg {
+    width: 19px;
+  }
+}
+@media (max-width: 900px) {
+  .mast-inner.wrap {
+    width: 93%;
+  }
+  .doors a {
+    gap: 7px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .open-cabinet {
+    padding: 8px 18px;
+  }
+  .open-cabinet .ico {
+    width: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .mast.over {
+    --top: 56px;
+  }
+  .mast nav {
+    gap: 3.3vw;
+  }
+  .mast-inner.wrap {
+    width: 94%;
+  }
+}
+@media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 701/1000) and (max-width: 720px) {
+  .welcome h1 {
+    font-size: 6.6vw;
+  }
+  .welcome p {
+    font-size: max(12px, 2.1vw);
+    letter-spacing: 0;
+  }
+  .below span {
+    display: none;
+  }
+  .below {
+    left: 68%;
+    width: 34px;
+  }
+  .doors {
+    gap: 14px;
+  }
+  .doors a {
+    font-size: 13px;
+    min-height: 38px;
+  }
+}
+@media (max-aspect-ratio: 7/10) and (max-height: 680px) {
+  .doors {
+    bottom: 4.4%;
+  }
+  .below {
+    height: 20px;
+    bottom: 0;
+  }
+  .below span {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 1401/1000) and (max-height: 620px) {
+  .mast.over {
+    --top: 48px;
+  }
+  .mast .word {
+    font-size: 23px;
+  }
+  .mast .word img {
+    width: 30px;
+    height: 31px;
+  }
+  .welcome h1 {
+    font-size: max(24px, 6.9svh);
+  }
+  .welcome h1 > span:first-child {
+    font-size: 0.57em;
+  }
+  .welcome p {
+    font-size: 12px;
+    bottom: calc(var(--picture-h) * 0.689);
+  }
+  .doors {
+    bottom: 4%;
+  }
+  .doors a {
+    font-size: 13px;
+    min-height: 38px;
+    padding-block: 7px;
+  }
+  .below {
+    height: 23px;
+    width: 47px;
+    left: 63%;
+    bottom: 2%;
+  }
+  .below span {
+    display: none;
+  }
+}
+
+@media (max-height: 430px) and (min-aspect-ratio: 1401/1000) {
+  .mast.over {
+    --top: 40px;
+  }
+  .mast nav a {
+    font-size: 13px;
+  }
+  .welcome h1 {
+    font-size: min(6.6svh, 28px);
+  }
+  .welcome p {
+    font-size: clamp(10px, 1.54vw, 12px);
+    letter-spacing: 0;
+  }
+  .doors {
+    gap: 13px;
+    bottom: 3.6%;
+  }
+  .doors a {
+    font-size: 12px;
+    min-height: 33px;
+    gap: 5px;
+  }
+  .doors a.open-cabinet {
+    padding: 5px 13px;
+  }
+  .open-house .ico {
+    width: 15px;
+  }
+}
+@media (max-width: 600px) and (min-aspect-ratio: 1401/1000) {
+  .open-house .ico {
+    display: none;
+  }
+  .doors .open-cabinet {
+    padding-inline: 10px;
+  }
+  .welcome p {
+    max-width: 40%;
+    text-shadow: 0px 1px 4px #090c24;
+  }
+}
+
+/* A tear-off desk calendar hung from the bookcase. Its paper folds from
+   the same two rings as the larger calendar in the project list. */
+.today {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.today time {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: var(--unit);
+  height: calc(var(--unit) * 1.04);
+  font: 660 var(--unit)/1 var(--signature);
+  background: linear-gradient(158deg, #d55536 20%, #8e3430 44%, #fff0c8 44%);
+  color: #ffe6a4;
+  transform: perspective(7em) rotateY(-22deg) rotateZ(-10deg);
+  box-shadow:
+    0.035em 0.045em 0.01em #8e533c,
+    0.055em 0.057em 0.01em #422642,
+    0.11em 0.12em 0.18em #1b0f27cb;
+  border: 0.024em solid #542838;
+  border-radius: 0.068em;
+  transition:
+    filter 0.92s,
+    transform 0.35s;
+}
+.today time::before,
+.today time::after {
+  content: '';
+  width: 0.063em;
+  height: 0.174em;
+  top: -0.09em;
+  left: 0.133em;
+  position: absolute;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #312432, #ffdeb2 43%, #885946 63%, #1d172c);
+  box-shadow: 0 0.021em 0.02em #5d2128;
+}
+.today time::after {
+  left: auto;
+  right: 0.133em;
+}
+.today small {
+  font: 700 0.182em/1.5 var(--body);
+  color: #fff0c0;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0.055em 0 #692637;
+}
+.today .ico {
+  width: 0.59em;
+  height: 0.62em;
+  color: #ae4e38;
+  margin-top: 0.05em;
+}
+.today b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 73%;
+  font-size: 0.56em;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #5b3040;
+  background: linear-gradient(154deg, #ffe4b8, #ffefca 70%, #ffc87e);
+  border-radius: 0 0 0.086em 0.074em;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  box-shadow:
+    0 0.045em #bd8b63,
+    0 0.058em #562e45;
+}
+[data-light='off'] .today time {
+  filter: brightness(0.75) saturate(0.76) hue-rotate(-20deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='on'] .today b {
+    transition: transform 0.48s cubic-bezier(0.22, 0.7, 0.29, 1);
+  }
+  [data-motion='on'] .today:is(:hover, :focus-visible) time {
+    transform: perspective(7em) rotateY(-11deg) rotateZ(-3deg) translateY(-0.04em);
+    filter: none;
+  }
+  [data-motion='on'] .today:is(:hover, :focus-visible) b {
+    transform: perspective(6em) rotateX(113deg);
+  }
+}
+#calendar:target {
+  scroll-margin-top: 12svh;
+}
+#calendar:target h3 {
+  color: var(--accent);
+}
+
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 7/10) {
+  .vista img {
+    object-position: 50% 74%;
+  }
+  .welcome h1 {
+    top: max(59px, 9%);
+    font-size: min(9vw, 5.6svh);
+  }
+  .welcome p {
+    top: calc(max(59px, 9%) + min(12vw, 7svh));
+    font-size: min(3.3vw, 18px);
+  }
+  .doors {
+    bottom: 4.1%;
+  }
+  .below {
+    height: 22px;
+    bottom: 0.38%;
+  }
+  .below span {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 701/1000) and (max-width: 465px) {
+  .doors {
+    bottom: 2.5%;
+    gap: 11px;
+  }
+  .doors a {
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .open-cabinet {
+    padding-inline: 12px;
+  }
+  .open-house .ico {
+    display: none;
+  }
+  .below {
+    height: 19px;
+    bottom: 1.8%;
+    left: 64%;
+  }
+  .welcome p {
+    top: calc(14% + 14vw);
+  }
+}
+
+@media (max-height: 380px) and (min-aspect-ratio: 1/1) {
+  .vista {
+    min-height: 292px;
+  }
+  .mast.over {
+    --top: 38px;
+  }
+}
+@media (max-height: 420px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 7/5) {
+  .mast.over {
+    --top: 40px;
+  }
+  .welcome h1 {
+    top: 48px;
+    bottom: auto;
+    left: 4%;
+    font-size: 6.1vw;
+  }
+  .welcome h1 > span,
+  .welcome h1 > span:first-child {
+    display: inline;
+    font-size: inherit;
+  }
+  .welcome h1 .star {
+    display: none;
+  }
+  .welcome p {
+    top: calc(50px + 7.1vw);
+    bottom: auto;
+    left: 4%;
+    font-size: 10px;
+  }
+  .doors {
+    left: 3%;
+    bottom: 3%;
+  }
+  .doors a {
+    min-height: 29px;
+    font-size: 11px;
+    padding-block: 4px;
+  }
+  .doors .open-cabinet {
+    padding-inline: 9px;
+  }
+  .below {
+    left: 62%;
+    height: 19px;
+    width: 30px;
+  }
+}

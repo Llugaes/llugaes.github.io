@@ -1,4 +1,4 @@
-// One small atlas is ready before the system pointer disappears. It contains
+// When real-time drawing is unavailable, one atlas is enough. It contains
 // the impact frames in every direction used by player.js, with the same toes
 // and timing as the full sheets. Full-size frames can drop in mid-action.
 export const firstSize = 120
@@ -13,6 +13,7 @@ const preview = {
   right: [paws, [0, 2, 4, 6, 7, 8, 10, 12, 14]],
   both: [[1], [0, 2, 4, 6, 8, 9, 10, 12, 15, 17, 19]],
   roll: [compass, [0, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]],
+  'roll-loop': [compass, [0, 2, 4, 19, 21, 23]],
   push: [
     [1, 2],
     [0, 4, 8, 12],
@@ -25,7 +26,10 @@ for (const [key, [angles, frames]] of Object.entries(preview)) {
   const starts = new Map()
   for (const angle of angles) {
     starts.set(angle, firstFrames.length)
-    for (const frame of frames) firstFrames.push([key, frame, angle])
+    for (const frame of frames)
+      firstFrames.push(
+        key === 'roll-loop' ? ['roll', frame, angle, { windup: 1, remaining: 1 }] : [key, frame, angle]
+      )
   }
   offsets.set(key, starts)
 }

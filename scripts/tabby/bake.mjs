@@ -1,6 +1,5 @@
-// Run with Node 22+ and Playwright installed. The only GPU work happens here.
-// A deployed cursor uses ordinary 2D drawImage, including browsers without WebGL.
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
+// Render the offline fallback with exactly the same 3D joints and curves.
+import { writeFile, mkdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,37 +18,39 @@ try {
   await page.route('**/*', (r) => {
     const path = new URL(r.request().url()).pathname.slice(1)
     if (!path) return r.fulfill({ body: '<!doctype html><body>', contentType: 'text/html' })
-    if (!['docs/loft/studio.mjs', 'docs/loft/tabby.js'].includes(path)) return r.abort()
+    if (!['docs/loft/coat.js', 'docs/loft/tabby.js'].includes(path)) return r.abort()
     return r.fulfill({ path: join(folder, path), contentType: 'application/javascript' })
   })
   await page.goto('https://local.invalid/')
   await page.evaluate(
-    async ([fragment, firstSize, firstColumns]) => {
-      const { studio } = await import('./docs/loft/studio.mjs')
-      const rows = 5
-      let render, lastSize
+    async ([firstSize, firstColumns]) => {
+      const { model } = await import('./docs/loft/coat.js')
+      const { rig } = await import('./docs/loft/tabby.js?v=7')
+      const tmp = document.createElement('canvas')
+      const paint = tmp.getContext('2d')
       const c = document.createElement('canvas'),
         ctx = c.getContext('2d', { willReadFrequently: true })
       window.bake = (key, n, count, first) => {
         const size = first ? firstSize : 176,
           columns = first ? firstColumns : 10
-        if (!render || lastSize !== size) {
-          render = studio(fragment, size * 2, columns, rows)
-          lastSize = size
-        }
+        tmp.width = tmp.height = size * 2
         const shots =
           first ||
           Array.from({ length: count * n }, (_, i) => [
-            key,
+            key === 'roll-loop' ? 'roll' : key,
             i % n,
             [0, 1, 2, 3, 4, -3, -2, -1][Math.floor(i / n)],
+            key === 'roll-loop' ? { windup: 1, remaining: 1 } : undefined,
           ])
         c.width = size * columns
         c.height = size * Math.ceil(shots.length / columns)
         ctx.imageSmoothingQuality = 'high'
-        for (let i = 0; i < shots.length; i += columns * rows) {
-          const image = render(shots.slice(i, i + columns * rows))
-          ctx.drawImage(image, 0, (i / columns) * size, size * columns, size * rows)
+        for (const [index, args] of shots.entries()) {
+          paint.setTransform(1, 0, 0, 1, 0, 0)
+          paint.clearRect(0, 0, tmp.width, tmp.height)
+          paint.setTransform(tmp.width, 0, 0, tmp.height, 0, 0)
+          model(paint, rig(...args))
+          ctx.drawImage(tmp, (index % columns) * size, Math.floor(index / columns) * size, size, size)
         }
         // Reject clipped ears and cropped tails, even on the back-facing frames.
         const { data } = ctx.getImageData(0, 0, c.width, c.height)
@@ -71,7 +72,7 @@ try {
         return c.toDataURL('image/webp', first ? 0.844 : 0.915).split(',')[1]
       }
     },
-    [await readFile(new URL('../../docs/loft/sculpt.frag', import.meta.url), 'utf8'), firstSize, firstColumns]
+    [firstSize, firstColumns]
   )
   if (
     process.argv.length === 2 ||
@@ -85,9 +86,14 @@ try {
     await writeFile(join(output, 'first.webp'), bytes)
     console.log('first', firstFrames.length, bytes.length)
   }
-  for (const [key, [, , frames]] of Object.entries(clips)) {
+  for (const [key, [, , frames]] of Object.entries({ ...clips, 'roll-loop': clips.roll })) {
     if (key === 'load') continue
-    if (process.argv.length > 2 && !process.argv.slice(2).includes(key)) continue
+    if (
+      process.argv.length > 2 &&
+      !process.argv.slice(2).includes(key) &&
+      !(key === 'roll-loop' && process.argv.includes('roll'))
+    )
+      continue
     const bytes = Buffer.from(
       await page.evaluate(([k, n, count]) => window.bake(k, n, count), [key, frames, viewsFor(key)]),
       'base64'

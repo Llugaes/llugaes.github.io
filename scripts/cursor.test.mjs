@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { clips, contactPoint, impactFrame, project, rig, viewsFor } from '../docs/loft/tabby.js'
+import { clips, contactPoint, impactFrame, project, rig, viewsFor, tumble } from '../docs/loft/tabby.js'
 import { directionOf, frameAt, slot } from '../docs/loft/sprites.js'
 import { firstFrame, firstFrames, firstColumns, firstSize } from '../docs/loft/arrival.js'
 
@@ -64,7 +64,12 @@ test('冷启动只拿到首图也能走跑、拖盒、滚动，在出爪的准�
     }
   }
   const page = await readFile(file('index.html'), 'utf8')
-  assert.match(page, /rel="preload"[^>]+poses\/first\.webp/)
+  assert.match(page, /rel="modulepreload"[^>]+loft\/coat\.js/)
+  const pointer = await readFile(file('loft/player.js'), 'utf8')
+  assert.match(pointer, /await liveModel/)
+  assert.match(pointer, /await fetchPose\('first'\)/)
+  // The WebP sheets are a fallback only. Healthy starts do not fetch them.
+  assert.doesNotMatch(page, /rel="preload"[^>]+poses\//)
 })
 
 test('不同按键有各自的发力和落点，掉头后左右爪不会互换', () => {
@@ -93,4 +98,68 @@ test('交互在首页生效，地上的盒子直达收藏，旧房间书签有�
   assert.doesNotMatch(page, /玩一局|接卡带|#arcade|house\.html|loft\/(arcade|round|play)\.js/)
   for (const id of ['tv', 'poster', 'room=games', 'room=tools', 'room=films', 'room=learning', 'room=diary'])
     assert.ok(page.includes('id="' + id + '"'))
+})
+
+test('滚轮朝行进方向翻跟头，轴线穿过左右肩，四肢尾巴在转动前收紧', () => {
+  const start = rig('roll', 0, 2)
+  const early = rig('roll', 4, 2)
+  const mid = rig('roll', 12, 2)
+  const end = rig('roll', 23, 2)
+  assert.ok(early.ball > 0.99 && mid.ball > 0.99)
+  assert.equal(start.ball + end.ball, 0)
+  assert.ok(start.points[0][0] > 0 && early.points[0][1] < start.points[0][1] && mid.points[0][0] < 0)
+  const extent = (pose) =>
+    Math.max(...pose.points.slice(0, 32).map(([x, y, z]) => Math.hypot(x, y - 0.69, z)))
+  assert.ok(extent(early) < extent(start) * 0.58)
+  for (let i = 0; i < 24; i++) {
+    const p = rig('roll', i, 2)
+    assert.ok(Math.abs(p.points[4][0] - p.points[8][0]) < 1e-8)
+    assert.ok(Math.abs(p.points[4][1] - p.points[8][1]) < 1e-8)
+    assert.ok(Math.abs(p.points[4][2] - p.points[8][2]) > 0.3)
+  }
+  for (let i = 0; i < 34; i++)
+    for (let j = 0; j < 3; j++) assert.ok(Math.abs(start.points[i][j] - end.points[i][j]) < 0.0001)
+})
+test('单次 0.64 秒，连滚跨圈不展开，滚到一半换向不重启动作', () => {
+  assert.deepEqual(clips.roll.slice(1), [0.64, 24])
+  for (const dy of [-120, 120]) {
+    const single = tumble(dy)
+    const a = single.step(0.18),
+      b = single.step(0.18)
+    assert.equal(Math.sign(b.at - a.at), Math.sign(dy))
+    assert.equal(single.step(0.279).done, false)
+    assert.equal(single.step(0.001).done, true)
+    const back = tumble(dy)
+    const before = back.step(0.28)
+    back.input(-dy)
+    assert.equal(before.at, back.step(0).at)
+    const braking = back.step(0.012)
+    assert.ok(Math.abs(braking.at - before.at) < 0.025)
+    assert.equal(Math.sign(back.step(0.12).at - before.at), -Math.sign(dy))
+    assert.ok(back.step(0.22).done)
+    const stream = tumble(dy)
+    stream.step(0.35)
+    for (let i = 0; i < 50; i++) stream.input(dy)
+    const p = stream.step(0.2899),
+      q = stream.step(0.0002)
+    const f = rig('roll', 0, 2, p),
+      g = rig('roll', 0, 2, q)
+    assert.ok(f.ball === 1 && g.ball === 1)
+    for (let i = 0; i < f.points.length; i++)
+      for (let j = 0; j < 3; j++) assert.ok(Math.abs(f.points[i][j] - g.points[i][j]) < 0.01)
+    assert.ok(stream.step(0.64).done)
+  }
+})
+test('备用连续整圈与首图都保留五个方向的过零收身姿势', async () => {
+  const image = await readFile(file('loft/poses/roll-loop.webp'))
+  assert.equal(1 + image.readUIntLE(24, 3), 1760)
+  assert.equal(1 + image.readUIntLE(27, 3), 12 * 176)
+  for (let d = 0; d < 5; d++) {
+    for (const i of [0, 23]) {
+      const args = firstFrames[firstFrame('roll-loop', i, d)]
+      assert.equal(args[1], i)
+      assert.equal(args[2], d)
+      assert.equal(rig(...args).ball, 1)
+    }
+  }
 })

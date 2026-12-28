@@ -1,4 +1,4 @@
-// The same rig is used by the offline renderer and the skeleton in the action book.
+// Fractional poses drive the pointer, printed poses and the skeleton in the action book.
 // Coordinates are in cat units. Y is up, +Z is the cat's nose, +X its left paw.
 export const clips = {
   idle: ['站着等你', 4, 32],
@@ -20,7 +20,7 @@ export const clips = {
   push: ['推游戏盒', 0.72, 16],
 }
 export const span = 3.92
-export const elevation = 0.242
+export const elevation = 0.278
 export const center = 0.96
 const { PI, sin, cos, max, min, abs, sqrt } = Math
 const tau = PI * 2,
@@ -47,11 +47,46 @@ export const bones = [
   [3, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
   [32, 0, 33],
 ]
+// One signed position per wheel gesture. Trackpad events can extend the next
+// landing once without building a queue. Reversals brake in a few frames at
+// the current pose and retrace the exact same arc.
+export function tumble(delta) {
+  let position = 0,
+    distance = 0,
+    direction = Math.sign(delta) || 1
+  let velocity = direction,
+    landing = direction
+  function input(dy) {
+    const sign = Math.sign(dy)
+    if (!sign) return
+    if (sign !== direction) {
+      direction = sign
+      landing = direction * Math.ceil(position * direction + 0.21)
+    } else if ((landing - position) * direction < 0.52) landing += direction
+  }
+  function step(dt) {
+    const previous = velocity
+    velocity += (direction - velocity) * (1 - Math.exp(-dt * 40))
+    const travel = (direction * dt + (previous - velocity) / 40) / clips.roll[1]
+    position += travel
+    distance += Math.abs(travel)
+    const remaining = (landing - position) * direction
+    const done = remaining <= 1e-7
+    const at = done ? +(direction > 0) : position - Math.floor(position)
+    return {
+      at: position === 0 && !distance && direction < 0 ? 1 : at,
+      windup: distance,
+      remaining: Math.max(0, remaining),
+      done,
+    }
+  }
+  return { input, step }
+}
 // Symmetric clips use five camera azimuths and three mirrored views.
-export function rig(name, frame, dir = 0) {
+export function rig(name, frame, dir = 0, phase = {}) {
   const n = clips[name][2],
     looping = ['idle', 'walk', 'run', 'push', 'sit', 'load', 'sleep'].includes(name)
-  const t = frame / (looping ? n : n - 1),
+  const t = phase.at ?? frame / (looping ? n : n - 1),
     a = t * tau
   const run = +(name === 'run'),
     walk = +(name === 'walk' || name === 'push')
@@ -68,7 +103,19 @@ export function rig(name, frame, dir = 0) {
   const turn = name === 'purr' ? gate(t, 0.05, 0.39, 0.55, 0.98) : 0
   const flop = dizzy * gate(t, 0.29, 0.47, 0.72, 1)
   const spin = dizzy * smooth(0.02, 0.39, t)
-  const ball = roll * gate(t, 0.01, 0.21, 0.82, 1)
+  // The spine folds first. The toes and the last few tail joints tuck
+  // a beat later. Hold the tuck through consecutive wheel events.
+  const windup = phase.windup ?? t,
+    remaining = phase.remaining ?? 1 - t
+  const wrap = (a, b, c, d) => roll * smooth(a, b, windup) * smooth(1 - d, 1 - c, remaining)
+  const ball = wrap(0, 0.123, 0.878, 1)
+  const tuck = wrap(0, 0.095, 0.858, 0.994)
+  const paws = wrap(0.024, 0.152, 0.868, 0.985)
+  const tail = wrap(0.034, 0.177, 0.854, 0.992)
+  // Ease into and out of the roll. A second turn carries its speed
+  // across the seam. The face appears a little later than the back.
+  const edge = 1 - smooth(0.2, 0.56, min(windup, remaining))
+  const pitch = a - 0.36 * edge * sin(a) - 0.386 * (1 - cos(a))
   const waking = name === 'wake'
   const sleep =
     name === 'sleep' ? 1 : name === 'lie' ? smooth(0.36, 0.91, t) : waking ? 1 - smooth(0.06, 0.39, t) : 0
@@ -89,8 +136,8 @@ export function rig(name, frame, dir = 0) {
   const stride = run * 0.117 * cos(a - 0.4)
   let front = [
     shift,
-    0.735 + breath + rise - 0.34 * bend - 0.369 * sleep + 0.033 * sit + (0.142 + 0.263 * both) * high,
-    0.32 + stride + 0.155 * bend - 0.15 * sit - 0.12 * high,
+    0.711 + breath + rise - 0.34 * bend - 0.369 * sleep + 0.033 * sit + (0.142 + 0.263 * both) * high,
+    0.341 + stride + 0.155 * bend - 0.15 * sit - 0.12 * high,
   ]
   let rump = [
     -shift * 0.87,
@@ -99,12 +146,12 @@ export function rig(name, frame, dir = 0) {
       run * (0.13 + 0.108 * sin(2 * a + 2.7)) -
       0.337 * max(sit, sleep) +
       0.11 * stretch,
-    -0.435 - stride + 0.18 * sit - 0.11 * stretch,
+    -0.432 - stride + 0.18 * sit - 0.11 * stretch,
   ]
   let head = [
     shift * 1.32,
-    1.184 + breath + rise * 0.84 - 0.47 * bend + 0.125 * sit - 0.619 * sleep + (0.162 + 0.177 * both) * high,
-    0.605 + stride + 0.203 * bend - 0.24 * sit + 0.03 * sleep - 0.3 * high,
+    1.236 + breath + rise * 0.84 - 0.47 * bend + 0.125 * sit - 0.619 * sleep + (0.162 + 0.177 * both) * high,
+    0.526 + stride + 0.203 * bend - 0.24 * sit + 0.03 * sleep - 0.3 * high,
   ]
   if (hit) {
     head[0] += (both ? 0 : name === 'left' ? -1 : 1) * (0.086 * swat + 0.14 * high)
@@ -113,9 +160,11 @@ export function rig(name, frame, dir = 0) {
   }
   const waist = blend(front, rump, 0.53)
   waist[1] += 0.01 + 0.045 * run * cos(a + 0.8)
-  head = blend(head, [0.04, 0.62, 0.355], ball)
-  front = blend(front, [0, 0.64, 0.21], ball)
-  rump = blend(rump, [0, 0.71, -0.205], ball)
+  head = blend(head, [0.025, 0.699 + 0.044 * cos(tau * t), 0.283 - 0.044 * sin(tau * t)], tuck)
+  front = blend(front, [0, 0.565, 0.041], ball)
+  rump = blend(rump, [0, 0.72, -0.242], ball)
+  waist[1] = mix(waist[1], 0.87, ball)
+  waist[2] = mix(waist[2], -0.155, ball)
   let pts = [head, front, waist, rump]
   for (let i = 0; i < 4; i++) {
     const sign = i % 2 ? -1 : 1,
@@ -127,8 +176,8 @@ export function rig(name, frame, dir = 0) {
     let phase = (t + (rear ? (run ? 0.535 : 0.265) : 0) + (i % 2 ? (run ? 0.125 : 0.5) : 0)) % 1
     let contact = run ? 0.32 : 0.603
     let swing = sat((phase - contact) / (1 - contact))
-    let step = (phase < contact ? 1 - (2 * phase) / contact : -cos(PI * swing)) * (0.304 * walk + 0.592 * run)
-    let lift = sin(PI * swing) * (0.212 * walk + 0.362 * run)
+    let step = (phase < contact ? 1 - (2 * phase) / contact : -cos(PI * swing)) * (0.332 * walk + 0.621 * run)
+    let lift = sin(PI * swing) * (0.232 * walk + 0.373 * run)
     let paw = [sign * (rear ? 0.218 : 0.195), 0.126 + lift, (rear ? -0.398 : 0.418) + step]
     if (rear) {
       paw = blend(paw, [sign * 0.295, 0.119, 0.057], max(sit, sleep))
@@ -154,12 +203,12 @@ export function rig(name, frame, dir = 0) {
         paw[0] += sign * 0.076 * swat
       }
     }
-    paw = blend(paw, [sign * 0.17, 0.315, rear ? -0.18 : 0.1], ball)
+    paw = blend(paw, [sign * 0.211, rear ? 0.292 : 0.336, rear ? -0.051 : 0.133], paws)
     const d = Math.hypot(paw[1] - point[1], paw[2] - point[2])
     const bendKnee = sqrt(max(0.0007, 0.34 * 0.34 - 0.25 * d * d))
     let joint = blend(point, paw, rear ? 0.415 : 0.49)
     joint[2] += (rear ? 0.64 : -0.58) * bendKnee
-    joint[0] += sign * (rear ? 0.048 : 0.015)
+    joint[0] += sign * (rear ? 0.058 : 0.017)
     let ankle = blend(joint, paw, rear ? 0.57 : 0.66)
     ankle[2] -= (rear ? 0.19 : 0.038) * (1 - 0.7 * ball)
     ankle[1] += rear ? 0.002 : 0.008
@@ -171,14 +220,16 @@ export function rig(name, frame, dir = 0) {
       joint[1] += 0.051 * swat
       ankle[1] += 0.021 * (stretch + push)
     }
+    joint = blend(joint, [sign * 0.251, rear ? 0.485 : 0.451, rear ? -0.288 : 0.065], paws)
+    ankle = blend(ankle, [sign * 0.234, 0.37, rear ? -0.25 : 0.242], paws)
     pts.push(point, joint, ankle, paw)
   }
   const sway = 0.19 * sin(a - 0.7) + 0.17 * sin(a * 2 + 0.47)
   const p0 = [rump[0], rump[1] + 0.055, rump[2] - 0.24]
-  let p1 = [0.065, 1.01, -1.07],
-    p2 = [0.56 + 0.385 * sway, 1.73, -1.02],
-    p3 = [0.739 + 0.476 * sway, 1.838 + 0.086 * cos(a), -0.85 + 0.148 * sin(a)]
-  const stream = run + 0.37 * walk
+  let p1 = [0.1, 1.084, -1.035],
+    p2 = [0.42 + 0.19 * sway, 1.715, -1.218],
+    p3 = [0.594 + 0.226 * sway, 1.826 + 0.084 * cos(a), -0.787 + 0.16 * sin(a)]
+  const stream = run + 0.084 * walk
   p1 = blend(p1, [0, 0.79 + 0.08 * sin(a), -1.065], stream)
   p2 = blend(p2, [0.15 + 0.12 * cos(a), 0.75 + 0.18 * sin(a - 0.9), -1.304], stream)
   p3 = blend(p3, [-0.07 + 0.22 * sin(a), 0.905 + 0.233 * sin(a - 1.36), -1.702], stream)
@@ -194,13 +245,13 @@ export function rig(name, frame, dir = 0) {
     ],
     rest
   )
-  p1 = blend(p1, [0.21, 0.65, -0.84], ball)
-  p2 = blend(p2, [0.29, 0.16, -0.49], ball)
-  p3 = blend(p3, [0.33, 0.176, 0.28], ball)
+  p1 = blend(p1, [0.13, 0.264, -0.632], tail)
+  p2 = blend(p2, [0.31, 0.128, -0.135], tail)
+  p3 = blend(p3, [0.317, 0.338, 0.217 + sin(a) * 0.042], tail)
   for (let i = 0; i < 12; i++) pts.push(curved(p0, p1, p2, p3, i / 11))
-  const ear = gate(t, 0.565, 0.632, 0.647, 0.73) * (1 - gait)
+  const ear = gate(t, 0.565, 0.632, 0.647, 0.73) * (1 - gait) * (1 - ball) + ball * 0.66
   const yaw =
-    ((dir * PI) / 4) * (1 - high * (both ? 0.85 : dir > 0 ? 0.94 : 0.46)) +
+    ((dir * PI) / 4) * (1 - high * (both ? 0.19 : 0.15)) +
     spin * tau +
     (name === 'purr' ? tau * smooth(0, 0.99, t) : 0)
   const nod =
@@ -210,7 +261,8 @@ export function rig(name, frame, dir = 0) {
     0.167 * bend +
     0.058 * sit +
     0.138 * high -
-    0.246 * sleep
+    0.246 * sleep -
+    0.69 * tuck
   const tilt =
     0.035 * sin(a) * walk +
     0.097 * dance +
@@ -218,7 +270,7 @@ export function rig(name, frame, dir = 0) {
     0.065 * sleep -
     0.075 * swat * (name === 'left' ? 1 : -1)
   const twist =
-    -0.415 * sin((dir * PI) / 4) * (1 - 0.25 * gait) * (1 - 0.67 * high) +
+    -(0.465 + 0.085 * (1 - gait) + 0.035 * tuck) * sin((dir * PI) / 4) * (1 - 0.47 * high) +
     0.07 * sin(a) * (1 - gait) +
     0.38 * sleep
   const headTurn = (p) => {
@@ -228,18 +280,30 @@ export function rig(name, frame, dir = 0) {
     return [x * cos(twist) + z * sin(twist), y, z * cos(twist) - x * sin(twist)]
   }
   for (const s of [-1, 1])
-    pts.push(headTurn([s * (0.495 + 0.07 * ear), 0.706 - 0.052 * ear, -0.025]).map((v, i) => v + head[i]))
-  const turnAngle = roll * (smooth(0.075, 0.94, t) * tau) + flop * 1.61
-  const spinCenter = 0.72
-  const jump = ball * 0.103 - flop * 0.19
+    pts.push(headTurn([s * (0.476 + 0.057 * ear), 0.763 - 0.133 * ear, -0.027]).map((v, i) => v + head[i]))
+  const turnAngle = flop * 1.61
+  const spinCenter = 0.687
+  const arc = pitch * roll
+  const bounce = 0.114 * ball * Math.sin(PI * t) ** 2
+  const jump = bounce - flop * 0.19
   const orient = ([x, y, z], point = true) => {
     const cy = point ? spinCenter : 0
-    const ax = x * cos(turnAngle) - (y - cy) * sin(turnAngle)
-    const ay = x * sin(turnAngle) + (y - cy) * cos(turnAngle) + cy + (point ? jump : 0)
-    return [ax * cos(yaw) + z * sin(yaw), ay, z * cos(yaw) - ax * sin(yaw)]
+    // Rotate in the sagittal plane before choosing the camera azimuth.
+    const ahead = z * cos(arc) + (y - cy) * sin(arc)
+    const lift = (y - cy) * cos(arc) - z * sin(arc)
+    const ax = x * cos(turnAngle) - lift * sin(turnAngle)
+    const ay = x * sin(turnAngle) + lift * cos(turnAngle) + cy + (point ? jump : 0)
+    return [ax * cos(yaw) + ahead * sin(yaw), ay, ahead * cos(yaw) - ax * sin(yaw)]
   }
   const blink = gait || hit ? 0 : gate(t, 0.59, 0.62, 0.637, 0.68)
-  const lid = max(blink, turn, flop, sleep, stretch * 0.78, ball)
+  const lid = max(
+    blink * (1 - roll),
+    turn,
+    flop,
+    sleep,
+    stretch * 0.78,
+    roll * gate(t, 0.057, 0.12, 0.24, 0.37)
+  )
   const open = name === 'call' ? gate(t, 0, 0.31, 0.56, 0.96) : 0.36 * run + 0.72 * high
   const points = pts.map((p) => orient(p))
   const axes = [
@@ -247,7 +311,7 @@ export function rig(name, frame, dir = 0) {
     [0, 1, 0],
     [0, 0, 1],
   ].map((v) => orient(headTurn(v), false))
-  return { points, axes, lid, open, ear, ball, flop }
+  return { points, axes, lid, open, ear, ball, flop, yaw, arc, crouch: sleep, high, swat, gait, sit }
 }
 // The sprite is centred on its body, while the pointer is anchored to a toe.
 // For a pounce, the two paws enclose the point, so use their midpoint.

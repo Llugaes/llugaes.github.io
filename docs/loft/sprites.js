@@ -1,24 +1,41 @@
-import { clips, rig, bones, project, span, elevation, center, viewsFor } from './tabby.js'
-import { firstFrames, firstFrame, firstSize, firstColumns } from './arrival.js'
+import { clips, rig, bones, project, span, elevation, center, viewsFor } from './tabby.js?v=7'
+import { firstFrames, firstFrame, firstSize, firstColumns } from './arrival.js?v=7'
+// Render at the current display time and angle. If this renderer is not
+// available (e.g. a stale offline mirror) the same poses have a WebP path.
+let stroke = null
+export const liveModel =
+  typeof window === 'undefined'
+    ? Promise.resolve(false)
+    : import('./coat.js?v=7')
+        .then(({ model }) => {
+          stroke = model
+          return true
+        })
+        .catch(() => false)
+export function continuous() {
+  return !!stroke
+}
 const sheets = new Map()
 const pending = new Map()
 const width = 176
 const retry = new Map()
 
 export function fetchPose(key) {
+  if (stroke) return Promise.resolve(true)
   if (key === 'load') return fetchPose('sit')
   if (sheets.has(key)) return Promise.resolve(sheets.get(key))
   if (pending.has(key)) return pending.get(key)
   if (performance.now() < (retry.get(key) || 0)) return Promise.resolve(null)
   const image = new Image()
   image.decoding = 'async'
-  image.src = new URL('./poses/' + key + '.webp', import.meta.url).href
+  image.src = new URL('./poses/' + key + '.webp?v=7', import.meta.url).href
   const job = image
     .decode()
     .then(() => {
       const side = key === 'first' ? firstSize : width
       const columns = key === 'first' ? firstColumns : 10
-      const count = key === 'first' ? firstFrames.length : viewsFor(key) * clips[key][2]
+      const clip = key === 'roll-loop' ? 'roll' : key
+      const count = key === 'first' ? firstFrames.length : viewsFor(clip) * clips[clip][2]
       if (image.naturalWidth !== side * columns || image.naturalHeight !== Math.ceil(count / columns) * side)
         throw Error('Bad sheet')
       // Keep the hot animations ready. Drop decoded one-off sheets after use.
@@ -82,10 +99,10 @@ function shadow(ctx, pose) {
   ctx.save()
   const feet = [7, 11, 15, 19].map((i) => pose.points[i])
   const ground = 0.5 + (center * Math.cos(elevation)) / span
-  const length = Math.max(0.32, 0.32 + 0.25 * Math.abs(pose.points[3][0] - pose.points[1][0]))
+  const length = 0.237 + 0.094 * Math.abs(pose.points[3][0] - pose.points[1][0])
   ctx.fillStyle = '#110f244a'
   ctx.translate(0.518, ground)
-  ctx.transform(length, 0.012, 0.01, 0.086, 0, 0)
+  ctx.transform(length, 0.012, 0.01, 0.065, 0, 0)
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
   g.addColorStop(0, '#17152648')
   g.addColorStop(0.54, '#16122822')
@@ -152,22 +169,77 @@ function ornament(ctx, key, pose, frame) {
 
 // Coordinates are normalised around the centre of the square frame.
 // Sprite sheets never intercept a browser click. Asymmetric clips get their own views.
-export function renderPose(ctx, key, frame, direction, size, debug = false, external = null) {
+export function renderPose(ctx, key, frame, direction, size, debug = false, options = {}) {
+  if (stroke) {
+    try {
+      const pose = rig(key, frame, direction, options)
+      const state = options.state
+      if (state) {
+        if (state.kind !== key) {
+          state.start = state.last
+          state.kind = key
+        }
+        // Blend joints, never pixels. The active toe reaches its exact
+        // strike pose before the impact flash even at a slow refresh rate.
+        const settle = ['walk', 'run', 'push'].includes(key)
+          ? 0.098
+          : ['left', 'right', 'both', 'roll'].includes(key)
+            ? 0.057
+            : 0.164
+        if (state.start && options.elapsed < settle) {
+          const t = Math.max(0, options.elapsed / settle)
+          const u = t * t * (3 - 2 * t)
+          const from = state.start
+          for (let i = 0; i < pose.points.length; i++)
+            for (let j = 0; j < 3; j++)
+              pose.points[i][j] = from.points[i][j] * (1 - u) + pose.points[i][j] * u
+          for (const k of ['lid', 'open', 'ear']) pose[k] = from[k] * (1 - u) + pose[k] * u
+        }
+        state.last = pose
+      }
+      ctx.save()
+      ctx.scale(size, size)
+      ctx.translate(-0.5, -0.5)
+      shadow(ctx, pose)
+      stroke(ctx, pose)
+      if (debug) skeleton(ctx, pose.points)
+      ornament(ctx, key, pose, frame)
+      ctx.restore()
+      return true
+    } catch (error) {
+      stroke = null
+      // A failed draw can leave arbitrary nested transforms and clips.
+      // Reset only this canvas, then let its owner reinitialise on the next draw.
+      ctx.canvas.width = ctx.canvas.width
+      console.warn('切换到蛋白的备用动作图', error)
+      fetchPose('first')
+      return false
+    }
+  }
+  frame = Math.floor(frame)
+  const tucked = key === 'roll' && options.windup > 0.19 && options.remaining > 0.18
+  const loop = tucked && sheets.has('roll-loop')
+  const join = tucked && !loop && sheets.has('first') && (frame < 5 || frame >= 19)
+  direction = Math.round(direction)
+  direction = ((direction % 8) + 8) % 8
+  if (direction > 4) direction -= 8
   const { kind, angle, reflected, col, row } = slot(key, frame, direction)
-  const img = external || sheets.get(kind === 'load' ? 'sit' : kind)
+  const img = !join && sheets.get(loop ? 'roll-loop' : kind === 'load' ? 'sit' : kind)
   let small
   if (!img) {
     fetchPose(kind)
-    small = sheets.has('first') ? firstFrame(kind, frame, angle) : undefined
+    small = sheets.has('first') ? firstFrame(join ? 'roll-loop' : kind, frame, angle) : undefined
     if (small === undefined) return false
   }
-  const pose = small === undefined ? rig(kind, frame, angle) : rig(...firstFrames[small])
+  const pose =
+    small === undefined
+      ? rig(kind, frame, angle, loop ? { windup: 1, remaining: 1 } : {})
+      : rig(...firstFrames[small])
   ctx.save()
   ctx.scale(reflected ? -size : size, size)
   ctx.translate(-0.5, -0.5)
   shadow(ctx, pose)
-  if (external) ctx.drawImage(img, 0, 0, 1, 1)
-  else if (img) ctx.drawImage(img, col * width, row * width, width, width, 0, 0, 1, 1)
+  if (img) ctx.drawImage(img, col * width, row * width, width, width, 0, 0, 1, 1)
   else
     ctx.drawImage(
       sheets.get('first'),

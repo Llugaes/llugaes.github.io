@@ -195,11 +195,11 @@ html:has(.ticket[open]) {
   .panorama canvas:is([data-detail='danbai'], [data-detail='pollen']) {
     transition: transform 0.56s cubic-bezier(0.23, 0.83, 0.36, 1);
   }
-  .panorama {
-    transition: transform 0.8s cubic-bezier(0.23, 0.83, 0.36, 1);
-  }
-  html[data-motion='on'] .panorama[data-depth] {
-    transform: scale(1.012) translate(var(--far-x, 0), var(--far-y, 0));
+  /* The beam, motes and kitten have independent depth. Never composite
+     an entire moving room to track a pointer by a couple of pixels. */
+  .panorama canvas[data-detail='moon'] {
+    transform: translate3d(var(--far-x, 0), var(--far-y, 0), 0);
+    transition: transform 0.62s cubic-bezier(0.23, 0.83, 0.36, 1);
   }
   html[data-motion='off'] .panorama canvas {
     transform: none;

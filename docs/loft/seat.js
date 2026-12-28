@@ -2,7 +2,8 @@ import { brush } from './paint.js'
 
 // The part of the attic revealed by moving ears, whiskers and tail.
 // Painted once per lighting setup. Both poses share the same window frame.
-export function seat(portrait, night) {
+export function seat(plan, night) {
+  const portrait = plan.h > plan.w
   const board = document.createElement('canvas')
   board.width = 980
   board.height = 880
@@ -50,7 +51,7 @@ export function seat(portrait, night) {
     }
   draw('M-8 396 L235 380', null, tone('#283452', '#131e4d'), 7)
   draw('M-8 391 L235 374', null, tone('#38466e', '#172e6d'), 2)
-  const pane = portrait ? 316 : 268
+  const pane = portrait ? 646 : plan.w === plan.h ? 612 : 443
   ctx.fillStyle = grad(pane, 0, pane + 68, 0, frame, stripe, tone('#4a2f39', '#1f2e73'), frame)
   ctx.fillRect(pane, -5, 67, 479)
   for (const [x, width, color] of [
@@ -64,7 +65,7 @@ export function seat(portrait, night) {
     ctx.fillStyle = color
     ctx.fillRect(pane + x, 0, width, 439)
   }
-  const right = portrait ? 532 : 477
+  const right = portrait ? 795 : plan.w === plan.h ? 761 : 618
   const ledge = portrait ? 215 : 249
   at(right, ledge + (portrait ? 2 : 10), -0.008, 1, 1, () => {
     ctx.fillStyle = grad(0, -25, 135, -25, lit, stripe, tone('#563333', '#313c84'), wall)
@@ -107,13 +108,24 @@ export function seat(portrait, night) {
   // Seams converge at the weight-bearing part of the cushion.
   draw(
     'M-70 587 C143 362 468 296 740 289 Q960 292 996 532 L1020 932 H-40Z',
-    grad(600, 301, 510, 855, tone('#222957', '#13276a'), tone('#151d45', '#0d1953'), tone('#191f47', '#091141')),
+    grad(
+      600,
+      301,
+      510,
+      855,
+      tone('#222957', '#13276a'),
+      tone('#151d45', '#0d1953'),
+      tone('#191f47', '#091141')
+    ),
     tone('#ed9969', '#82a8ff'),
     8
   )
   draw('M47 484 Q181 380 326 348 Q170 397 101 484 L145 462 L108 504Z', tone('#583652', '#19367f'))
   draw('M28 503 Q132 382 431 323 L388 343 Q204 353 132 444 L146 420 Q96 438 28 503Z', lit)
-  draw('M-30 604 Q56 435 203 625 Q71 565 -30 604 M67 680 Q123 562 355 705 L288 799Z', tone('#0b1131', '#030d36'))
+  draw(
+    'M-30 604 Q56 435 203 625 Q71 565 -30 604 M67 680 Q123 562 355 705 L288 799Z',
+    tone('#0b1131', '#030d36')
+  )
   draw(
     'M-38 661 Q185 564 408 792 L558 876 H-31Z',
     grad(243, 649, 210, 775, tone('#2c2d5c', '#1c357c'), tone('#181e46', '#0d1a50'))
@@ -131,9 +143,8 @@ export function seat(portrait, night) {
   mask.width = 980
   mask.height = 880
   const a = mask.getContext('2d')
-  const silhouette = night
-    ? 'M123 446 Q124 381 178 319 C175 233 207 123 239 132 Q269 129 365 219 Q423 215 489 235 C565 166 715 169 705 225 Q733 284 673 397 L736 393 L709 667 L445 685 L110 637Z'
-    : 'M140 336 Q145 270 264 207 C276 165 356 20 395 30 Q434 28 491 186 Q565 200 596 225 Q799 156 783 223 Q786 287 729 407 L723 610 L155 622Z'
+  const silhouette =
+    'M130 380 Q162 267 261 201 C278 164 357 30 398 36 Q447 34 488 182 Q563 187 596 220 Q801 141 786 215 Q786 286 728 406 L738 612 L147 625Z'
   const shadow = new Path2D(
     silhouette +
       ' M199 477 L609 410 Q740 357 865 469 C979 603 925 797 653 823 Q479 838 430 797 L398 762 L238 699 L95 701 Q54 697 45 657 Q13 518 199 477Z'
@@ -146,18 +157,8 @@ export function seat(portrait, night) {
   a.stroke(shadow)
   a.shadowBlur = 9
   a.lineWidth = 20
-  const hairs = night
-    ? 'M58 455 Q145 465 207 515 M38 505 Q119 486 240 523 M64 548 Q116 519 182 527'
-    : 'M69 305 Q155 319 232 391 M29 373 Q122 347 219 402 M40 440 Q110 395 210 406'
+  const hairs = 'M44 288 Q172 301 232 391 M16 345 Q122 338 219 402 M30 437 Q90 375 210 406'
   a.stroke(new Path2D(hairs))
-  if (portrait)
-    a.stroke(
-      new Path2D(
-        night
-          ? 'M72 445 Q142 459 207 515 M54 502 Q120 483 199 526 M66 543 L185 506'
-          : 'M75 285 Q156 289 232 390 M52 347 Q126 327 190 369 M59 406 Q129 369 197 393'
-      )
-    )
   ctx.globalCompositeOperation = 'destination-in'
   ctx.filter = 'blur(5px)'
   ctx.drawImage(mask, 0, 0)

@@ -1,5 +1,5 @@
-import { clips as actions } from './tabby.js'
-import { renderPose, fetchPose, slot, frameAt } from './sprites.js'
+import { clips as actions } from './tabby.js?v=7'
+import { renderPose, fetchPose, slot, frameAt, liveModel, continuous } from './sprites.js?v=7'
 
 const tips = {
   idle: '停下鼠标，蛋白的耳朵和尾巴还在动。',
@@ -17,11 +17,10 @@ const tips = {
   purr: '轻轻来回晃动鼠标，蛋白会转身蹭蹭。',
   stretch: '等一等，看它把前爪伸到最远。',
   call: '张嘴打个招呼。',
-  roll: '滚动页面时，它也跟着翻个跟头。',
+  roll: '滚轮控制翻滚方向。连续滚动时，蛋白会蜷成一团。',
   push: '拖动地毯上的游戏盒，让小蛋白把它推到手柄边。',
 }
-let lens,
-  lastFrame = '',
+let lastFrame = '',
   loading = ''
 const directions3D = [-3, 4, 3, -2, 0, 2, -1, 0, 1]
 const get = (id) => document.getElementById(id)
@@ -42,25 +41,83 @@ let key = valid(location.hash.slice(1)),
   last = 0,
   raf = 0
 const frames = () => actions[key][2]
+const film = get('film')
+let printed = '',
+  selected = null
+
+function markFrame(i) {
+  const tile = film.children[i]
+  if (!tile) return
+  if (selected !== tile) {
+    selected?.removeAttribute('aria-current')
+    tile.setAttribute('aria-current', 'true')
+    selected = tile
+  }
+  if (!playing) {
+    if (tile.offsetLeft < film.scrollLeft) film.scrollLeft = tile.offsetLeft
+    else if (tile.offsetLeft + tile.offsetWidth > film.scrollLeft + film.clientWidth)
+      film.scrollLeft = tile.offsetLeft + tile.offsetWidth - film.clientWidth
+  }
+}
+async function printFrames() {
+  const action = key
+  const d = directions3D[dir]
+  const token = [key, d, debug].join('/')
+  if (token === printed) return
+  printed = token
+  const list = document.createDocumentFragment()
+  film.replaceChildren()
+  if (!(await fetchPose(action)) || printed !== token) return
+  for (let i = 0; i < frames(); i++) {
+    const tile = document.createElement('button')
+    tile.type = 'button'
+    tile.setAttribute('aria-label', actions[action][0] + ' 第 ' + (i + 1) + ' 帧')
+    tile.tabIndex = i === 0 ? 0 : -1
+    const thumb = document.createElement('canvas')
+    thumb.setAttribute('aria-hidden', 'true')
+    thumb.width = 150
+    thumb.height = 134
+    const c = thumb.getContext('2d')
+    c.translate(75, 73)
+    renderPose(c, action, i, d, 176, debug)
+    tile.append(thumb, String(i + 1).padStart(2, '0'))
+    tile.onclick = () => {
+      playing = false
+      elapsed = ((i + 0.00001) / frames()) * actions[key][1]
+      sync()
+    }
+    tile.onfocus = () => {
+      const old = film.querySelector('button[tabindex="0"]')
+      if (old) old.tabIndex = -1
+      tile.tabIndex = 0
+    }
+    tile.onkeydown = (e) => {
+      const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: frames() - 1 }[e.key]
+      if (next === undefined) return
+      e.preventDefault()
+      const current = film.children[(next + frames()) % frames()]
+      current.focus({ preventScroll: true })
+      current.click()
+    }
+    list.append(tile)
+  }
+  film.append(list)
+  film.scrollLeft = 0
+  markFrame(Number(get('seek').value))
+}
 function draw() {
   const [label, length] = actions[key]
   const n = frames(),
     i = Math.min(n - 1, Math.floor((elapsed * n) / length))
   const d = directions3D[dir]
-  const token = [key, d, i, debug].join('/')
+  const time = playing && continuous() ? elapsed / length : i / (n - 1)
+  const token = [key, d, i, time, debug].join('/')
   if (token === lastFrame) return
-  const { kind, angle } = slot(key, i, d)
+  const { kind } = slot(key, i, d)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.clearRect(0, 0, view.width, view.height)
   ctx.translate(475, 346)
-  let picture = null
-  if (lens)
-    try {
-      picture = lens([[kind, i, angle]])
-    } catch {
-      lens = null
-    }
-  if (renderPose(ctx, key, i, d, 790, debug, picture)) lastFrame = token
+  if (renderPose(ctx, key, i, d, 733, debug, playing ? { at: time } : {})) lastFrame = token
   else if (loading !== kind) {
     loading = kind
     fetchPose(kind).then((sheet) => {
@@ -73,6 +130,7 @@ function draw() {
   get('seek').value = String(i)
   get('seek').setAttribute('aria-valuetext', label + ' 第 ' + (i + 1) + ' 帧')
   get('frames').textContent = i + 1 + ' / ' + n
+  markFrame(i)
 }
 function loop(now) {
   raf = 0
@@ -102,17 +160,21 @@ function sync() {
     String(names.indexOf(key) + 1).padStart(2, '0') + '　/　' + length + ' s'
   get('tip').textContent = tips[key]
   get('seek').max = String(frames() - 1)
+  printFrames()
   draw()
+  if (!playing) markFrame(Number(get('seek').value))
   if (playing && !document.hidden) raf = requestAnimationFrame(loop)
 }
 function select(name) {
   key = name
   elapsed = playing ? 0 : actions[key][1] * 0.31
-  if (!['walk', 'push', 'run', 'stretch', 'left', 'right'].includes(key)) dir = 4
+  if (key === 'roll') dir = 5
+  else if (!['walk', 'push', 'run', 'stretch', 'left', 'right'].includes(key)) dir = 4
   else if (dir === 4) dir = 3
   sync()
 }
 if (ctx && typeof Path2D === 'function') {
+  await liveModel
   for (const name of names) {
     const [label, length] = actions[name]
     const button = document.createElement('button')
@@ -205,23 +267,4 @@ if (ctx && typeof Path2D === 'function') {
   window.addEventListener('hashchange', () => select(valid(location.hash.slice(1))))
   document.querySelector('.desk').hidden = false
   select(key)
-  // On capable devices use the source sculpt for the large view. A context
-  // loss or slow shader compilation never blocks the pre-rendered frames.
-  if (!navigator.connection?.saveData && typeof WebGL2RenderingContext !== 'undefined') {
-    Promise.all([
-      import('./studio.mjs'),
-      fetch(new URL('./sculpt.frag', import.meta.url)).then((r) => {
-        if (!r.ok) throw Error('no shader')
-        return r.text()
-      }),
-    ])
-      .then(([module, src]) => {
-        lens = module.studio(src, 864, 1, 1)
-        lastFrame = ''
-        draw()
-      })
-      .catch(() => {
-        lens = null
-      })
-  }
 }

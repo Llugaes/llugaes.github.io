@@ -3,13 +3,14 @@ const { sin, cos, PI } = Math
 
 // Small changes use the same clock as the train and the controller.
 // Both compositions have a clear strip of sky between the two mullions.
-function crossing(ctx, m, portrait) {
+function crossing(ctx, m, plan) {
   const b = brush(ctx, m.night),
     { at, draw, alpha, tone, glow, oval } = b
   const t = m.time
-  const [x, y, w] = portrait ? [160, 846, 577] : [744, 281, 631]
+  const [x, , w] = plan.bounds
+  const y = plan.sun[1] - 60
   const ink = tone('#442a53', '#b6cfff')
-  const age = ((t + 1.23) % 19) / 12.6
+  const age = ((t + 2.44) % 17) / 10.6
   if (age > 1.1) return
   for (let i = 0; i < 4; i++) {
     const progress = age - i * 0.056
@@ -18,7 +19,7 @@ function crossing(ctx, m, portrait) {
     const bx = x + w * progress,
       by = y - 26 * sin(PI * progress) + 9 * sin(4.4 * progress + i * 0.97) - i * 9
     alpha(0.82 * air * (1 - m.night), () => {
-      const size = 1.14 - 0.097 * i
+      const size = 1.37 - 0.112 * i
       at(bx, by, -0.11 + 0.13 * sin(t * 0.84 + 1.8 * i), size, size, () => {
         const flap = sin(t * 5.2 + i * 2.43) * (1 - ease(0.62, 0.94, sin(t * 1.12 + i)))
         for (const d of [-1, 1])
@@ -46,14 +47,15 @@ function crossing(ctx, m, portrait) {
   }
 }
 
-function ferry(ctx, m, portrait) {
+function ferry(ctx, m, plan) {
   const { at, alpha, tone, draw, glow, oval } = brush(ctx, m.night)
   const t = m.time
   const progress = ((t + 4.25) % 28) / 23
   if (progress > 1) return
-  const x = (portrait ? 222 : 776) + progress * (portrait ? 273 : 307)
-  const y = (portrait ? 995 : 434) + 4 * progress + 0.67 * sin(t * 3.35)
-  const s = portrait ? 0.86 : 1.02
+  const [l, by, len] = plan.boat
+  const x = l + progress * len
+  const y = by + 3 * progress + 0.8 * sin(t * 3.35)
+  const s = 1.14
   alpha(0.94 * ease(0, 0.1, progress) * (1 - ease(0.87, 1, progress)), () => {
     at(x, y, 0.024 * sin(t * 2.1), s, s, () => {
       const lit = tone('#ffe7ac', '#fff9b6')
@@ -79,17 +81,18 @@ function ferry(ctx, m, portrait) {
   })
 }
 
-function sunset(ctx, m, portrait) {
+function sunset(ctx, m, plan) {
   const { oval, glow, grad, at, alpha, cut } = brush(ctx, m.night)
   const t = m.time,
     n = m.night
-  if (n > 0.72) return
-  const [x, y, r] = portrait ? [303, 872, 19] : [890, 277, 22]
+  if (n > 0.6) return
+  const [x, y] = plan.sun
+  const r = 17
   const drift = 2.2 * sin(t * 0.21),
-    drop = 36 * ease(0, 0.8, n)
+    drop = 31 * ease(0, 0.57, n)
   const disk = y + drop
-  const light = (1 - ease(0.11, 0.72, n)) * (0.959 + 0.041 * cos(t * 1.74))
-  const falloff = portrait ? 108 : 131
+  const light = (1 - ease(0.12, 0.56, n)) * (0.959 + 0.041 * cos(t * 1.74))
+  const falloff = 129
   at(x + drift, disk, 0, 1, 1, () => {
     alpha(light, () => {
       ctx.save()
@@ -119,41 +122,45 @@ function sunset(ctx, m, portrait) {
     })
   })
 }
-export function tide(layer, portrait) {
-  layer(
-    'sun',
-    portrait ? [172, 742, 256, 276] : [747, 138, 292, 324],
-    (ctx, m) => sunset(ctx, m, portrait),
-    1.4
-  )
+export function tide(layer, plan) {
+  const [x, y] = plan.sun
+  const [left, , width] = plan.bounds
+  const [a, b, len] = plan.boat
+  layer('sun', [x - 130, y - 132, 264, 307], (ctx, m) => sunset(ctx, m, plan))
   layer(
     'swallows',
-    portrait ? [152, 740, 586, 140] : [732, 162, 652, 156],
-    (ctx, m) => crossing(ctx, m, portrait),
-    1.45
+    [left, y - 190, width, 199],
+    (ctx, m) => {
+      ctx.clip(new Path2D(plan.sky))
+      crossing(ctx, m, plan)
+    },
+    1.35
   )
   layer(
     'ferry',
-    portrait ? [201, 965, 338, 62] : [748, 406, 390, 55],
-    (ctx, m) => ferry(ctx, m, portrait),
-    1.5
+    [a - 51, b - 24, len + 94, 52],
+    (ctx, m) => {
+      ctx.clip(new Path2D(plan.sea))
+      ferry(ctx, m, plan)
+    },
+    1.3
   )
+  const [l, t, s] = plan.cat
+  const sx = l + 170 * s,
+    sy = t + 660 * s
   layer(
     'screen',
-    portrait ? [382, 1010, 605, 362] : [898, 374, 836, 410],
+    [sx - 291, sy - 198, 674, 421],
     (ctx, m) => {
       const { at, alpha, glow, oval } = brush(ctx, m.night)
-      const scale = portrait ? 0.8 : 1
-      at(portrait ? 607 : 1250, portrait ? 1192 : 594, 0, scale, scale, () => {
-        const pulse = 0.076 + 0.118 * m.night
-        const total = (0.27 + m.screen) * pulse
+      at(sx, sy, 0, 1, 1, () => {
         ctx.globalCompositeOperation = 'screen'
-        alpha(total, () => {
-          oval(0, 0, 265, 185, glow(0, 0, 271, m.warm > 0.55 ? '#ffb8d2' : '#87dcff', '#7589ff00'))
-          oval(167, 106, 199, 74, glow(161, 104, 181, '#5dafff', '#4862ee00'))
+        alpha((0.26 + m.screen) * (0.086 + 0.143 * m.night), () => {
+          oval(0, 0, 274, 185, glow(0, 0, 272, '#92deff', '#7589ff00'))
+          oval(73, 99, 183, 74, glow(83, 96, 181, '#62cfff', '#4862ee00'))
         })
       })
     },
-    0.75
+    0.65
   )
 }

@@ -1,6 +1,6 @@
 // The lid pivots about the spine in the illustration. The first two columns
 // of the frame are the painted edges of the box; the third is its normal.
-export function fitCase(view, area, portrait) {
+export function fitCase(view, area, plan) {
   const [day, night] = view.querySelectorAll('picture img')
   let model = view.querySelector('.rug-model')
   if (!model) {
@@ -11,7 +11,7 @@ export function fitCase(view, area, portrait) {
       '<div class="tray"><i></i></div><div class="jacket"><div class="paper"><b></b><b></b></div></div>'
     view.append(model)
   }
-  const [x, y, u, v, s, t] = portrait ? [187, 1227, 106, -5, 63, 94] : [825, 653, 121, -3, 65, 106]
+  const [x, y, u, v, s, t] = plan.jacket
   const w = 120,
     h = 159
   const [a, b, c, d] = [u / w, v / w, s / h, t / h]
@@ -27,7 +27,7 @@ export function fitCase(view, area, portrait) {
   })
   model.querySelectorAll('b').forEach((ink, i) => {
     const source = i ? night : day
-    ink.style.cssText = 'width:' + (portrait ? 1122 : 1983) + 'px;height:' + (portrait ? 1402 : 793) + 'px'
+    ink.style.cssText = 'width:' + plan.w + 'px;height:' + plan.h + 'px'
     ink.style.transform = basis.inverse().toString()
     ink.style.backgroundImage = 'url(' + JSON.stringify(source.currentSrc || source.src) + ')'
   })

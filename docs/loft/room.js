@@ -1,6 +1,6 @@
-import { fitCase } from './carpet.js'
-import { coverFrame } from './paint.js'
-import { playmate } from './player.js?v=5'
+import { fitCase } from './carpet.js?v=7'
+import { geometry as dimensions, hitBounds } from './compositions.js?v=7'
+import { playmate } from './player.js?v=7'
 import { journalForGame } from './welcome.js?v=4'
 import { drawPrize } from './ticket.js'
 
@@ -13,7 +13,6 @@ const toggle = room.querySelector('[data-player-switch]')
 const big = room.querySelector('[data-pet]')
 const pad = room.querySelector('[data-pad]')
 const canvas = document.querySelector('[data-companion]')
-const portrait = matchMedia('(max-width:640px)')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)')
 const stop = room.querySelector('.line-stop')
 const ticket = document.querySelector('.ticket')
@@ -35,6 +34,22 @@ function ready() {
     hint.as = 'document'
     document.head.append(hint)
   }
+  const calendar = room.querySelector('.today')
+  const date = calendar.querySelector('time')
+  function updateDate() {
+    const now = new Date(),
+      month = String(now.getMonth() + 1).padStart(2, '0'),
+      day = String(now.getDate()).padStart(2, '0')
+    date.dateTime = now.getFullYear() + '-' + month + '-' + day
+    date.querySelector('small').textContent = Number(month) + ' 月'
+    date.querySelector('b').textContent = day
+    calendar.title = '蛋白单机日历 · ' + Number(month) + ' 月 ' + Number(day) + ' 日'
+  }
+  updateDate()
+  window.addEventListener('pageshow', updateDate)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateDate()
+  })
   for (const event of ['pointerenter', 'focus', 'pointerdown'])
     box.addEventListener(event, prepare, { once: true })
   function reprint() {
@@ -71,75 +86,54 @@ function ready() {
     stop.focus({ preventScroll: true })
   })
   function position() {
-    const narrow = portrait.matches
-    const [cx, cy, width, height] = narrow ? [266, 1286, 188, 128] : [914, 712, 192, 106]
-    const area = coverFrame(
-      view.clientWidth,
-      view.clientHeight,
-      getComputedStyle(sunset).objectPosition,
-      narrow
-    )
-    const [bridgeX, bridgeY] = narrow ? [385, 1037] : [1010, 481]
-    const bw = (narrow ? 324 : 371) * area.scale
-    const bh = Math.max(37, 68 * area.scale)
-    const left = view.offsetLeft + area.x + bridgeX * area.scale - bw * 0.5
-    const top = view.offsetTop + area.y + bridgeY * area.scale - bh * 0.5
-    const doors = room.querySelector('.doors a:last-child').getBoundingClientRect()
-    const title = room.querySelector('.welcome p').getBoundingClientRect()
-    const edge = room.getBoundingClientRect().top
-    const gap = top > doors.bottom - edge || top + bh < doors.top - edge ? 0 : doors.right - left + 9
-    const inset = top > title.bottom - edge || top + bh < title.top - edge ? 0 : title.right - left + 8
-    const crop = Math.max(0, gap, inset)
-    Object.assign(stop.style, {
-      left: left + crop + 'px',
-      top: top + 'px',
-      width: Math.max(0, bw - crop) + 'px',
-      height: bh + 'px',
-    })
-    stop.hidden = bw - crop < 34 || !sunset.naturalWidth
+    const area = dimensions(view)
+    const { plan } = area
+    const hit = hitBounds(plan)
     function fit(selector, cx, cy, ww, hh) {
       const a = room.querySelector(selector)
-      const w = Math.max(36, ww * area.scale),
-        h = Math.max(36, hh * area.scale)
-      const left = view.offsetLeft + area.x + cx * area.scale - w / 2
-      const top = view.offsetTop + area.y + cy * area.scale - h / 2
-      const r = room.getBoundingClientRect()
-      const text = room.querySelector('.welcome p').getBoundingClientRect()
-      const limit = room.querySelector('[data-pause-scene]').getBoundingClientRect()
-      const diff =
-        selector === '.framed' && !narrow
-          ? 0
-          : Math.max(
-              0,
-              top + r.top < text.bottom && top + h + r.top > text.top ? text.right - r.left - left + 6 : 0
-            )
-      const cut = limit.width && r.top + top + h > limit.top && r.left + left + w > limit.left - 55
+      const w = Math.max(36, ww * area.scale)
+      let h = Math.max(36, hh * area.scale)
+      let left = view.offsetLeft + area.x + cx * area.scale - w / 2
+      let top = view.offsetTop + area.y + cy * area.scale - h / 2
+      // The glass may begin under the last line of the title on short screens.
+      // Trim only the obscured strip. Keep the whole rest of the TV clickable.
+      if (selector === '.stereo') {
+        const edge =
+          room.querySelector('.welcome p').getBoundingClientRect().bottom - room.getBoundingClientRect().top
+        const overlap = Math.max(0, edge - top)
+        top += overlap
+        h -= overlap
+      }
+      if (selector === '.today' && plan.w === plan.h && room.clientWidth < 465) top -= 14
       a.hidden =
         !sunset.naturalWidth ||
-        cut ||
-        w - diff < 32 ||
+        h < 28 ||
         top + h < 24 ||
         top > room.clientHeight - 23 ||
         left + w < 27 ||
-        left + diff > room.clientWidth - 29
+        left > room.clientWidth - 29
       Object.assign(a.style, {
-        left: left + diff + 'px',
+        left: left + 'px',
         top: top + 'px',
-        width: w - diff + 'px',
+        width: w + 'px',
         height: h + 'px',
       })
     }
-    fit('.floor-case', cx, cy, width, height)
-    if (typeof DOMMatrix !== 'undefined') fitCase(view, area, narrow)
-    fit('.tea', ...(narrow ? [457, 1245, 166, 176] : [1100, 694, 121, 110]))
-    fit('.collection', ...(narrow ? [983, 697, 223, 113] : [1810, 155, 232, 100]))
-    fit('.stereo', ...(narrow ? [978, 916, 141, 106] : [1760, 331, 187, 109]))
-    fit('.framed', ...(narrow ? [83, 1075, 109, 137] : [607, 542, 99, 61]))
+    fit('.line-stop', ...hit.bridge)
+    fit('.floor-case', ...hit.box)
+    if (typeof DOMMatrix !== 'undefined') fitCase(view, area, plan)
+    fit('.tea', ...hit.tea)
+    fit('.collection', ...plan.shelf)
+    fit('.today', ...plan.calendar)
+    calendar.style.setProperty('--unit', Math.max(31, area.scale * plan.calendar[2]) + 'px')
+    fit('.stereo', ...hit.screen)
+    fit('.framed', ...plan.art)
   }
   const geometry = new ResizeObserver(position)
   geometry.observe(view)
   geometry.observe(room)
   geometry.observe(room.querySelector('.doors'))
+  window.addEventListener('resize', position)
   sunset.addEventListener('load', position)
   sunset.addEventListener('error', position)
   view.querySelector('.night img').addEventListener('load', position)
@@ -150,12 +144,25 @@ function ready() {
   // opens the same physical edition as clicking the cover.
   let drag,
     ignoreClick = false
+  // Opening the cover changes the channel to the owner's matching Steam
+  // photograph. It stays on the glass during a drag, then the flight resumes.
+  const photograph = box.dataset.photo
+  function tune() {
+    const interested = drag?.moved || box.matches(':hover,:focus-visible')
+    if (interested && !reduced.matches && root.dataset.motion === 'on' && photograph)
+      view.dataset.edition = photograph
+    else delete view.dataset.edition
+  }
+  for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) box.addEventListener(type, tune)
+  new MutationObserver(tune).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
+  reduced.addEventListener('change', tune)
   const cancel = () => {
     if (!drag) return
     box.removeAttribute('data-carrying')
     for (const e of [pad, big]) e.classList.remove('waiting')
     friend?.carry(false)
     drag = null
+    tune()
   }
   box.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !e.isPrimary || !e.pointerType) return
@@ -173,7 +180,10 @@ function ready() {
     const x = e.clientX - drag.x,
       y = e.clientY - drag.y
     if (!drag.moved && Math.hypot(x, y) < 7) return
-    drag.moved = true
+    if (!drag.moved) {
+      drag.moved = true
+      tune()
+    }
     box.setAttribute('data-carrying', '')
     box.style.setProperty('--x', x + 'px')
     box.style.setProperty('--y', y + 'px')
@@ -218,7 +228,8 @@ function flatten() {
   lifted = null
   pending = null
   view.removeAttribute('data-depth')
-  for (const name of ['near-x', 'near-y', 'light-x', 'light-y']) view.style.removeProperty('--' + name)
+  for (const name of ['near-x', 'near-y', 'light-x', 'light-y', 'far-x', 'far-y'])
+    view.style.removeProperty('--' + name)
 }
 function illuminate() {
   spotlight = 0
@@ -253,7 +264,8 @@ function illuminate() {
     view.style.setProperty('--light-y', -9 * y + 'px')
   } else if (view.hasAttribute('data-depth')) {
     view.removeAttribute('data-depth')
-    for (const name of ['near-x', 'near-y', 'light-x', 'light-y']) view.style.removeProperty('--' + name)
+    for (const name of ['near-x', 'near-y', 'light-x', 'light-y', 'far-x', 'far-y'])
+      view.style.removeProperty('--' + name)
   }
 }
 document.addEventListener(

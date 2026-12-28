@@ -11,7 +11,8 @@ import {
 } from '../docs/content.js'
 import { playerHTML, checkActivity, activityKey, postsHTML } from '../docs/loft/feed.mjs'
 import { habits } from '../docs/loft/habits.js'
-import { coverFrame, tint } from '../docs/loft/paint.js'
+import { tint } from '../docs/loft/paint.js'
+import { plans, projection, hitBounds, glassMatrix } from '../docs/loft/compositions.js'
 
 const documentAt = (name) => new URL('../docs/' + name, import.meta.url)
 
@@ -89,20 +90,46 @@ test('连按和反向切灯从原进度继续，暂停后按最后一次选择�
   assert.ok(cat.step(0.83).pleased < 0.01)
 })
 
-test('横竖插画按各自的裁切焦点定位，半透明颜色中途仍透明', () => {
-  for (const [w, h, p, pos] of [
-    [320, 400, true, '50% 68%'],
-    [640, 666, true, '50% 68%'],
-    [641, 470, false, '65% 50%'],
-    [1080, 515, false, '66% 50%'],
-    [2040, 710, false, '57% 55%'],
+test('横屏、方屏和手机在裁切后保留电视四角、手柄、猫脸、灯和游戏盒', () => {
+  for (const [w, h, plan, pos] of [
+    [320, 568, plans.tall, '50% 52%'],
+    [390, 714, plans.tall, '50% 52%'],
+    [630, 900, plans.tall, '50% 52%'],
+    [768, 799, plans.square, '50% 62%'],
+    [1024, 750, plans.square, '50% 62%'],
+    [980, 700, plans.square, '50% 62%'],
+    [844, 435, plans.wide, '50% 63%'],
+    [1366, 768, plans.wide, '50% 63%'],
+    [1440, 825, plans.wide, '50% 63%'],
+    [1861, 940, plans.wide, '50% 63%'],
   ]) {
-    const { x, y, scale } = coverFrame(w, h, pos, p)
+    const { x, y, scale } = projection(w, h, pos, plan)
     assert.ok(x < 0.01 && y < 0.01)
-    const faceX = x + (p ? 799 : 1480) * scale
-    const faceY = y + (p ? 1060 : 496) * scale
-    assert.ok(faceX > w * 0.55 && faceX < w && faceY > 0 && faceY < h)
+    const hit = hitBounds(plan)
+    for (const [cx, cy] of [hit.face, hit.controller, hit.lamp, hit.box, hit.bridge, hit.tea]) {
+      assert.ok(
+        x + cx * scale > 0 && x + cx * scale < w && y + cy * scale > 0 && y + cy * scale < h,
+        JSON.stringify([w, h, cx, cy])
+      )
+    }
+    const m = glassMatrix({ x, y, scale, plan })
+    const corners = [
+      [0, 0],
+      [720, 0],
+      [720, 405],
+      [0, 405],
+    ]
+    for (const [i, [u, v]] of corners.entries()) {
+      const [a, b] = plan.tv[i]
+      const div = m[3] * u + m[7] * v + 1
+      const left = (m[0] * u + m[4] * v + m[12]) / div
+      const top = (m[1] * u + m[5] * v + m[13]) / div
+      assert.ok(left >= 0 && left <= w && top >= 0 && top <= h)
+      assert.ok(Math.abs(left - (x + scale * a)) < 0.001 && Math.abs(top - (y + scale * b)) < 0.001)
+    }
   }
+})
+test('昼夜插值保留半透明颜色', () => {
   assert.equal(tint('#ff000066', '#0000ff66', 0.5), 'rgba(128,0,128,0.4)')
 })
 
