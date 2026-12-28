@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { runInNewContext } from 'node:vm'
 import { clips, contactPoint, impactFrame, project, rig, viewsFor, tumble } from '../docs/loft/tabby.js'
 import { directionOf, frameAt, slot } from '../docs/loft/sprites.js'
 import { firstFrame, firstFrames, firstColumns, firstSize } from '../docs/loft/arrival.js'
@@ -42,6 +43,39 @@ test('动作册与首页共享同一组帧，每个姿态在图集内且各关�
       }
     }
   }
+})
+
+test('冷启动期间只交接最后一次鼠标落点，移出、切窗、按键或触摸时丢弃', async () => {
+  const page = await readFile(file('index.html'), 'utf8')
+  const script = page.match(/<script id="loft-pointer">([\s\S]*?)<\/script>/)[1]
+  const mount = (fine = true) => {
+    const document = Object.assign(new EventTarget(), { documentElement: new EventTarget() })
+    const window = new EventTarget()
+    const matchMedia = () => ({ matches: fine })
+    const setTimeout = (fn) => { window.expire = fn }
+    runInNewContext(script, { window, document, matchMedia, AbortController, setTimeout, clearTimeout })
+    const move = (clientX, pointerType = 'mouse', buttons = 0) =>
+      document.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType, clientX, clientY: 30, buttons }))
+    return { window, root: document.documentElement, move }
+  }
+  const first = mount()
+  first.move(20)
+  first.move(113)
+  assert.deepEqual({ ...first.window.takeLoftPointer() }, { clientX: 113, clientY: 30 })
+  assert.equal(first.window.takeLoftPointer, undefined)
+  for (const type of ['blur', 'pagehide', 'keydown', 'pointerdown', 'pointerleave', 'touch', 'drag']) {
+    const { window, root, move } = mount()
+    move(79)
+    if (type === 'pointerleave') root.dispatchEvent(new Event(type))
+    else if (type === 'touch') move(60, 'touch')
+    else if (type === 'drag') move(80, 'mouse', 1)
+    else window.dispatchEvent(new Event(type))
+    assert.equal(window.takeLoftPointer(), undefined, type)
+  }
+  const cold = mount()
+  cold.window.expire()
+  assert.equal(cold.window.takeLoftPointer, undefined)
+  assert.equal(mount(false).window.takeLoftPointer, undefined)
 })
 
 test('冷启动只拿到首图也能走跑、拖盒、滚动，在出爪的准确帧击中目标', async () => {

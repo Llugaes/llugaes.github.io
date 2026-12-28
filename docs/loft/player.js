@@ -177,7 +177,7 @@ export function playmate(canvas, button) {
       active = true
       size = 0
       if (!ready) change()
-      fetchPose('sit')
+      else fetchPose('sit')
     }
     hot = !!e.target.closest?.(links)
     return true
@@ -525,6 +525,12 @@ export function playmate(canvas, button) {
     if (enabled && e.detail && e.pointerType === 'mouse') move(e)
   })
   restore()
+  // The target may have changed since the first paint. Never replay a click.
+  const point = window.takeLoftPointer?.()
+  if (point && show()) {
+    const target = document.elementFromPoint(point.clientX, point.clientY)
+    if (target) move({ ...point, pointerType: 'mouse', target })
+  }
   return {
     carry(value) {
       carrying = value

@@ -7,6 +7,28 @@
   <meta name="description" content="代码不一定自己写，游戏一定得自己打！Llugaes 的游戏柜、游历、Steam 评测、截图和蛋白单机日历。">
   <meta property="og:image" content="https://llugaes.github.io/loft/bay/day.webp">
   <title>蛋白的游戏快乐屋 · Llugaes</title>
+  <script id="loft-pointer">
+    // Keep only the latest mouse position while the companion module loads.
+    if (matchMedia('(any-pointer: fine) and (forced-colors: none)').matches) {
+      const controller = new AbortController()
+      const options = { passive: true, capture: true, signal: controller.signal }
+      let point
+      const forget = () => { point = undefined }
+      document.addEventListener('pointermove', (e) => {
+        point = e.pointerType === 'mouse' && !e.buttons ? { clientX: e.clientX, clientY: e.clientY } : undefined
+      }, options)
+      document.documentElement.addEventListener('pointerleave', forget, { signal: controller.signal })
+      for (const type of ['blur', 'pagehide', 'resize', 'keydown', 'pointerdown', 'pointercancel', 'visibilitychange'])
+        window.addEventListener(type, forget, options)
+      const timer = setTimeout(() => window.takeLoftPointer?.(), 20000)
+      window.takeLoftPointer = () => {
+        clearTimeout(timer)
+        controller.abort()
+        delete window.takeLoftPointer
+        return point
+      }
+    }
+  </script>
   <link rel="icon" type="image/webp" href="./loft/bay/danbai-mark.webp">
   <link rel="preload" href="./loft/Brush.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./loft/shared.css?v=11">
@@ -16,7 +38,7 @@
   <link rel="preload" href="./loft/bay/danbai-shades.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="./loft/rooms-panel.css?v=11">
   <link rel="stylesheet" href="./loft/paws.css?v=4">
-  <link rel="modulepreload" href="./loft/player.js?v=11">
+  <link rel="modulepreload" href="./loft/player.js?v=12">
   <link rel="modulepreload" href="./loft/sprites.js?v=11">
   <link rel="modulepreload" href="./loft/arrival.js?v=7">
   <link rel="modulepreload" href="./loft/coat.js?v=11" media="(any-pointer:fine) and (forced-colors:none)">
@@ -24,7 +46,7 @@
   <script src="./loft/light.js?v=11"></script>
   <script type="module" src="./loft/welcome.js?v=4"></script>
   <script type="module" src="./loft/window.js?v=11"></script>
-  <script type="module" src="./loft/room.js?v=11"></script>
+  <script type="module" src="./loft/room.js?v=12"></script>
 </head>
 <body>
   <header class="mast over">
