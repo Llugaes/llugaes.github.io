@@ -1,4 +1,5 @@
-import { glassMatrix } from './compositions.js?v=7'
+import { glassMatrix } from './compositions.js?v=11'
+import { fitTelevision } from './trailer.js?v=11'
 import { fly } from './seaplane.js?v=7'
 import { brush, ease, clamp } from './paint.js'
 const { sin, cos, PI } = Math
@@ -165,12 +166,32 @@ export function television(fragment, frame, repaint) {
   const ctx = screen.getContext('2d')
   if (!ctx) return () => {}
   fragment.append(screen)
+  // A few 2D-only WebKit ports parse matrix3d but drop its perspective
+  // divide. Check the painted width, then clip an affine image to the glass.
+  const view = document.querySelector('.panorama')
+  const rect = fitTelevision(view, screen)
+  const [[ax, ay], [bx, by], [, cy], [, dy]] = plan.tv
+  const width = (bx - ax) * frame.scale
+  if (Math.abs(rect.width - width) > 2) {
+    const slope = (by + cy - ay - dy) / 2
+    const cut = 50 * (1 - (cy - by) / (dy - ay))
+    screen.style.transform =
+      'matrix(' +
+      [width / W, (slope * frame.scale) / W, 0, ((dy - ay) * frame.scale) / H, m[12], m[13]].join(',') +
+      ')'
+    screen.style.clipPath = 'polygon(0 0,100% ' + cut + '%,100% ' + (100 - cut) + '%,' + edge + ')'
+    fitTelevision(view, screen)
+  }
   if (!scenery.complete) scenery.addEventListener('load', repaint, { once: true })
   let prev,
     track,
     onScreen = false
   return (state, background) => {
     if (!background) return
+    if (screen.hasAttribute('data-video')) {
+      prev = state.time
+      return
+    }
     const edition = screen.parentElement?.dataset.edition
     if (edition && preview?.getAttribute('src') !== edition) {
       preview = new Image()
@@ -187,7 +208,7 @@ export function television(fragment, frame, repaint) {
       return
     }
     if (!scenery.naturalWidth) return
-    if (onScreen || !screen.dataset.program) screen.dataset.program = 'flight'
+    if (onScreen || screen.dataset.program !== 'flight') screen.dataset.program = 'flight'
     onScreen = false
     track ??= state.time
     track += (state.time - (prev ?? state.time)) * (1 + state.leap * 2.65 + state.rally * 0.58)

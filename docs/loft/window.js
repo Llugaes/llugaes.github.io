@@ -1,10 +1,10 @@
 import { ease } from './paint.js'
-import { geometry as dimensions, hitBounds } from './compositions.js?v=7'
-import { television } from './television.js?v=7'
-import { seat } from './seat.js?v=7'
-import { danbai } from './danbai.js?v=4'
-import { habits } from './habits.js?v=7'
-import { tide } from './tide.js?v=7'
+import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
+import { television } from './television.js?v=11'
+import { clearTelevision, liveTelevision } from './trailer.js?v=11'
+import { recliner } from './lounge.js?v=11'
+import { habits } from './habits.js?v=11'
+import { tide } from './tide.js?v=11'
 import { outdoors } from './outdoors.js?v=7'
 
 const root = document.documentElement
@@ -23,7 +23,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const alt = sunset.alt
 const nightAlt = '月光照进阁楼，屏幕的光映在蛋白脸上，它还在通宵打游戏。'
 const cat = habits(targeted())
-let modal = false
+const character = view.querySelector('.lounger')
+const pose = recliner(character)
+let modal = !!document.querySelector('dialog[open]')
 let scene,
   visible = true,
   paused = false,
@@ -64,7 +66,7 @@ function drawing(frame) {
     if (!ctx) throw new Error('2D canvas unavailable')
     content.append(canvas)
     painters.push((m, background) => {
-      if (name !== 'danbai' && !background) return
+      if (!background) return
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.save()
       ctx.scale(canvas.width / w, canvas.height / h)
@@ -76,33 +78,11 @@ function drawing(frame) {
   outdoors(layer, plan, [sunset, moon])
   tide(layer, plan)
   painters.push(television(content, frame, () => scene?.render(cat.step(0), true)))
-  const [l, t, sx, sy] = plan.cat
-  const backdrops = Array.from(view.querySelectorAll('.still'), (still, i) => {
-    const canvas = seat(plan, i)
-    canvas.setAttribute('aria-hidden', 'true')
-    Object.assign(canvas.style, {
-      left: x + l * scale + 'px',
-      top: y + t * scale + 'px',
-      width: 980 * sx * scale + 'px',
-      height: 880 * sy * scale + 'px',
-    })
-    return () => still.append(canvas)
-  })
-  layer(
-    'danbai',
-    [l - 36, t - 28, 980 * sx + 65, 880 * sy + 49],
-    (ctx, m) => {
-      ctx.translate(l, t)
-      ctx.scale(sx, sy)
-      danbai(ctx, m)
-    },
-    1.32
-  )
+  painters.push(pose)
   let previous,
     lastBackground = -1
   return {
     content,
-    backdrops,
     render(m, refresh = false) {
       const fade = ease(0.01, 0.9, m.light)
       const background =
@@ -129,6 +109,7 @@ function drawing(frame) {
 }
 
 function hideLayers() {
+  clearTelevision()
   for (const el of view.querySelectorAll('canvas')) el.remove()
   day.style.removeProperty('visibility')
   sky.style.removeProperty('opacity')
@@ -157,6 +138,7 @@ function animate(now) {
   frame = requestAnimationFrame(animate)
 }
 function resume() {
+  liveTelevision(alive())
   if (!alive()) {
     stop()
     return
@@ -178,7 +160,7 @@ function sync() {
   touch.setAttribute('aria-label', dark ? '摸摸通宵打游戏的蛋白' : '摸摸蛋白')
   touch.hidden = reduced.matches || paused || !scene || !focus?.visible
   pad.hidden = reduced.matches || paused || !scene || !controller?.visible
-  pause.hidden = !scene
+  pause.hidden = !scene || reduced.matches
   resume()
 }
 function position(button, rect, area) {
@@ -209,7 +191,14 @@ function layout() {
   stop()
   const { clientWidth: w, clientHeight: h } = view
   const area = dimensions(view)
-  const { plan } = area
+  const { plan, x, y, scale } = area
+  const [l, t, k] = plan.cat
+  Object.assign(character.style, {
+    left: x + l * scale + 'px',
+    top: y + t * scale + 'px',
+    width: 1199 * scale * k + 'px',
+    height: 1312 * scale * k + 'px',
+  })
   const ready = (img) =>
     img.complete &&
     img.naturalWidth &&
@@ -245,7 +234,6 @@ function layout() {
     next.key = key
     for (const el of view.querySelectorAll('canvas')) el.remove()
     scene = next
-    for (const mount of scene.backdrops) mount()
     view.append(scene.content)
     scene.render(cat.step(0))
   } catch (error) {
@@ -274,7 +262,7 @@ function follow(ev) {
   const relativeY = (ev.clientY - r.top - focus.cy) / focus.h
   cat.move(relativeX * 2.45, relativeY * 2.8)
   if (ev.target === touch && ev.buttons === 1 && Math.abs(relativeX) < 0.5) cat.pet(relativeX)
-  // Pointer feedback stays on the input clock. Eye tracking shares the room clock.
+  // Pointer feedback stays on the input clock. The head follows the room clock.
 }
 new MutationObserver(() => {
   modal = !!document.querySelector('dialog[open]')

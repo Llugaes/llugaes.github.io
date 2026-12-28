@@ -1,5 +1,30 @@
 ;(() => {
   const root = document.documentElement
+  // Listen before the SVG is parsed. A single missing layer should never
+  // leave a disembodied head or hands floating above the chair.
+  document.addEventListener(
+    'error',
+    (event) => {
+      const scene = event.target.closest?.('svg.lounger')
+      if (!scene || event.target.localName !== 'image') return
+      if (scene.hasAttribute('data-damaged')) {
+        if (event.target.id === 'cat-still') scene.style.visibility = 'hidden'
+        return
+      }
+      scene.setAttribute('data-damaged', '')
+      const image = document.createElementNS(scene.namespaceURI, 'image')
+      Object.entries({
+        id: 'cat-still',
+        x: -40,
+        y: -60,
+        width: 1280,
+        height: 1400,
+        href: './loft/bay/lounger-still.webp',
+      }).forEach(([key, value]) => image.setAttribute(key, value))
+      scene.append(image)
+    },
+    true
+  )
   const keys = ['loft-light', 'loft-motion']
   const stored = new Set()
   function apply(key, value) {

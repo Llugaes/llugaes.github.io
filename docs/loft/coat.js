@@ -176,11 +176,12 @@ function paintEye(b, pose, side) {
   }
   if (f < 0.05) return
   const border = circle(0, 0, 12.65, ry)
-  fill(border, grad(0, -15, 0, 15, '#27232a', '#51474b', '#d7c84e'), '#332f34', 2.2)
+  const dark = b.ctx.canvas.ownerDocument?.documentElement.dataset.light === 'off'
+  const iris = dark ? ['#203027', '#4a815a', '#aece78'] : ['#393827', '#98ab43', '#e3e56a']
+  fill(border, grad(0, -15, 0, 15, ...iris), ink, 2.2)
   cut(border, () => {
-    spot(-0.65 * side, -2.4, 10.6, 12.95, '#8c812e')
-    spot(-0.88 * side, -6.7, 9.2, 7.7, '#39352e')
-    spot(1, 11.8, 6.8, 1.77, '#f1e77a')
+    spot(-0.72 * side, -1.4, dark ? 10.4 : 9.25, dark ? 10.4 : 9.25, '#202127')
+    spot(1, 11.8, 6.8, 1.77, dark ? '#bcd88b' : '#f2ef9c')
     spot(-4.62, -6.74, 3.86, 4.17, '#fffff6', 0.37)
     spot(5, 3.3, 1.85, 1.83, '#ffedc9')
   })
@@ -254,13 +255,28 @@ function face(b, head, pose) {
         fill(polygon([...points.map((p) => p[0]), ...points.reverse().map((p) => p[1])]), colour)
     }
     for (const d of [-1, 1]) {
-      mark(1.94 * d, 0.083, 0.929 * d, -0.201, 0.069, stripe)
-      mark(1.98 * d, -0.156, 1.09 * d, -0.39, 0.075, stripe)
-      mark(0.89 * d, 1.52, 0.223 * d, 0.476, 0.124, stripe)
+      // One line from the outside of each eye. The three narrow forehead
+      // tufts follow the crown and taper towards the bridge of the nose.
+      mark(0.614 * d, 0.122, 1.355 * d, 0.12, 0.052, '#514c50')
       mark(2.81 * d, 1.42, 2.65 * d, 0.2, 0.167, '#77777b')
       mark(2.58 * d, 0.93, 2.31 * d, 0.146, 0.1, '#8b8b8f')
     }
-    mark(0, 1.59, 0, 0.385, 0.12, stripe)
+    // Keep the three roots spaced apart even at the pole of the skull.
+    for (const side of [-1, 0, 1]) {
+      const left = [],
+        right = []
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12
+        const lat = at(side ? 1.31 : 1.47, side ? 0.57 : 0.48, t)
+        const x = side * (0.167 - 0.024 * t)
+        const r = (side ? 0.044 : 0.061) * (1 - t * t)
+        const edge = (dx) => skin(Math.asin((x + dx) / cos(lat)), lat)
+        if (edge(0)[2] < 0) continue
+        left.push(edge(-r))
+        right.push(edge(r))
+      }
+      if (left.length > 1) fill(polygon([...left, ...right.reverse()]), side ? stripe : '#5c5a60')
+    }
     mark(PI, 1.48, PI, 0.024, 0.125, stripe)
     for (const d of [-1, 1]) {
       const [x, y, z] = skin(d * 0.745, -0.341)

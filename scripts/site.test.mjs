@@ -94,7 +94,8 @@ test('横屏、方屏和手机在裁切后保留电视四角、手柄、猫脸�
   for (const [w, h, plan, pos] of [
     [320, 568, plans.tall, '50% 52%'],
     [390, 714, plans.tall, '50% 52%'],
-    [630, 900, plans.tall, '50% 52%'],
+    [390, 620, plans.tall, '50% 68%'],
+    [630, 900, plans.tall, '50% 68%'],
     [768, 799, plans.square, '50% 62%'],
     [1024, 750, plans.square, '50% 62%'],
     [980, 700, plans.square, '50% 62%'],

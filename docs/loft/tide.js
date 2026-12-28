@@ -146,8 +146,8 @@ export function tide(layer, plan) {
     1.3
   )
   const [l, t, s] = plan.cat
-  const sx = l + 170 * s,
-    sy = t + 660 * s
+  const sx = l + 736 * s,
+    sy = t + 397 * s
   layer(
     'screen',
     [sx - 291, sy - 198, 674, 421],

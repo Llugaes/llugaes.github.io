@@ -1,6 +1,6 @@
 import { fitCase } from './carpet.js?v=7'
-import { geometry as dimensions, hitBounds } from './compositions.js?v=7'
-import { playmate } from './player.js?v=7'
+import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
+import { playmate } from './player.js?v=11'
 import { journalForGame } from './welcome.js?v=4'
 import { drawPrize } from './ticket.js'
 
@@ -34,6 +34,7 @@ function ready() {
     hint.as = 'document'
     document.head.append(hint)
   }
+  const moon = view.querySelector('.night img')
   const calendar = room.querySelector('.today')
   const date = calendar.querySelector('time')
   function updateDate() {
@@ -106,7 +107,7 @@ function ready() {
       }
       if (selector === '.today' && plan.w === plan.h && room.clientWidth < 465) top -= 14
       a.hidden =
-        !sunset.naturalWidth ||
+        !(sunset.naturalWidth || moon.naturalWidth) ||
         h < 28 ||
         top + h < 24 ||
         top > room.clientHeight - 23 ||
@@ -127,7 +128,6 @@ function ready() {
     fit('.today', ...plan.calendar)
     calendar.style.setProperty('--unit', Math.max(31, area.scale * plan.calendar[2]) + 'px')
     fit('.stereo', ...hit.screen)
-    fit('.framed', ...plan.art)
   }
   const geometry = new ResizeObserver(position)
   geometry.observe(view)
@@ -136,7 +136,7 @@ function ready() {
   window.addEventListener('resize', position)
   sunset.addEventListener('load', position)
   sunset.addEventListener('error', position)
-  view.querySelector('.night img').addEventListener('load', position)
+  moon.addEventListener('load', position)
   document.fonts.ready.then(position)
   position()
 
@@ -145,15 +145,22 @@ function ready() {
   let drag,
     ignoreClick = false
   // Opening the cover changes the channel to the owner's matching Steam
-  // photograph. It stays on the glass during a drag, then the flight resumes.
+  // photograph. It stays on the glass during a drag, then the trailer resumes.
   const photograph = box.dataset.photo
+  let overCover = false
   function tune() {
-    const interested = drag?.moved || box.matches(':hover,:focus-visible')
+    const interested = drag?.moved || overCover || box.matches(':focus-visible')
     if (interested && !reduced.matches && root.dataset.motion === 'on' && photograph)
       view.dataset.edition = photograph
     else delete view.dataset.edition
   }
-  for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) box.addEventListener(type, tune)
+  // Gecko can dispatch pointerenter before it has updated :hover.
+  for (const type of ['pointerenter', 'pointerleave'])
+    box.addEventListener(type, (event) => {
+      overCover = type === 'pointerenter' && event.pointerType !== 'touch'
+      tune()
+    })
+  for (const type of ['focus', 'blur']) box.addEventListener(type, () => requestAnimationFrame(tune))
   new MutationObserver(tune).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
   reduced.addEventListener('change', tune)
   const cancel = () => {

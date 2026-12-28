@@ -1,5 +1,5 @@
 import { clips, contactPoint, impactFrame, tumble } from './tabby.js?v=7'
-import { fetchPose, frameAt, renderPose, directionOf, liveModel, continuous } from './sprites.js?v=7'
+import { fetchPose, frameAt, renderPose, directionOf, liveModel, continuous } from './sprites.js?v=11'
 
 const root = document.documentElement
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))

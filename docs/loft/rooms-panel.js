@@ -7,7 +7,8 @@ import {
   latestAuthoredEntries,
   JOURNAL_BASE,
 } from '../content.js'
-import { TV_CONFIG } from '../art-study-video-config.js'
+import { TV_CONFIG } from '../art-study-video-config.js?v=11'
+import { enlargeTelevision } from './trailer.js?v=11'
 
 export function panelRoute(hash) {
   if (hash === '#poster') return { kind: 'poster' }
@@ -133,100 +134,16 @@ function roomHTML(route) {
   return `<div class="loft-panel-list">${items.map((item) => `<a class="loft-panel-card" href="${esc(item.url || homeHash({ room: route.room, note: item.id }))}">${item.cover ? `<img src="${esc(item.cover)}" alt="${esc(item.coverAlt)}" loading="lazy">` : ''}<strong>${esc(item.title)}</strong>${item.date ? `<time>${esc(item.date)}</time>` : ''}${item.description ? `<span>${esc(item.description)}</span>` : ''}<span>${item.url ? '打开原文 ↗' : '阅读笔记 ↗'}</span></a>`).join('')}</div>`
 }
 function television() {
-  body.innerHTML = `<p class="loft-panel-subtitle">收藏的预告片 · ${esc(TV_CONFIG.title)}</p><video class="loft-panel-video" muted playsinline loop preload="none" poster="./assets/journal/cover-4225980.webp" aria-label="空之轨迹 the 2nd 官方宣传片"></video><div class="loft-panel-tv-actions"><button type="button" data-tv-play>播放电视</button><span role="status" data-tv-status>点击后静音播放 Steam 官方宣传片。</span></div><p><a href="${esc(TV_CONFIG.officialURL)}" target="_blank" rel="noopener noreferrer">Steam 官方宣传片 · 非个人实录 ↗</a></p>`
-  const video = body.querySelector('video'),
-    play = body.querySelector('[data-tv-play]'),
-    status = body.querySelector('[data-tv-status]')
-  let player,
-    started = false,
-    dead = false,
-    loading = false
-  const fail = () => {
-    if (!dead) {
-      status.textContent = '视频暂时无法播放，可访问 Steam 官方页面。'
-      play.textContent = '重试播放'
-      started = false
-      loading = false
-    }
-  }
-  const start = async () => {
-    if (dead || loading) return
-    if (!video.paused) {
-      video.pause()
-      play.textContent = '继续播放'
-      status.textContent = '电视已暂停。'
-      return
-    }
-    loading = true
-    play.disabled = true
-    try {
-      video.muted = true
-      if (!started) {
-        status.textContent = '正在连接 Steam 视频…'
-        if (video.canPlayType('application/vnd.apple.mpegurl')) video.src = TV_CONFIG.hlsURL
-        else {
-          if (!window.Hls)
-            await new Promise((resolve, reject) => {
-              const script = document.createElement('script')
-              script.src = './assets/art-study/vendor/hls.light-1.6.13.min.js'
-              script.onload = resolve
-              script.onerror = reject
-              document.head.append(script)
-            })
-          if (dead) return
-          if (!window.Hls?.isSupported()) throw Error('HLS unavailable')
-          player = new window.Hls({
-            enableWorker: true,
-            maxBufferLength: 12,
-            maxMaxBufferLength: 20,
-            backBufferLength: 4,
-            startLevel: 0,
-          })
-          player.on(window.Hls.Events.ERROR, (_, data) => {
-            if (data.fatal) {
-              player?.destroy()
-              player = null
-              fail()
-            }
-          })
-          player.loadSource(TV_CONFIG.hlsURL)
-          player.attachMedia(video)
-        }
-        started = true
-      }
-      await video.play()
-      if (!dead) {
-        play.textContent = '暂停电视'
-        status.textContent = '静音播放 · Steam 官方宣传片'
-      }
-    } catch {
-      fail()
-    } finally {
-      loading = false
-      if (!dead) play.disabled = false
-    }
-  }
-  play.addEventListener('click', start)
-  video.addEventListener('error', fail)
-  const visibility = () => {
-    if (document.hidden) {
-      video.pause()
-      play.textContent = '继续播放'
-      status.textContent = '电视已暂停。'
-    }
-  }
-  document.addEventListener('visibilitychange', visibility)
-  return () => {
-    dead = true
-    document.removeEventListener('visibilitychange', visibility)
-    player?.destroy()
-    video.pause()
-    video.removeAttribute('src')
-    video.load()
-  }
+  body.innerHTML = `<p class="loft-panel-subtitle">收藏的预告片 · ${esc(TV_CONFIG.title)}</p>
+    <div class="loft-panel-tv-actions"><button type="button" data-tv-play>播放预告片</button>
+      <input type="range" aria-label="预告片进度（秒）" step="0.1" min="0" value="0" disabled>
+      <span role="status" data-tv-status></span>
+    </div>
+    <p class="loft-related"><a href="./game-journal/#game=${esc(TV_CONFIG.gameId)}&amp;inspect=open">打开游戏盒 ↗</a><a href="#poster">看挂画</a><a href="${esc(TV_CONFIG.officialURL)}" target="_blank" rel="noopener noreferrer">Steam 官方宣传片 ↗</a></p>`
+  return enlargeTelevision(body)
 }
 function posterHTML() {
-  return `<figure class="loft-panel-poster"><a href="./assets/art-study/sora2-official-portrait.jpg" target="_blank" rel="noopener noreferrer"><img src="./assets/art-study/sora2-official-portrait.jpg" alt="空之轨迹 the 2nd 官方竖版挂画"></a><figcaption>空之轨迹 the 2nd · 官方竖版挂画<br><a href="https://store.playstation.com/ja-jp/concept/10017650" target="_blank" rel="noopener noreferrer">©Falcom / 发行方 · 来源 ↗</a></figcaption></figure>`
+  return `<figure class="loft-panel-poster"><a href="./assets/art-study/sora2-official-portrait.jpg" target="_blank" rel="noopener noreferrer"><img src="./assets/art-study/sora2-official-portrait.jpg" alt="空之轨迹 the 2nd 官方竖版挂画"></a><figcaption>空之轨迹 the 2nd · 官方竖版挂画<br><a href="#tv">看预告片</a>　<a href="./game-journal/#game=${esc(TV_CONFIG.gameId)}&amp;inspect=open">打开游戏盒</a>　<a href="https://store.playstation.com/ja-jp/concept/10017650" target="_blank" rel="noopener noreferrer">©Falcom / 发行方 · 来源 ↗</a></figcaption></figure>`
 }
 function render() {
   const route = panelRoute(location.hash)

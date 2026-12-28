@@ -102,6 +102,7 @@ html:has(.ticket[open]) {
   text-wrap: balance;
 }
 .ticket .ticket-mark {
+  object-fit: contain;
   position: absolute;
   width: 54px;
   height: 54px;
@@ -186,13 +187,8 @@ html:has(.ticket[open]) {
   .photo {
     position: relative;
   }
-  .panorama canvas[data-detail='danbai'] {
-    transform: translate3d(var(--near-x, 0), var(--near-y, 0), 0);
-  }
   .panorama canvas[data-detail='pollen'] {
     transform: translate3d(var(--light-x, 0), var(--light-y, 0), 0);
-  }
-  .panorama canvas:is([data-detail='danbai'], [data-detail='pollen']) {
     transition: transform 0.56s cubic-bezier(0.23, 0.83, 0.36, 1);
   }
   /* The beam, motes and kitten have independent depth. Never composite

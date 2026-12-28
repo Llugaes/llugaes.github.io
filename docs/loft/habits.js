@@ -167,6 +167,7 @@ export function habits(initial, random = Math.random) {
       0.13 * rally +
       0.18 * anticipation
     return {
+      comboAge: u,
       screen,
       bankX,
       bankY,

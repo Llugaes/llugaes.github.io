@@ -59,11 +59,11 @@
     content: '';
     z-index: -3;
     inset: -44px;
-    background: center / cover url('bay/day.webp');
+    background: center / cover url('bay/day.webp?v=11');
     filter: blur(32px) brightness(0.54);
   }
   [data-light='off'] .vista::before {
-    background-image: url('bay/night.webp');
+    background-image: url('bay/night.webp?v=11');
   }
   .vista .panorama {
     mask-image: linear-gradient(90deg, transparent, #000 5% 95%, transparent);
@@ -291,16 +291,6 @@
   .vista::before {
     height: calc(var(--picture-h) * 0.21);
     background: linear-gradient(#0e1538, transparent);
-  }
-  .welcome h1 {
-    font-size: min(8.5vw, 6.8svh);
-    bottom: auto;
-    top: 14%;
-  }
-  .welcome p {
-    bottom: auto;
-    top: calc(14% + min(17vw, 13.6svh));
-    font-size: 2.04vw;
   }
   .vista::after {
     background:
@@ -621,15 +611,7 @@
 
 @media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 7/10) {
   .vista img {
-    object-position: 50% 74%;
-  }
-  .welcome h1 {
-    top: max(59px, 9%);
-    font-size: min(9vw, 5.6svh);
-  }
-  .welcome p {
-    top: calc(max(59px, 9%) + min(12vw, 7svh));
-    font-size: min(3.3vw, 18px);
+    object-position: 50% 68%;
   }
   .doors {
     bottom: 4.1%;
@@ -662,9 +644,6 @@
     bottom: 1.8%;
     left: 64%;
   }
-  .welcome p {
-    top: calc(14% + 14vw);
-  }
 }
 
 @media (max-height: 380px) and (min-aspect-ratio: 1/1) {
@@ -678,26 +657,6 @@
 @media (max-height: 420px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 7/5) {
   .mast.over {
     --top: 40px;
-  }
-  .welcome h1 {
-    top: 48px;
-    bottom: auto;
-    left: 4%;
-    font-size: 6.1vw;
-  }
-  .welcome h1 > span,
-  .welcome h1 > span:first-child {
-    display: inline;
-    font-size: inherit;
-  }
-  .welcome h1 .star {
-    display: none;
-  }
-  .welcome p {
-    top: calc(50px + 7.1vw);
-    bottom: auto;
-    left: 4%;
-    font-size: 10px;
   }
   .doors {
     left: 3%;
@@ -716,4 +675,309 @@
     height: 19px;
     width: 30px;
   }
+}
+
+/* The viewBox matches the cat's four original source layers. The percentages
+   also seat the unanimated illustration before the first layout pass. */
+.vista .lounger {
+  position: absolute;
+  overflow: visible;
+  z-index: 2;
+  left: 68.66%;
+  top: 38.47%;
+  width: 21.58%;
+  height: auto;
+  pointer-events: none;
+  transform: translate3d(var(--near-x, 0), var(--near-y, 0), 0);
+  filter: drop-shadow(1px 6px 5px #09092457);
+}
+.lounger #cat-recline,
+.lounger #cat-still {
+  filter: url(#fur-light);
+}
+.lounger[data-damaged] > :is(g, ellipse),
+.vista:has(.lounger[data-damaged]) :is([data-pet], [data-pad]) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='on'] .lounger {
+    transition: transform 0.5s cubic-bezier(0.23, 0.83, 0.29, 1);
+  }
+}
+@media (max-aspect-ratio: 7/5) {
+  .vista .lounger {
+    left: 66.9%;
+    top: 45%;
+    width: 24.86%;
+  }
+}
+@media (max-aspect-ratio: 7/10) {
+  .vista .lounger {
+    left: 53.35%;
+    top: 54.43%;
+    width: 37.72%;
+  }
+}
+/* The frame and its link are the same physical object on the left wall. */
+.framed {
+  --wood: #74402f;
+  position: absolute;
+  display: block;
+  width: calc(var(--picture-w) * 0.061);
+  left: calc(50% - var(--picture-w) * 0.278);
+  bottom: calc(var(--picture-h) * 0.706);
+  aspect-ratio: 0.7;
+  text-decoration: none;
+  transform: perspective(770px) rotateY(8deg) rotateZ(3deg);
+  transform-origin: center 2%;
+  filter: drop-shadow(-3px 6px 4px #0704189e);
+  transition:
+    filter 0.7s,
+    transform 0.36s;
+  isolation: isolate;
+}
+.framed span {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #fed89f 0%, var(--wood) 8%, #462742 64%, #d38a4b);
+  box-shadow:
+    inset 0 0 0 1px #2d1627,
+    inset 0 0 0 2px #ffda916e,
+    -2px 1px 0 #391e29;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.framed span::before {
+  content: '';
+  position: absolute;
+  inset: 5% 7%;
+  box-shadow:
+    0 0 0 1px #5c341e,
+    0 0 0 2px #d1a377;
+  background: #fff0cb;
+}
+.vista .framed img {
+  position: absolute;
+  top: 8%;
+  left: 11%;
+  width: 78%;
+  height: 84%;
+  object-fit: cover;
+  object-position: center;
+  box-shadow: inset 0 3px 3px #312345;
+}
+.framed span::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background: linear-gradient(
+    126deg,
+    #fff8b917 11%,
+    #fffaee5c 30%,
+    #ffe7bc0a 31% 39%,
+    #fff3d622 40%,
+    #5244a31c 83%
+  );
+}
+.framed::before {
+  content: '';
+  position: absolute;
+  width: 71%;
+  height: 19%;
+  left: 14.5%;
+  bottom: 99%;
+  background: #d7af75;
+  clip-path: polygon(0 100%, 49% 0, 51% 0, 100% 100%, 97% 100%, 50% 7%, 3% 100%);
+}
+.framed::after {
+  content: '';
+  position: absolute;
+  background: #efbb76;
+  border: 1px solid #49252d;
+  width: 5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  left: 47.5%;
+  top: -19%;
+}
+[data-light='off'] .framed {
+  filter: brightness(0.76) saturate(0.79) drop-shadow(-3px 6px 4px #0008);
+}
+.framed:is(:focus-visible, :hover) {
+  transform: perspective(740px) rotateY(-3deg) rotateZ(-2deg) scale(1.045);
+  filter: drop-shadow(0 5px 8px #090722a8) brightness(1.12);
+}
+/* Keep the lettering and the frame within the area of painted plaster.
+   A portrait tablet has room for the title above the rafters. */
+@media (aspect-ratio > 7/5) {
+  .vista {
+    --gutter: max(4.6vw, 50% - 89.9svh);
+  }
+  .welcome h1 {
+    font-size: min(3.25vw, 6.36svh);
+    bottom: calc(var(--picture-h) * 0.747);
+  }
+  .welcome p {
+    font-size: min(1.025vw, 1.98svh);
+    letter-spacing: 0.015em;
+  }
+  .framed {
+    bottom: calc(var(--picture-h) * 0.729);
+    width: calc(var(--picture-w) * 0.0605);
+  }
+}
+@media (aspect-ratio > 198/100) {
+  .welcome p {
+    bottom: 71%;
+  }
+}
+@media (7/10 < aspect-ratio <= 7/5) {
+  .vista {
+    --gutter: 4.5vw;
+  }
+  .welcome h1 {
+    font-size: 4.8vw;
+    top: auto;
+    bottom: calc(var(--picture-h) * 0.75);
+  }
+  .welcome p {
+    top: auto;
+    bottom: calc(var(--picture-h) * 0.694);
+    font-size: clamp(11px, 1.4vw, 17px);
+    letter-spacing: 0;
+  }
+  .framed {
+    width: 7.4%;
+    left: 30.6%;
+    bottom: calc(var(--picture-h) * 0.777);
+  }
+}
+@media (107/100 <= aspect-ratio <= 7/5) {
+  .welcome h1 {
+    font-size: 3.55vw;
+    bottom: 74%;
+  }
+  .welcome p {
+    font-size: clamp(10px, 1.235vw, 17px);
+    bottom: 67.6%;
+  }
+  .framed {
+    left: 23.8%;
+    width: 5.5%;
+    bottom: 77.6%;
+  }
+}
+@media (94/100 < aspect-ratio <= 7/5) and (max-width: 740px) {
+  .welcome p {
+    width: 23vw;
+    font-size: clamp(9px, 1.75vw, 12px);
+    text-wrap: balance;
+    line-height: 1.32;
+    bottom: auto;
+    top: 27.5%;
+  }
+}
+@media (7/10 < aspect-ratio <= 94/100) {
+  .welcome h1,
+  .welcome p {
+    left: 0;
+    width: 100%;
+    bottom: auto;
+    text-align: center;
+    text-shadow:
+      0 2px 7px #030723,
+      0 1px 18px #030722;
+  }
+  .welcome h1 {
+    top: max(70px, 11.4%);
+    font-size: 7.9vw;
+    letter-spacing: 0;
+  }
+  .welcome h1 > span,
+  .welcome h1 > span:first-child {
+    display: inline;
+    font-size: inherit;
+    letter-spacing: 0;
+  }
+  .welcome h1 .star {
+    display: none;
+  }
+  .welcome p {
+    top: calc(max(70px, 11.4%) + 10.6vw);
+    font-size: clamp(11px, 2.14vw, 20px);
+  }
+  .framed {
+    width: 11%;
+    left: 11.8%;
+    bottom: calc(var(--picture-h) * 0.6);
+  }
+}
+@media (max-aspect-ratio: 7/10) {
+  .framed {
+    width: min(14.2vw, 8.4svh);
+    bottom: calc(var(--picture-h) * 0.692);
+    left: 14%;
+  }
+}
+@media (49/100 <= aspect-ratio <= 7/10) {
+  .welcome h1,
+  .welcome p {
+    left: 19.5%;
+    width: 77%;
+  }
+  .welcome h1 {
+    top: max(62px, 11.7%);
+    font-size: 8.8vw;
+  }
+  .welcome p {
+    top: calc(max(62px, 11.7%) + 11.4vw);
+    font-size: min(3.54vw, 18px);
+  }
+  .framed {
+    width: 11.4vw;
+    top: max(73px, 12.4%);
+    bottom: auto;
+    left: 5%;
+  }
+}
+@media (3/5 <= aspect-ratio <= 7/10) {
+  .welcome h1 {
+    top: max(58px, 9.75%);
+    font-size: 8.2vw;
+  }
+  .welcome p {
+    top: calc(max(58px, 9.75%) + 10.25vw);
+    font-size: min(3.12vw, 18px);
+  }
+  .framed {
+    top: max(70px, 11.45%);
+    width: 10.8vw;
+  }
+}
+.television-glass {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+}
+.television-glass[data-ready] {
+  opacity: 1;
+}
+.television-glass video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #101426;
+}
+.television-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(119deg, #fcfeff12, transparent 37%, #f1f2ff0c 38%, transparent 51%);
+  box-shadow: inset 0 0 0 3px #0c152764;
 }

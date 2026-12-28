@@ -7,29 +7,29 @@
   <meta name="description" content="代码不一定自己写，游戏一定得自己打！Llugaes 的游戏柜、游历、Steam 评测、截图和蛋白单机日历。">
   <meta property="og:image" content="https://llugaes.github.io/loft/bay/day.webp">
   <title>蛋白的游戏快乐屋 · Llugaes</title>
-  <link rel="icon" type="image/svg+xml" href="./loft/protein-mark.svg">
+  <link rel="icon" type="image/webp" href="./loft/bay/danbai-mark.webp">
   <link rel="preload" href="./loft/Brush.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./loft/shared.css?v=2">
+  <link rel="stylesheet" href="./loft/shared.css?v=11">
   <link rel="stylesheet" href="./loft/welcome.css?v=7">
-  <link rel="stylesheet" href="./loft/room.css?v=7">
-  <link rel="stylesheet" href="./loft/full-room.css?v=10">
-  <link rel="modulepreload" href="./loft/expression.js?v=4">
-  <link rel="stylesheet" href="./loft/rooms-panel.css">
+  <link rel="stylesheet" href="./loft/room.css?v=11">
+  <link rel="stylesheet" href="./loft/full-room.css?v=11">
+  <link rel="preload" href="./loft/bay/danbai-shades.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="./loft/rooms-panel.css?v=11">
   <link rel="stylesheet" href="./loft/paws.css?v=4">
-  <link rel="modulepreload" href="./loft/player.js?v=7">
-  <link rel="modulepreload" href="./loft/sprites.js?v=7">
+  <link rel="modulepreload" href="./loft/player.js?v=11">
+  <link rel="modulepreload" href="./loft/sprites.js?v=11">
   <link rel="modulepreload" href="./loft/arrival.js?v=7">
-  <link rel="modulepreload" href="./loft/coat.js?v=7" media="(any-pointer:fine) and (forced-colors:none)">
-  <script type="module" src="./loft/rooms-panel.js"></script>
-  <script src="./loft/light.js?v=2"></script>
+  <link rel="modulepreload" href="./loft/coat.js?v=11" media="(any-pointer:fine) and (forced-colors:none)">
+  <script type="module" src="./loft/rooms-panel.js?v=11"></script>
+  <script src="./loft/light.js?v=11"></script>
   <script type="module" src="./loft/welcome.js?v=4"></script>
-  <script type="module" src="./loft/window.js?v=7"></script>
-  <script type="module" src="./loft/room.js?v=7"></script>
+  <script type="module" src="./loft/window.js?v=11"></script>
+  <script type="module" src="./loft/room.js?v=11"></script>
 </head>
 <body>
   <header class="mast over">
     <div class="wrap mast-inner">
-      <a class="word" href="./" aria-label="Llugaes 首页"><img src="./loft/protein-mark.svg" alt=""><span>Llugaes</span></a>
+      <a class="word" href="./" aria-label="Llugaes 首页"><img src="./loft/bay/danbai-mark.webp" alt=""><span>Llugaes</span></a>
       <nav aria-label="主导航">
         <a href="./" aria-current="page">首页</a>
         <a href="./game-journal/">游戏柜</a>
@@ -48,18 +48,75 @@
       <div class="panorama">
         <div class="still">
           <picture>
-            <source media="(max-aspect-ratio:7/10)" srcset="./loft/bay/tall.webp">
-            <source media="(max-aspect-ratio:7/5)" srcset="./loft/bay/square.webp">
-            <img src="./loft/bay/day.webp" width="1672" height="941" alt="海湾边的阁楼里，蛋白窝在蓝沙发上打游戏。电视里的红色飞机掠过浮岛，窗外有一列沿海开来的电车。" fetchpriority="high">
+            <source media="(max-aspect-ratio:7/10)" srcset="./loft/bay/tall.webp?v=11">
+            <source media="(max-aspect-ratio:7/5)" srcset="./loft/bay/square.webp?v=11">
+            <img src="./loft/bay/day.webp?v=11" width="1672" height="941" alt="傍晚的海湾，蛋白戴着墨镜倚在蓝沙发上，朝左边的电视摆弄手柄。窗外电车驶过海边的拱桥。" fetchpriority="high">
           </picture>
         </div>
         <div class="night still" aria-hidden="true">
           <picture>
-            <source media="(max-aspect-ratio:7/10)" srcset="./loft/bay/tall-night.webp">
-            <source media="(max-aspect-ratio:7/5)" srcset="./loft/bay/square-night.webp">
-            <img src="./loft/bay/night.webp" width="1672" height="941" alt="" fetchpriority="low">
+            <source media="(max-aspect-ratio:7/10)" srcset="./loft/bay/tall-night.webp?v=11">
+            <source media="(max-aspect-ratio:7/5)" srcset="./loft/bay/square-night.webp?v=11">
+            <img src="./loft/bay/night.webp?v=11" width="1672" height="941" alt="" fetchpriority="low">
           </picture>
         </div>
+        <svg class="lounger" id="danbai" data-detail="danbai" viewBox="0 0 1199 1312" role="presentation" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="cat-shoulders"><path d="M0 454H584Q718 405 936 432L1081 520L1199 575V1312H0Z"/></clipPath>
+            <clipPath id="motion-left"><rect width="700" height="1312"/></clipPath>
+            <clipPath id="motion-right"><rect x="700" width="499" height="1312"/></clipPath>
+            <mask id="motion-arms-trim" maskUnits="userSpaceOnUse" x="0" y="0" width="1199" height="1312">
+              <rect width="1199" height="1312" fill="white"/>
+              <path d="M552 612C584 613 615 625 617 650C618 672 596 687 571 689L543 684L531 671L546 643Z M776 637C810 628 856 649 880 672L898 699H778Z" fill="black"/>
+            </mask>
+            <filter id="fur-light" color-interpolation-filters="sRGB" x="-15%" y="-12%" width="130%" height="124%">
+              <feComponentTransfer><feFuncR type="linear"/><feFuncG type="linear"/><feFuncB type="linear"/></feComponentTransfer>
+            </filter>
+            <clipPath id="dark-glass">
+              <path d="M306 478Q349 446 494 497C575 531 491 680 373 651Q264 634 306 478Z M675 578C695 518 848 554 941 612C978 688 886 795 756 741C672 711 650 657 675 578Z"/>
+            </clipPath>
+            <linearGradient id="sky-in-glass" x1="0" y1="0" x2=".4" y2="1">
+              <stop stop-color="#197bfe"/><stop offset=".57" stop-color="#624bad"/><stop offset="1" stop-color="#ffbd77"/>
+            </linearGradient>
+            <radialGradient id="contact-shade">
+              <stop stop-color="#07061d" stop-opacity=".96"/><stop offset=".64" stop-color="#090728" stop-opacity=".68"/><stop offset="1" stop-color="#06091b" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="649" cy="1060" rx="706" ry="299" fill="url(#contact-shade)" transform="rotate(-4 647 1060)"/>
+          <ellipse cx="819" cy="1170" rx="480" ry="127" fill="url(#contact-shade)" transform="rotate(-12 819 1170)"/>
+          <g id="cat-recline">
+            <image href="./loft/bay/danbai-recline-body.webp" width="1199" height="1312" clip-path="url(#cat-shoulders)"/>
+            <ellipse cx="837" cy="483" rx="176" ry="78" fill="#f9f2e8"/>
+            <g id="shades">
+              <g transform="translate(492 -33) scale(.522)">
+                <image href="./loft/bay/danbai-shades.webp" width="1402" height="1122"/>
+                <g clip-path="url(#dark-glass)" id="reflection">
+                  <rect x="185" y="402" width="740" height="324" fill="url(#sky-in-glass)" opacity=".46"/>
+                  <path id="glint" d="M65 750L385 381H440L117 750Z M458 770L800 400H872L548 770Z" fill="#b2edff" opacity=".52"/>
+                </g>
+              </g>
+            </g>
+            <g transform="translate(0 -45)">
+              <g id="grip">
+                <g id="pad-play">
+                  <image href="./loft/bay/danbai-motion-controller.webp" width="1199" height="1312" transform="translate(195 230) scale(.66)"/>
+                </g>
+                <g id="paw-left">
+                  <image href="./loft/bay/danbai-motion-arms.webp" width="1199" height="1312" clip-path="url(#motion-left)" mask="url(#motion-arms-trim)"/>
+                  <g id="finger-left">
+                    <image href="./loft/bay/danbai-motion-fingers.webp" width="1199" height="1312" clip-path="url(#motion-left)" transform="translate(217 242) scale(.64)"/>
+                  </g>
+                </g>
+                <g id="paw-right">
+                  <image href="./loft/bay/danbai-motion-arms.webp" width="1199" height="1312" clip-path="url(#motion-right)" mask="url(#motion-arms-trim)"/>
+                  <g id="finger-right">
+                    <image href="./loft/bay/danbai-motion-fingers.webp" width="1199" height="1312" clip-path="url(#motion-right)" transform="translate(240 201) scale(.72)"/>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
       </div>
       <div class="wrap">
         <div class="welcome">
@@ -81,8 +138,10 @@
       <a class="piece today" href="#calendar" hidden aria-label="翻开蛋白单机日历">
         <time aria-hidden="true"><small></small><svg class="ico"><use href="./loft/icons.svg#game"/></svg><b></b></time>
       </a>
-      <a class="piece stereo" href="#tv" hidden aria-label="打开电视，观看收藏的游戏预告片"></a>
-      <a class="piece framed" href="#poster" hidden aria-label="看《空之轨迹 the 2nd》游戏挂画"></a>
+      <a class="piece stereo" href="#tv" hidden aria-label="放大电视，观看《空之轨迹 the 2nd》预告片"></a>
+      <a class="framed" href="#poster" aria-label="看墙上的《空之轨迹 the 2nd》游戏挂画">
+        <span><img src="./assets/art-study/sora2-official-portrait.jpg" width="1440" height="2160" alt="空之轨迹 the 2nd 官方挂画"></span>
+      </a>
       <a class="piece tea" href="#written" hidden aria-label="喝杯咖啡，翻最近写的游历"></a>
       <button type="button" data-player-switch hidden aria-label="切换到普通鼠标" aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -189,7 +248,7 @@
     </section>
     <section id="about" class="wrap">
       <div class="bio">
-        <img src="./loft/protein-mark.svg" width="84" height="80" alt="">
+        <img src="./loft/bay/danbai-mark.webp" width="192" height="154" alt="">
         <h2 class="signature">Llugaes</h2>
         <p><s>游戏时长能不能也算工龄...</s></p>
         <div class="outside">
@@ -233,7 +292,7 @@
     </noscript>
   </main>
   <footer class="foot"><div class="wrap">
-    <a class="word" href="./"><img src="./loft/protein-mark.svg" alt=""><span>Llugaes</span></a>
+    <a class="word" href="./"><img src="./loft/bay/danbai-mark.webp" alt=""><span>Llugaes</span></a>
     <a href="https://steamcommunity.com/profiles/76561198256716552/recommended/">Steam 评测</a>
     <a href="https://steamcommunity.com/profiles/76561198256716552/screenshots/">Steam 截图</a>
     <a href="https://github.com/Llugaes?tab=repositories">其他项目</a>
@@ -249,7 +308,7 @@
         <div class="leaving">蛋白的游戏快乐屋</div>
         <h2></h2>
         <p><time></time><span>单程　·　靠窗</span></p>
-        <img class="ticket-mark" src="./loft/protein-mark.svg" alt="">
+        <img class="ticket-mark" src="./loft/bay/danbai-mark.webp" alt="">
       </section>
       <footer><button type="button">换一站</button><a href="./game-journal/#journey">出发 ↗</a></footer>
     </div>

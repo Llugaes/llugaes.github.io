@@ -4,7 +4,7 @@ export const plans = {
   wide: {
     w: 1672,
     h: 941,
-    cat: [1162, 399, 0.406, 0.41],
+    cat: [1148, 362, 0.301],
     lamp: [1617, 304],
     tv: [
       [99, 318],
@@ -28,7 +28,6 @@ export const plans = {
     jacket: [724, 751, 128, -5, 69, 108],
     shelf: [1576, 496, 159, 88],
     calendar: [1521, 242, 89, 99],
-    art: [1500, 383, 113, 108],
     sky: 'M534 216L785 0H1283L1340 36V278L1308 278 1220 308 1189 305 1091 324 1077 320 987 347 935 341 847 365 804 366 716 386 588 377 588 358 534 352Z',
     bounds: [534, 0, 806, 392],
     sun: [682, 361],
@@ -51,7 +50,7 @@ export const plans = {
   square: {
     w: 1254,
     h: 1254,
-    cat: [856, 650, 0.32, 0.326],
+    cat: [839, 593, 0.26],
     lamp: [1211, 509],
     tv: [
       [75, 569],
@@ -74,7 +73,6 @@ export const plans = {
     jacket: [509, 977, 104, -5, 57, 83],
     shelf: [1175, 716, 120, 87],
     calendar: [1140, 450, 77, 85],
-    art: [1147, 603, 99, 96],
     sky: 'M389 443L919 67 1052 185V503L1018 502 954 517 889 544 842 535 739 563 690 560 606 585 499 600 469 594 389 585Z',
     bounds: [389, 65, 663, 537],
     sun: [512, 579],
@@ -96,7 +94,7 @@ export const plans = {
   tall: {
     w: 941,
     h: 1672,
-    cat: [546, 975, 0.354, 0.369],
+    cat: [502, 910, 0.296],
     lamp: [904, 744],
     tv: [
       [55, 850],
@@ -121,7 +119,6 @@ export const plans = {
     jacket: [214, 1319, 101, -4, 62, 85],
     shelf: [868, 970, 118, 82],
     calendar: [850, 622, 87, 94],
-    art: [865, 855, 113, 112],
     sky: 'M57 634L775 399V703L743 713 679 719 610 741 547 734 483 753 441 746 370 764 292 774 218 781 95 762 57 762Z',
     bounds: [56, 398, 720, 386],
     sun: [271, 759],
@@ -199,16 +196,16 @@ export function glassMatrix({ plan, scale, x: offsetX, y: offsetY }) {
 export function hitBounds(plan) {
   const {
     tv,
-    cat: [l, t, sx, sy],
+    cat: [l, t, scale],
     cup: [cx, cy, q],
     track: [u, v, span],
     jacket: [x, y, w, , s, h],
   } = plan
-  const kitten = (x, y, w, h) => [l + x * sx, t + y * sy, w * sx, h * sy]
+  const kitten = (x, y, w, h) => [l + x * scale, t + y * scale, w * scale, h * scale]
   return {
     lamp: [...plan.lamp, 101, 118],
-    face: kitten(440, 355, 606, 480),
-    controller: kitten(252, 642, 328, 172),
+    face: kitten(852, 241, 538, 410),
+    controller: kitten(675, 658, 472, 230),
     tea: [cx - 11 * q, cy + 52 * q, 120 * q, 112 * q],
     box: [x + (w + s) * 0.5, y + h * 0.51, w + s * 0.56, h + 14],
     bridge: [u, v - 9, span, 61],

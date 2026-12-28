@@ -6,7 +6,7 @@ let stroke = null
 export const liveModel =
   typeof window === 'undefined'
     ? Promise.resolve(false)
-    : import('./coat.js?v=7')
+    : import('./coat.js?v=11')
         .then(({ model }) => {
           stroke = model
           return true
@@ -28,7 +28,7 @@ export function fetchPose(key) {
   if (performance.now() < (retry.get(key) || 0)) return Promise.resolve(null)
   const image = new Image()
   image.decoding = 'async'
-  image.src = new URL('./poses/' + key + '.webp?v=7', import.meta.url).href
+  image.src = new URL('./poses/' + key + '.webp?v=11', import.meta.url).href
   const job = image
     .decode()
     .then(() => {
