@@ -72,9 +72,8 @@ export function toolWrenchAngle(time,reactUntil=0) {
 }
 
 export function attachRoomMotion(quiet,options={}) {
-  const nodes={pad:$('#pad-play'),left:$('#paw-left'),right:$('#paw-right'),fingerLeft:$('#finger-left'),fingerRight:$('#finger-right'),player:$('#protein-player-layer'),reelBig:$('#film-reel-big'),reelSmall:$('#film-reel-small'),beam:$('#film-beam'),book:$('#study-page'),wrench:$('#tools-wrench'),lamp:$('#tools-lamp-glow'),leafLeft:$('#daily-leaf-left'),leafRight:$('#daily-leaf-right')};
-  const required=[nodes.pad,nodes.left,nodes.right,nodes.fingerLeft,nodes.fingerRight,nodes.reelBig,nodes.reelSmall,nodes.beam,nodes.book,nodes.wrench,nodes.lamp,nodes.leafLeft,nodes.leafRight];
-  if(required.some(node=>!node))throw Error('Room motion layers are incomplete');
+  const nodes={pad:$('#pad-play'),left:$('#paw-left'),right:$('#paw-right'),fingerLeft:$('#finger-left'),fingerRight:$('#finger-right'),reelBig:$('#film-reel-big'),reelSmall:$('#film-reel-small'),beam:$('#film-beam'),book:$('#study-page'),wrench:$('#tools-wrench'),lamp:$('#tools-lamp-glow'),leafLeft:$('#daily-leaf-left'),leafRight:$('#daily-leaf-right')};
+  if(Object.values(nodes).some(node=>!node))throw Error('Room motion layers are incomplete');
   let frame=0,lastStamp=null,elapsed=0,frames=0,transitions=0,bookKick=-1;
   const randomSource=options.random||Math.random;
   let mode='idle',modeTime=0,duration=300+randomSource()*850,nextPauseMs=0,events=[],segmentId=0;
@@ -91,20 +90,13 @@ export function attachRoomMotion(quiet,options={}) {
     set(nodes.fingerLeft,`translate(${number(2*left)} ${number(19*left)}) rotate(${number(3.2*left)} 568 650)`);
     set(nodes.fingerRight,`translate(${number(-2*right)} ${number(17*right)}) rotate(${number(-3*right)} 823 690)`);
     set(nodes.pad,`translate(${number(2*(right-left))} ${number(2.2*(left+right))}) rotate(${number(1.15*(left-right))} 655 750)`);
-    if(nodes.player) {
-      const pressure=Math.max(left,right),tilt=4.2*(right-left),lift=-7*pressure;
-      nodes.player.dataset.pressLeft=left>.08?'on':'off';
-      nodes.player.dataset.pressRight=right>.08?'on':'off';
-      set(nodes.player,`translate(765 592) rotate(${number(tilt)}) scale(1 ${number(1+pressure*.006)}) translate(-765 ${number(-592+lift)})`);
-    }
   }
   function advanceHandPhase() {
     modeTime=0;transitions++;
     if(mode==='active') {
       mode='idle';duration=nextPauseMs;nextPauseMs=0;events=[];return;
     }
-    const liveHouse=document.body.classList.contains('full');
-    const plan=createHandSegment({random:randomSource,requestedSpanMs:liveHouse?Math.round(950+randomSource()*1900):undefined,pauseAfterMs:liveHouse?Math.round(300+randomSource()*900):undefined,singleShot:liveHouse?false:undefined});
+    const plan=createHandSegment({random:randomSource});
     mode='active';duration=plan.durationMs;events=plan.events;nextPauseMs=plan.pauseAfterMs;segmentId++;
     history.push({segmentId,...plan,eventCount:events.length});
     if(history.length>32)history.shift();
