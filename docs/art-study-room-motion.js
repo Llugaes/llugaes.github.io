@@ -93,6 +93,8 @@ export function attachRoomMotion(quiet,options={}) {
     set(nodes.pad,`translate(${number(2*(right-left))} ${number(2.2*(left+right))}) rotate(${number(1.15*(left-right))} 655 750)`);
     if(nodes.player) {
       const pressure=Math.max(left,right),tilt=4.2*(right-left),lift=-7*pressure;
+      nodes.player.dataset.pressLeft=left>.08?'on':'off';
+      nodes.player.dataset.pressRight=right>.08?'on':'off';
       set(nodes.player,`translate(765 592) rotate(${number(tilt)}) scale(1 ${number(1+pressure*.006)}) translate(-765 ${number(-592+lift)})`);
     }
   }

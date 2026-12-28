@@ -2,6 +2,7 @@ import { TV_CONFIG as config } from './art-study-video-config.js'
 
 export function attachTV(quiet, { autoplay = true } = {}) {
   const video = document.querySelector('#tv-video')
+  const previewStart = 12
   const button = document.querySelector('#tv-toggle')
   const status = document.querySelector('#tv-status')
   let player = null
@@ -26,12 +27,12 @@ export function attachTV(quiet, { autoplay = true } = {}) {
     try {
       if (window.Hls?.isSupported()) {
         backend = 'hls.js-1.6.13'
-        player = new Hls({ enableWorker: true, maxBufferLength: 12, maxMaxBufferLength: 20, backBufferLength: 4, capLevelToPlayerSize: false, startLevel: 0 })
+        player = new Hls({ enableWorker: true, maxBufferLength: 12, maxMaxBufferLength: 20, backBufferLength: 4, capLevelToPlayerSize: false, startLevel: 0, startPosition: previewStart })
         player.on(Hls.Events.MANIFEST_PARSED, () => { const levels = player.levels; let best = 0; levels.forEach((level, i) => { if (Math.abs(level.height - config.targetHeight) < Math.abs(levels[best].height - config.targetHeight)) best = i }); player.currentLevel = best; player.loadLevel = best; player.autoLevelCapping = best; ready = true; sync() })
         player.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) { fail(`${data.type}/${data.details}`); player.stopLoad() } })
         player.loadSource(config.hlsURL); player.attachMedia(video)
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        backend = 'native-hls'; video.src = config.hlsURL; ready = true; sync()
+        backend = 'native-hls'; video.src = config.hlsURL; video.addEventListener('loadedmetadata', () => { if (video.currentTime < 1) video.currentTime = previewStart }, { once: true }); ready = true; sync()
       } else fail('此浏览器不支持 HLS')
     } catch (e) { fail(e.message) }
   }

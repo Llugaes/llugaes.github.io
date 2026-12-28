@@ -1,5 +1,5 @@
-import {attachRoomMotion} from '../art-study-room-motion.js?v=8'
-import {attachTV} from '../art-study-video.js?v=8'
+import {attachRoomMotion} from '../art-study-room-motion.js?v=9'
+import {attachTV} from '../art-study-video.js?v=9'
 import {startAtmosphere} from './legacy-atmosphere.js?v=8'
 const boot=()=>{
 const root=document.documentElement,house=document.querySelector('.legacy-house')

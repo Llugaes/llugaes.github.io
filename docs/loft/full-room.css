@@ -38,8 +38,16 @@
 .legacy-house .legacy-scene image{pointer-events:none}
 .legacy-house .legacy-scene a{cursor:pointer}
 .legacy-house .legacy-scene #official-poster image{pointer-events:auto}
+.legacy-house .tv-project{position:relative;width:206px;height:182px;overflow:hidden;clip-path:polygon(0 0,100% 8%,100% 88%,0 100%);background:#071327}
+.legacy-house .tv-project #tv-video{position:absolute;inset:0;display:block;width:206px;height:182px;object-fit:cover;background:#071327}
 .legacy-scene #danbai{display:none}
 .legacy-scene #protein-player-layer{filter:drop-shadow(0 10px 10px #321c2540);transform-box:view-box;transform-origin:765px 592px}
+.legacy-scene #protein-player-image{transform-box:fill-box;transform-origin:50% 78%;animation:proteinBreath 4.6s ease-in-out infinite}
+.legacy-scene #protein-input-glow{pointer-events:none}
+.legacy-scene .protein-input-left,.legacy-scene .protein-input-right{opacity:0;fill:#ffd86b;filter:drop-shadow(0 0 5px #fff0a8)}
+.legacy-scene #protein-player-layer[data-press-left="on"] .protein-input-left,.legacy-scene #protein-player-layer[data-press-right="on"] .protein-input-right{opacity:.98;animation:proteinButtonPulse .2s ease-out}
+@keyframes proteinBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(1.6px) scale(1.003,0.998)}}
+@keyframes proteinButtonPulse{0%{r:5}45%{r:8;opacity:1}100%{r:5;opacity:.42}}
 .legacy-scene #tv-fallback-layer{opacity:1;transition:opacity .45s ease}
 html[data-tv='playing'] .legacy-scene #tv-fallback-layer{opacity:0}
 .legacy-scene .tv-scanlines{animation:tvScan 2.6s linear infinite}
