@@ -1,6 +1,7 @@
 """Real inputs and decoded audio for the optional interactive loft checks."""
 from pathlib import Path
 from playwright.sync_api import expect
+import json
 import re
 from urllib.parse import parse_qs, urlsplit
 
@@ -55,6 +56,7 @@ AudioNode.prototype.connect = function (node,...rest) {
   const r = connect.call(this,node,...rest)
   if (node === this.context.destination && this instanceof GainNode) {
     mix.context = this.context
+    mix.bus = this
     mix.gain = this.gain
     const meter = mix.meter = this.context.createAnalyser()
     meter.fftSize = 2048
@@ -87,7 +89,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         p = qa.visit(browser,home,390 if touch else 1440,844 if touch else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE)
-        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=19')}")
+        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=20')}")
         p.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length > 0")
         return p
 
@@ -132,6 +134,38 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.locator('[data-weather]').click()
         page.wait_for_function("mix.starts.filter(x=>x[0]).length===3")
         page.wait_for_selector('canvas[data-sky=rain]')
+        # Measure the friction voice independently of the constant rain bed.
+        page.evaluate("""()=>{
+          const edges=new WeakMap(), wire=AudioNode.prototype.connect
+          AudioNode.prototype.connect=function(out,...rest) {
+            edges.set(this,out)
+            return wire.call(this,out,...rest)
+          }
+          const start=AudioBufferSourceNode.prototype.start
+          AudioBufferSourceNode.prototype.start=function(...args) {
+            if (this.loop && Math.abs(this.buffer.duration-.46)<.001) {
+              const filter=this.context.createAnalyser()
+              filter.fftSize=512
+              const values=new Float32Array(512)
+              let voice=this
+              while(edges.has(voice)&&edges.get(voice)!==mix.bus)voice=edges.get(voice)
+              if(edges.get(voice)!==mix.bus) throw Error('Unconnected glass voice')
+              wire.call(voice,filter)
+              const brush=mix.brush={ended:false,peak:0}
+              const measure=setInterval(()=>{
+                filter.getFloatTimeDomainData(values)
+                brush.peak=Math.max(brush.peak,...values)
+              },13)
+              this.addEventListener('ended',()=>{brush.ended=true;clearInterval(measure);filter.disconnect()})
+            }
+            return start.apply(this,args)
+          }
+        }""")
+        page.mouse.move(748,270)
+        page.mouse.down()
+        page.mouse.move(889,310,steps=14)
+        page.mouse.up()
+        page.wait_for_function('mix.brush?.ended && mix.brush.peak>.001')
         page.locator('.line-stop').click()
         page.locator('.ticket footer button').click()
         page.wait_for_timeout(410)
@@ -148,7 +182,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.wait_for_function("mix.context.state==='suspended'")
         page.evaluate("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
         page.wait_for_function("mix.context.state==='running' && mix.gain.value>.84")
-        audio = page.evaluate("""()=>({peakRMS:Math.max(...mix.samples),level:mix.gain.value,beds:mix.starts.filter(x=>x[0]).length,
+        audio = page.evaluate("""()=>({peakRMS:Math.max(...mix.samples),level:mix.gain.value,friction:mix.brush,beds:mix.starts.filter(x=>x[0]&&x[3]>1).length,
                      offsets:[...new Set(mix.starts.map(x=>x[1]))]})""")
         page.reload(wait_until='domcontentloaded')
         page.wait_for_selector('[data-headphones]')
@@ -257,8 +291,13 @@ def exercise(qa, browser, home, dest=None, only=''):
         session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
         session.detach()
         expect(page.locator('.on-the-rug li').first).to_have_attribute('data-station','steam-3974650')
-        page.locator('.on-the-rug [data-remove]').first.tap()
-        page.locator('.on-the-rug [data-remove]').first.tap()
+        # Tap twice at the same physical spot immediately after a drag, with
+        # no wait for the remaining jacket to finish its slide.
+        remove = center(page,'.on-the-rug li:first-child [data-remove]')
+        page.touchscreen.tap(*remove)
+        assert page.evaluate('libraryCheck.lineup.ids') == [qa.SILK]
+        page.touchscreen.tap(*remove)
+        assert page.evaluate('libraryCheck.lineup.ids') == []
         expect(page.locator('.on-the-rug')).to_have_count(0)
         qa.close(page)
         page.locator('.collection').tap()
@@ -439,6 +478,23 @@ def exercise(qa, browser, home, dest=None, only=''):
         expect(title).not_to_have_text(before)
         press(1)
         qa.apartment(page)
+        page.locator('[data-explore]').click()
+        page.locator('[data-leave-note]').click()
+        page.wait_for_selector('html[data-writing] canvas[data-sky=rain]')
+        press(2)
+        expect(page.locator('[data-undo]')).to_be_disabled()
+        press(9)
+        press(15)
+        press(2)
+        expect(page.locator('[data-undo]')).to_be_enabled()
+        expect(page.locator('.mist-pane')).to_have_attribute('data-nib','')
+        press(12)
+        press(2)
+        press(3)
+        expect(page.locator('[data-undo]')).to_be_enabled()
+        press(1)
+        expect(page.locator('.mist-editor')).to_be_hidden()
+        qa.apartment(page)
         page.evaluate("""()=>{controllerCheck.connected=false
           window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'),{gamepad:controllerCheck}))}""")
         page.wait_for_selector('[data-pointed]',state='detached')
@@ -577,7 +633,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Get a real short row from the current collection. In the original
         # five-column layout the two steam-384… matches triggered a -1 index.
         query = page.evaluate("""async()=>{
-          const {library}=await import('./loft/furniture.js?v=19')
+          const {library}=await import('./loft/furniture.js?v=20')
           const {selectBooks}=await import('./loft/collection.js?v=15')
           const books=library(), cols=Number(document.querySelector('.woodwork').style.getPropertyValue('--columns'))
           for(const b of books)for(let n=8;n<=11;n++){
@@ -630,6 +686,67 @@ def exercise(qa, browser, home, dest=None, only=''):
         expect(page.locator('.handwritten h3')).not_to_have_text(name)
         qa.log('PASS one-row shelf, repeated photo and journal turns, modifiers, stale photo and last-to-first wrap')
 
+    def letter(page):
+        qa.movie(page,'blade')
+        page.evaluate("""Object.defineProperty(navigator,'clipboard',{configurable:true,
+          value:{writeText:async url=>window.letterLink=url}})""")
+        page.keyboard.press('?')
+        page.locator('[data-leave-note]').click()
+        page.wait_for_selector('html[data-writing] canvas[data-sky=rain]')
+        page.wait_for_function("!document.querySelector('.panorama').getAnimations().length")
+        expect(page.locator('[data-inklink]')).to_be_disabled()
+        page.keyboard.press('ArrowUp')
+        page.keyboard.press('Space')
+        page.keyboard.press('ArrowLeft')
+        page.keyboard.press('Shift+ArrowLeft')
+        page.keyboard.press('Control+z')
+        x,y = center(page,'.mist-pane')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x+65,y+80,steps=16)
+        page.mouse.move(x+130,y,steps=16)
+        page.mouse.up()
+        page.mouse.click(x+155,y-45)
+        page.locator('[data-inklink]').click()
+        url=page.evaluate('letterLink')
+        fragment = urlsplit(url).fragment
+        assert re.fullmatch(r'mist=1[A-Za-z0-9_-]{16,960}',fragment)
+        kinds=page.evaluate("""async hash=>(await import('./loft/mist.js?v=20')).readMist(hash)
+                            .filter(pt=>pt.kind!==1).map(pt=>pt.kind)""",'#'+fragment)
+        assert kinds==[2,0,2],kinds
+        page.locator('[data-replay]').click()
+        page.wait_for_selector('[data-letter=drawing]')
+        page.wait_for_selector('[data-letter=still]')
+        page.keyboard.press('Escape')
+        expect(page.locator('.mist-editor')).to_be_hidden()
+        page.keyboard.press('?')
+        page.locator('[data-link]').click()
+        assert page.evaluate('letterLink')==url.split('#')[0]
+        assert not page.errors
+        another = qa.visit(browser,home,390,844,'reduce',True,suffix=url[len(home):])
+        try:
+            assert another.url==home
+            another.wait_for_selector('[data-letter=still] canvas[data-sky=rain]')
+            assert another.eval_on_selector('video','v=>v.paused')
+            another.locator('[data-pause-scene]').tap()
+            another.wait_for_selector('[data-letter=drawing]')
+            another.wait_for_selector('[data-letter=drying]')
+            expect(another.locator('[data-sound]')).to_have_attribute('aria-pressed','false')
+            assert not any('/loft/sound/' in u or '#mist=' in u for u in another.requests)
+            another.touchscreen.tap(139,436)
+            expect(another.locator('[data-letter]')).to_have_count(0)
+            qa.track(another)
+        finally:
+            another.close()
+        qa.log('PASS deliberate rain letter, keyboard, mouse, undo, ordinary copy, still on phone, replay and take over')
+
+    def without_cache(page):
+        # The previous document may still finish a live request while we
+        # navigate. Clear its snapshot in the new document, before the app
+        # reads it. Keep the session's last game to exercise deep links.
+        key = page.evaluate("async () => (await import('./content.js')).CACHE_KEY")
+        page.add_init_script("if (window === window.top) localStorage.removeItem(" + json.dumps(key) + ")")
+
     def direct(page):
         # The first snapshot might predate a game. Delay the live journal and
         # make sure neither the stale copy nor the last disc wins over the link.
@@ -644,11 +761,12 @@ def exercise(qa, browser, home, dest=None, only=''):
             data.games=data.games.filter(g=>g.id!=='switch-0100770008dd8000')
             return Response.json(data)
           }""")
-        page.evaluate("async()=>{const {CACHE_KEY}=await import('./content.js');localStorage.removeItem(CACHE_KEY)}")
+        without_cache(page)
         page.emulate_media(reduced_motion='reduce')
         page.goto(home+'?play='+missing,wait_until='domcontentloaded')
         page.evaluate("async()=>{window.hub=await import('./loft/welcome.js?v=14')}")
         page.wait_for_function("hub.journalForGame()?.mode==='bundled'")
+        assert page.evaluate("id=>!hub.journalForGame().games.some(g=>g.id===id)", missing)
         assert page.url==home
         page.evaluate("finishJournal()")
         page.wait_for_function("hub.journalForGame()?.mode==='live'")
@@ -673,10 +791,11 @@ def exercise(qa, browser, home, dest=None, only=''):
             data.games=data.games.filter(g=>g.id!=='steam-4115450')
             return Response.json(data)
           }""")
-        page.evaluate("async()=>{const {CACHE_KEY}=await import('./content.js');localStorage.removeItem(CACHE_KEY)}")
+        without_cache(page)
         page.goto(home+'?motion=on&play='+qa.BLADE,wait_until='domcontentloaded')
         page.evaluate("async()=>{window.hub=await import('./loft/welcome.js?v=14')}")
         page.wait_for_function("!hub.loadingLibrary() && hub.journalForGame()?.mode==='bundled'")
+        assert page.evaluate("id=>!hub.journalForGame().games.some(g=>g.id===id)", qa.BLADE)
         qa.movie(page,'blade')
         qa.coupled(page,qa.BLADE)
         for step,key in [('ArrowRight','silk'),('ArrowLeft','blade')]:
@@ -842,7 +961,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert not any(u.endswith('/loft/replays/sword.mp4') for u in page.requests)
         qa.log('PASS simulated Data Saver, deliberate playback in foreground, no background advance')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,keys,direct,backup,pile,recovery,segments,save_data]:
+    for action in [audio,move,touch,still,network,pad,sky,share,letter,keys,direct,backup,pile,recovery,segments,save_data]:
         if only and only!=action.__name__:
             continue
         p = new(action==touch, action==still)

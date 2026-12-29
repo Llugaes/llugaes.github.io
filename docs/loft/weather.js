@@ -1,5 +1,6 @@
 import { brush, clamp, ease, shape } from './paint.js'
-import { cue } from './sound.js?v=16'
+import { cue, wipe } from './sound.js?v=20'
+import { rainLetter } from './letter.js?v=20'
 
 const { sin, cos, PI } = Math
 const root = document.documentElement
@@ -192,11 +193,49 @@ function rain(ctx, m, box, marks) {
   }
 }
 
+// A ridge of accumulated condensation catches the light around the cleared
+// line. Draw the same glass in the editor, a shared room and its still view.
+function inkOnGlass(ctx, b, ink) {
+  const { lines, prints, age, width, tip } = ink
+  const fade = 1 - ease(0, 3.6, age)
+  if (lines.length) {
+    const path = new Path2D()
+    let start
+    for (const line of lines) {
+      if (start !== line.from) path.moveTo(line.from.x, line.from.y)
+      path.lineTo(line.x, line.y)
+      start = line.end
+    }
+    const weight = width / 28 * (.65 + fade * .35)
+    b.alpha(fade, () => {
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.strokeStyle = '#c1eaffab'
+      ctx.lineWidth = weight + 3
+      ctx.stroke(path)
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.strokeStyle = '#000'
+      ctx.lineWidth = weight
+      ctx.stroke(path)
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.strokeStyle = '#deffff19'
+      ctx.stroke(path)
+      if (tip) b.oval(tip.x, tip.y, 4, 4.8, '#fffde5', '#d5f7ff90', 3)
+    })
+  }
+  for (const p of prints) paw(ctx, b, p, 0)
+}
+
 export function windowPlay(room, view, active, scrub) {
   const cloud = room.querySelector('[data-weather]')
   const probe = document.createElement('canvas').getContext('2d')
   let last = 0, storm = 0, turn = 0, light = 0, touch, hold, area, box, glass, ctx, mask
   let events = [], marks = [], prints = [], side = 1
+  const note = rainLetter(room, view, active, () => {
+    reset()
+    marks = []
+    prints = []
+    if (!wet()) toggle()
+  })
   function label() {
     cloud.setAttribute('aria-pressed', String(wet()))
     const text = wet() ? '让雨停下来' : '让海湾下雨'
@@ -206,6 +245,7 @@ export function windowPlay(room, view, active, scrub) {
   function toggle() {
     if (!active()) return
     root.toggleAttribute('data-rain')
+    if (!wet()) note.interrupted()
     label()
     if (wet()) cue('splash', .11, .06, 0, .86)
   }
@@ -237,6 +277,7 @@ export function windowPlay(room, view, active, scrub) {
     prints = []
     ctx = null
     area = frame
+    note.layout(frame)
     const { plan } = frame
     box = [plan.bounds[0], plan.bounds[1], plan.bounds[2] + 82, plan.track[1] - plan.bounds[1] + 125]
     glass = shape(plan.glass)
@@ -302,11 +343,12 @@ export function windowPlay(room, view, active, scrub) {
     if (events.length > 6) events.shift()
   }
   room.addEventListener('pointerdown', (ev) => {
-    if (ev.button || !ev.isPrimary || ev.target !== room || !active() || !area) return
+    if (ev.button || !ev.isPrimary || ev.target !== room || !active() || !area || note.editing()) return
     const p = point(ev)
     const hit = (path) => probe.isPointInPath(path, p.x, p.y)
     const target = hit(sea(area.plan)) ? 'water' : hit(sky(area.plan)) ? 'sky' : null
     if (!target && !(wet() && hit(glass))) return
+    note.interrupted()
     touch = { ...p, target, id: ev.pointerId, previous: p, light }
     room.setPointerCapture(ev.pointerId)
     if (target === 'sky') hold = setTimeout(() => {
@@ -322,6 +364,7 @@ export function windowPlay(room, view, active, scrub) {
     touch.moved = true
     clearTimeout(hold)
     if (wet()) {
+      wipe(Math.hypot(p.x-touch.previous.x, p.y-touch.previous.y)/box[2], (p.x-box[0])/box[2])
       marks.push({ ...p, from: touch.previous, at: last, end: p })
       if (marks.length > 260) marks.shift()
     } else if (touch.target === 'sky' && !touch.held) {
@@ -366,7 +409,7 @@ export function windowPlay(room, view, active, scrub) {
       reset()
       events = []
       marks = []
-      storm = 0
+      storm = wet() && note.still() ? 1 : 0
     } else storm = clamp(storm + (wet() ? 1 : -.87) * dt)
     if (!storm && !events.length && !ctx) return
     events = events.filter((e) => m.time - e.at < 2.88)
@@ -385,6 +428,8 @@ export function windowPlay(room, view, active, scrub) {
       b.alpha(ease(0, 1, storm), () => {
         rain(ctx, m, box, marks)
         for (const print of prints) paw(ctx, b, print, m.time)
+        const ink = note.sample(dt, storm)
+        if (ink) inkOnGlass(ctx, b, ink)
       })
       ctx.globalCompositeOperation = 'destination-in'
       ctx.drawImage(edge(), box[0], box[1])

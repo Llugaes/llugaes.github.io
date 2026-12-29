@@ -93,6 +93,7 @@
 .on-the-rug .put-in span { top:calc(var(--height) - 24px); right:0; background:#130f25e6; color:#fff1d6 }
 .on-the-rug b { display:block; margin-top:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 15px/1.5 var(--body) }
 .on-the-rug li div { display:flex; align-items:center; justify-content:space-between }
+.on-the-rug li div button { min-width:42px; min-height:38px; touch-action:manipulation }
 .on-the-rug .put-in:is(:hover,:focus-visible) img { outline:2px solid #ffd087; outline-offset:2px }
 .on-the-rug .put-in::after {
   content:'▶'; color:var(--cream); background:#14162bcc; border:1px solid #fbe1afaa; border-radius:50%;

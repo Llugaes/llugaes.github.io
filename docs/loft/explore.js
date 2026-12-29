@@ -1,6 +1,6 @@
 import { geometry } from './compositions.js?v=15'
-import { roomLink, hideTag, lineup } from './furniture.js?v=19'
-import { cue } from './sound.js?v=16'
+import { roomLink, hideTag, lineup } from './furniture.js?v=20'
+import { cue } from './sound.js?v=20'
 
 // The little star in the title is the key to the room. All of the marks
 // point to the real objects. No duplicate navigation or click-through layer.
@@ -21,6 +21,7 @@ export function explore(room, view) {
   map.hidden = true
   map.innerHTML = '<ul></ul><div class="map-tools">' +
     '<button type="button" data-view aria-keyshortcuts="H">只看风景</button>' +
+    '<button type="button" data-leave-note>雨窗留画</button>' +
     '<button type="button" data-link aria-live="polite">复制客厅链接</button>' +
     '<button type="button" data-fold aria-label="收起提示">×</button></div>'
   const back = document.createElement('button')
@@ -140,6 +141,11 @@ export function explore(room, view) {
   star.onclick = () => unfold(map.hidden)
   map.querySelector('[data-fold]').onclick = dismiss
   map.querySelector('[data-view]').onclick = () => scenery(true)
+  map.querySelector('[data-leave-note]').onclick = (ev) => {
+    const keys = ev.detail === 0 && ev.target.matches(':focus-visible')
+    unfold(false)
+    room.dispatchEvent(new CustomEvent('loft:write', { detail: { roomLink, keys } }))
+  }
   back.onclick = () => scenery(false)
   copy.onclick = async () => {
     const link = roomLink()
@@ -163,7 +169,7 @@ export function explore(room, view) {
   }, true)
   document.addEventListener('pointermove', rest, { passive: true })
   document.addEventListener('keydown', (ev) => {
-    if (ev.defaultPrevented || ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey ||
+    if (root.hasAttribute('data-writing') || ev.defaultPrevented || ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey ||
         room.hasAttribute('data-lifting') || document.querySelector('dialog[open]')) return
     if (ev.key === 'Escape') {
       if (!map.hidden) dismiss()

@@ -8,10 +8,10 @@ import {
   JOURNAL_BASE,
 } from '../content.js'
 import { routing, art } from './collection.js?v=15'
-import { exhibit, hang, lookup } from './furniture.js?v=19'
-import { shelf } from './shelf.js?v=19'
-import { screening, framed, inspect } from './watch.js?v=19'
-import { journal as notebook, album, desk } from './memories.js?v=19'
+import { exhibit, hang, lookup } from './furniture.js?v=20'
+import { shelf } from './shelf.js?v=20'
+import { screening, framed, inspect } from './watch.js?v=20'
+import { journal as notebook, album, desk } from './memories.js?v=20'
 
 const interiors = {
   shelf: ['游戏柜', shelf, '.collection'],

@@ -21,6 +21,7 @@ const recent = new Map()
 const effects = new Set()
 const raining = () => root.hasAttribute('data-rain') && root.dataset.motion === 'on'
 let generation = 0, twilight
+let glass, grain
 const hidden = () => !enabled || document.hidden
 const modal = () => !!document.querySelector('dialog[open]')
 function load(name) {
@@ -104,6 +105,50 @@ export function cue(name, amount = .34, pan = 0, delay = 0, rate = 1) {
     }
   })
 }
+// A fingertip pushes a thin film of water across the pane. Move one short
+// band of friction with the pen. A stopped, cancelled or hidden pointer
+// cannot leave a sustaining source behind.
+export function wipe(distance, position) {
+  if (!ctx || hidden() || !raining() || ctx.state !== 'running' || distance < .0008) return
+  const now = ctx.currentTime
+  if (!glass || now - glass.last > .115) {
+    if (!grain) {
+      grain = ctx.createBuffer(1, Math.round(ctx.sampleRate * .46), ctx.sampleRate)
+      const samples = grain.getChannelData(0)
+      for (let i=0; i<samples.length; i++) samples[i] = Math.random() * 2 - 1
+    }
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
+    const gain = ctx.createGain(), pan = ctx.createStereoPanner?.()
+    source.buffer = grain
+    source.loop = true
+    filter.type = 'bandpass'
+    filter.frequency.value = 850
+    filter.Q.value = 1.35
+    gain.gain.value = 0
+    source.connect(filter).connect(gain)
+    if (pan) gain.connect(pan).connect(bus)
+    else gain.connect(bus)
+    glass = {source, filter, gain, pan, last: now - .03}
+    effects.add(source)
+    source.onended = () => {
+      effects.delete(source)
+      if (glass?.source === source) glass = null
+      source.disconnect()
+      filter.disconnect()
+      gain.disconnect()
+      pan?.disconnect()
+    }
+    source.start()
+  }
+  const { source, filter, gain, pan, last } = glass
+  const speed = Math.min(1, distance / Math.max(.012, now - last))
+  glass.last = now
+  filter.frequency.setTargetAtTime(560 + speed * 1260, now, .027)
+  pan?.pan.setTargetAtTime(Math.min(.64, Math.max(-.64, (position-.5)*1.3)),now,.045)
+  fade(gain, .035 + speed * .092, .012)
+  gain.gain.setTargetAtTime(0, now + .028, .018)
+  source.stop(now + .15)
+}
 function sync() {
   if (!ctx) return
   clearTimeout(sleep)
@@ -111,6 +156,7 @@ function sync() {
   if (hidden()) {
     generation++
     for (const source of effects) source.stop(ctx.currentTime + .075)
+    glass = null
     purring = null
     recent.clear()
     sleep = setTimeout(() => { if (hidden()) ctx.suspend().catch(() => {}) }, 140)

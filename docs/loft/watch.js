@@ -2,9 +2,9 @@ import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
 import { enlargeTelevision, continuousPlayback } from './trailer.js?v=19'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=15'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup } from './furniture.js?v=19'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=19'
-import { cue } from './sound.js?v=16'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup } from './furniture.js?v=20'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=20'
+import { cue } from './sound.js?v=20'
 
 function listen(node, f) {
   node.addEventListener('keydown', f)

@@ -1,6 +1,6 @@
-import { presented, exhibit, hang, lookup, hideTag, lineup, showTag } from './furniture.js?v=19'
+import { presented, exhibit, hang, lookup, hideTag, lineup, showTag } from './furniture.js?v=20'
 import { stationId } from './programs.js?v=15'
-import { cue } from './sound.js?v=16'
+import { cue } from './sound.js?v=20'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.

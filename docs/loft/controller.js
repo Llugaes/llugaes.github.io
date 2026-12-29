@@ -49,7 +49,7 @@ export function controller() {
     target.setAttribute('data-pointed', '')
     const name = Object.keys(home).find((s) => target.matches(s))
     const label = target.matches('.stack') && target.firstElementChild ? '片单和最近在玩' : home[name]
-    show('A　' + label + '　 ·　 Y　游戏柜　 ·　 LB / RB　换台')
+    show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : '　 ·　 Y　游戏柜　 ·　 LB / RB　换台'))
   }
   function aim(direction) {
     const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight'
@@ -83,6 +83,13 @@ export function controller() {
     }
     if (!connected || room.hasAttribute('data-lifting')) return
     const arrow = directions.includes(input)
+    if (document.documentElement.hasAttribute('data-writing')) {
+      if (input === 'b') click(room.querySelector('[data-done]'))
+      if (input === 'a') click(room.querySelector('[data-replay]'))
+      if (input === 'y') click(room.querySelector('[data-undo]'))
+      if (arrow || input === 'x') key(room.querySelector('.mist-editor'), arrow ? input : ' ')
+      return
+    }
     const previous = input === 'prev' || input === 'ArrowLeft'
     const turn = previous ? '-1' : '1'
     const shoulder = input === 'prev' || input === 'next'
@@ -100,7 +107,7 @@ export function controller() {
         click(room.querySelector('.restore-room:not([hidden]),.room-map:not([hidden]) [data-fold]'))
         clear()
       }
-      if (input === 'x') click(room.querySelector('[data-pad]'))
+      if (input === 'x') click(room.querySelector(target?.matches('[data-weather]') ? '[data-leave-note]' : '[data-pad]'))
       if (input === 'y') click(room.querySelector('.collection'))
       if (input === 'queue') click(room.querySelector('.stack'))
       if (shoulder) {
@@ -178,6 +185,10 @@ export function controller() {
   }
   const guide = () => {
     if (!connected) return
+    if (document.documentElement.hasAttribute('data-writing')) {
+      clear()
+      return show('方向键　移动　 ·　 X　爪印　 ·　 Y　撤销　 ·　 A　回放　 ·　 B　返回')
+    }
     if (document.querySelector('.ticket[open]')) return show('A　读游历　 ·　 X　换一站　 ·　 B　返回')
     if (!scene.open) return point(target?.offsetWidth ? target : room.querySelector('.stereo'))
     const line = {
@@ -192,6 +203,7 @@ export function controller() {
     show((line ? line + '　 ·　 ' : '') + 'B　返回')
   }
   const dialogs = new MutationObserver(guide)
+  dialogs.observe(document.documentElement, { attributeFilter: ['data-writing'] })
   dialogs.observe(scene, { attributeFilter: ['open','data-inside'] })
   dialogs.observe(document.querySelector('.ticket'), { attributeFilter: ['open'] })
   function pads() {

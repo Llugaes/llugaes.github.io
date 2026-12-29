@@ -469,3 +469,88 @@ html[data-resting] [data-companion] { opacity: 0; transition: opacity .4s ease-o
   .map-tools { bottom: 5px }
   .map-tools button { min-height: 28px }
 }
+
+/* Only the window and its pen controls stay in reach while writing. */
+html:not([data-motion=on]) [data-leave-note],
+.vista:has([data-weather][hidden]) [data-leave-note] { display: none }
+[data-writing] :is(.mast.over,.vista > :not(.panorama,.mist-editor)) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+[data-writing] .vista .panorama {
+  transform-origin: center !important;
+  transform: var(--pane-view);
+}
+/* The normal eave fade starts at the top edge of the unscaled painting.
+   Move it out of sight while leaning into the window. */
+[data-motion=on] .vista::before { transition: opacity .24s .52s }
+[data-writing] .vista::before { opacity: 0; transition: none }
+.mist-editor {
+  touch-action: pinch-zoom;
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  outline: none;
+  background: linear-gradient(#030e3294, transparent 22%, transparent 76%, #05081f80);
+}
+.mist-pane {
+  position: absolute;
+  z-index: 6;
+  --edge: linear-gradient(#fff0c6,#fff0c6);
+  background: var(--edge) left top, var(--edge) right top, var(--edge) left bottom, var(--edge) right bottom,
+    var(--edge) left top, var(--edge) right top, var(--edge) left bottom, var(--edge) right bottom;
+  background-repeat: no-repeat;
+  background-size: 8% 1px,8% 1px,8% 1px,8% 1px,1px 16%,1px 16%,1px 16%,1px 16%;
+  filter: drop-shadow(0 1px 2px #040b38);
+}
+.mist-legend {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: max(4.5svh,env(safe-area-inset-top));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-shadow: 0 1px 6px #020614, 0 1px 14px #020614;
+  font: 520 clamp(13px,1vw,18px)/1.5 var(--body);
+  color: #fff6df;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.mist-pane[data-nib]::after {
+  content: '';
+  position: absolute;
+  left: var(--pen-x);
+  top: var(--pen-y);
+  translate: -50% -50%;
+  width: 6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid #ffe2a5;
+  background: radial-gradient(circle at center,#fff 0 9%,#ffc47135 13% 100%);
+  box-shadow: 0 0 12px #ffe9c658;
+}
+.mist-legend b { font: 600 clamp(21px,2.5vw,38px)/1.15 var(--display); letter-spacing: .14em; padding-left:.14em }
+.mist-legend i { width: 9em; height: 2px; background: #efe6c540 }
+.mist-legend i::before { content: ''; display:block; background:#ffe39a; height:100%; transform:scaleX(var(--used,0)); transform-origin:left }
+.mist-editor .map-tools { bottom: max(4svh,env(safe-area-inset-bottom)) }
+.mist-editor button:disabled { opacity: .57 }
+.mist-editor [data-inklink] { background: #ffe0a3; color: #161532; box-sizing: content-box; min-width: 6em }
+.mist-editor [data-done] { font: 22px/1 var(--body); padding-inline: 12px }
+.mist-editor input { border-radius: 18px; color: #fff3d4; background: #0a112e; border:1px solid #fbe3a9 }
+.map-tools button:focus-visible { outline: 2px solid #fff0c6; outline-offset: 1px }
+@media (max-width: 400px) {
+  .map-tools button { padding-inline: 7px }
+  .map-tools [data-fold],.mist-editor [data-done] { padding-inline: 8px }
+}
+@media (max-width: 350px) {
+  .map-tools { font-size: 12px }
+  .map-tools button { padding-inline: 6px }
+}
+@media (max-height: 560px) {
+  .mist-legend { display: flex; top:max(7px,env(safe-area-inset-top)); gap:12px }
+  .mist-legend b { font-size:16px }
+  .mist-legend i { display:none }
+  .mist-editor .map-tools { bottom: max(7px,env(safe-area-inset-bottom)) }
+}

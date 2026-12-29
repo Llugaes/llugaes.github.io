@@ -1,9 +1,9 @@
 import { escapeHTML as e } from '../content.js'
 import { art, number } from './collection.js?v=15'
 import { byStation, filmLabel } from './programs.js?v=15'
-import { lineup, takeNext, station } from './furniture.js?v=19'
+import { lineup, takeNext, station } from './furniture.js?v=20'
 import { continuousPlayback } from './trailer.js?v=19'
-import { cue } from './sound.js?v=16'
+import { cue } from './sound.js?v=20'
 
 export function updateStackButton(parent) {
   const ids = lineup.ids
@@ -186,7 +186,9 @@ export function showLineup(desk, ui) {
     if (ui.motion()) for (const el of row.children) {
       const previous = oldOffsets.get(el.dataset.station)
       if (previous == null || previous === el.offsetLeft) continue
-      el.animate([{ translate: previous - el.offsetLeft + 'px 0', rotate:'-3deg' },
+      // Leave the action row under the finger when two boxes are removed
+      // in quick succession. Only the jacket slides into its new slot.
+      el.querySelector('.put-in').animate([{ translate: previous - el.offsetLeft + 'px 0', rotate:'-3deg' },
         { translate: '0 0', rotate:'0deg' }], { duration: 370, easing: 'cubic-bezier(.18,.8,.27,1)' })
     }
   }
@@ -197,6 +199,30 @@ export function showLineup(desk, ui) {
     lineup.hold(!lineup.paused)
     cue('key', .2)
   }
+  // On a touch screen the first tap after a scroll or a reorder can deliver
+  // both touch events but no compatibility click. Only take over a stationary
+  // single-finger tap on a row action. Swipes still belong to the scroller.
+  let tap
+  row.addEventListener('touchstart', (ev) => {
+    const button = ev.target.closest('[data-remove],[data-first]')
+    tap = button && !button.disabled && ev.touches.length === 1
+      ? { button, finger: ev.touches[0] } : null
+  }, { passive: true })
+  function moved(finger) {
+    return !finger || finger.identifier !== tap.finger.identifier ||
+      Math.hypot(finger.clientX - tap.finger.clientX, finger.clientY - tap.finger.clientY) > 10
+  }
+  row.addEventListener('touchmove', (ev) => {
+    if (tap && (ev.touches.length !== 1 || moved(ev.touches[0]))) tap = null
+  }, { passive: true })
+  row.addEventListener('touchcancel', () => { tap = null }, { passive: true })
+  row.addEventListener('touchend', (ev) => {
+    const button = tap && !ev.touches.length && !moved(ev.changedTouches[0]) && tap.button
+    tap = null
+    if (!button || !ev.cancelable || !row.contains(button)) return
+    ev.preventDefault()
+    button.click()
+  }, { passive: false })
   row.onclick = (ev) => {
     const item = ev.target.closest('li')
     const button = ev.target.closest('button')
