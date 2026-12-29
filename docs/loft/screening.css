@@ -80,6 +80,73 @@
   cursor:pointer;
 }
 .cinema .loft-panel-tv-actions span { max-width: 45%; line-height:1.42; color:#d6d5e2; font-size:13px }
+.cinema .loft-panel-tv-actions [data-snap]:not([hidden]) {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  background:#262638; color:#ffe5b4; border:1px solid #efc18380;
+}
+.cinema .loft-panel-tv-actions [data-snap]:disabled { opacity:.5 }
+.cinema [data-snap] svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round }
+.cinema .loft-panel-tv-actions [data-snap]:is(:hover,:focus-visible):enabled { background:#58432c }
+.cinema-screen video { cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation }
+.cinema-screen:has(.film-jog:not([hidden])) video { cursor:ew-resize; touch-action:pinch-zoom }
+.film-jog:not([hidden]) {
+  display:flex; align-items:center; gap:3px; position:absolute;
+  top:6%; right:4%; padding:2px; color:#ffe6b9; background:#0b1028df;
+  border:1px solid #ffe4b25c; border-radius:30px;
+  box-shadow: 0 2px 9px #160c1957;
+  font:600 clamp(12px,1vw,16px)/1 var(--body); font-variant-numeric:tabular-nums;
+}
+.film-jog button { width:32px; height:32px; border-radius:50%; font-size:22px; font-weight:400 }
+.film-jog button:enabled:is(:focus-visible,:hover) { background:#ffdfaa27 }
+.film-jog button:disabled { opacity:.32 }
+@media (max-width:359px), (max-height:365px) {
+  .film-jog button { width:28px; height:28px }
+  .film-jog:not([hidden]) { gap:1px; font-size:11px; right:3% }
+}
+.cinema-screen a.fresh-print {
+  position:absolute; left:6%; top:8%; z-index:3;
+  display:grid; justify-items:center; width:clamp(116px,21%,215px);
+  padding:6px 6px 8px; gap:6px; color:#3d2c31; background:#fff6db;
+  box-shadow:1px 2px #d0c5ae,0 10px 24px #030719b0;
+  font:650 clamp(11px,.94vw,14px)/1 var(--body);
+  font-variant-numeric:tabular-nums; rotate:-6deg;
+}
+.fresh-print img { display:block; width:100%; aspect-ratio:16/9 }
+[data-motion=on] .fresh-print { animation:print-lift .56s cubic-bezier(.24,.88,.24,1.22) both }
+[data-motion=on] .fresh-print img { animation:print-develop .76s both }
+@keyframes print-lift {
+  from { opacity:0; transform:translate(45%,30%) perspective(480px) rotateY(42deg) rotate(11deg) scale(.66) }
+  to { opacity:1; transform:none }
+}
+@keyframes print-develop { from { filter:sepia(.45) brightness(1.8); opacity:.25 } }
+.portrait-wall [data-moment], .film-time { color:#ffe3ab; font-variant-numeric:tabular-nums }
+.vista .stereo[data-recording] { touch-action:pinch-zoom; user-select:none; -webkit-touch-callout:none }
+.framed[data-still=ready] span::after { box-shadow:inset 0 0 0 1px #ffda8b6b }
+.pull-out .disc-sides {
+  display:flex; background:#08091c85; color:#fff3d4; border:1px solid #ffda9645;
+  border-radius:30px; padding:2px; align-items:center;
+}
+.disc-sides button { padding:.2em .64em; min-height:28px; color:inherit; border-radius:26px; line-height:1 }
+.disc-sides button[aria-pressed=true] { color:#291e2d; background:#ffda9a }
+.disc-sides button[aria-pressed=false]:hover { background:#e0c17c26 }
+@media (min-width:861px) and (min-aspect-ratio:1/1) and (min-height:581px) {
+  .pull-out .book-edges:has(.disc-sides) { display:grid; grid-template-columns:repeat(3,max-content); gap:5px 20px; justify-items:center }
+}
+@media (max-width:560px), (max-height:460px) {
+  .pull-out .book-edges:has(.disc-sides) { gap:2px 9px }
+  .disc-sides button { padding:.24em .55em; min-height:25px }
+}
+@media (max-width:720px), (max-height:540px) {
+  .cinema .loft-panel-tv-actions:has([data-snap]:not([hidden])) [data-tv-status] {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .cinema .loft-panel-tv-actions:has([data-snap]:disabled:not([hidden])) [data-snap] {display:none}
+  .cinema .loft-panel-tv-actions:has([data-snap]:disabled:not([hidden])) [data-tv-status] {
+    position:static; width:auto; height:auto; clip-path:none;
+  }
+  .cinema .loft-panel-tv-actions [data-snap] { min-width:0; gap:3px }
+  .cinema [data-snap] svg { width:14px; height:14px }
+}
 .cinema .credits { display:flex; gap:24px; align-items:center; justify-content:space-between; margin-top:clamp(14px,3svh,36px); min-width:0 }
 .cinema .credits small { font-size:13px; letter-spacing:.1em; color:#ffd592 }
 .cinema .credits h3 { font:600 clamp(22px,2.5vw,43px)/1.32 var(--display); margin:4px 0; }

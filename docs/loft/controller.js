@@ -7,7 +7,7 @@ const home = {
   '[data-weather]': '海湾晴雨', '[data-lamp]': '开关灯', '.stack': '最近在玩', '[data-headphones]': '客厅声音',
 }
 const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
-const commands = ['a','b','x','y','prev','next','','queue','','menu','','',...directions]
+const commands = ['a','b','x','y','prev','next','snap','queue','','menu','','',...directions]
 export function readPad(pad) {
   const down = (i) => pad.buttons[i]?.pressed
   const [x = 0, y = 0] = pad.axes
@@ -132,6 +132,11 @@ export function controller() {
       return
     }
     if (inside === 'shelf') {
+      if (input === 'snap') {
+        hit('[data-side][aria-pressed=false]')
+        const selected = find('[data-side][aria-pressed=true]')
+        if (selected) show('这盒放' + selected.textContent + '　 ·　 X　放映　 ·　 RT　接播')
+      }
       if (arrow) key(find('[data-pick][aria-pressed=true]'), input)
       if (shoulder) hit('[data-turn="' + turn + '"]')
       if (input === 'a') hit('.case-preview')
@@ -149,6 +154,7 @@ export function controller() {
       if (input === 'y') key(bench.querySelector('.bench-stage'), 'p')
       if (shoulder) row(state === 'media' || state === 'leaf' ? 2 : 1)
     } else if (inside === 'tv') {
+      if (input === 'snap') hit('[data-snap]')
       if (input === 'a') hit('[data-tv-play],[data-retune]')
       if (input === 'x') hit('[data-cycle]')
       if (input === 'y') hit('.show-links [href^="#box"]')
@@ -192,10 +198,11 @@ export function controller() {
     if (document.querySelector('.ticket[open]')) return show('A　读游历　 ·　 X　换一站　 ·　 B　返回')
     if (!scene.open) return point(target?.offsetWidth ? target : room.querySelector('.stereo'))
     const line = {
-      shelf: '方向键　挑盒　 ·　 A　开盒　 ·　 X　放映　 ·　 Y　抽一盒　 ·　 RT　接播',
+      shelf: '方向键　挑盒　 ·　 A　开盒　 ·　 X　放映　 ·　 Y　抽一盒　 ·　 RT　接播' +
+        (scene.querySelector('[data-side]') ? '　 ·　 LT　换片源' : ''),
       playing: scene.querySelector('.on-the-rug') ? '左右　选片　 ·　 A　放映　 ·　 X　移出　 ·　 Y　暂停接播' : '',
       box: '方向键　转动　 ·　 A　取出或插入　 ·　 X　翻面　 ·　 Y　夹页',
-      tv: 'A　播放或暂停　 ·　 LB / RB　换台　 ·　 RT　接播',
+      tv: 'A　播放　 ·　 LB / RB　换台　 ·　 RT　接播' + (scene.querySelector('[data-snap]:not([hidden])') ? '　 ·　 LT　挂画' : ''),
       frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图',
       written: '上下　阅读　 ·　 左右　换篇　 ·　 A　开盒',
       poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒',
@@ -224,7 +231,7 @@ export function controller() {
     const pressed = readPad(pad)
     // One action per frame. A simultaneous Back cancels Confirm. Consume the
     // whole chord so a held face button never fires in the next dialog.
-    const first = ['menu','b','a','x','y','prev','next','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
+    const first = ['menu','b','a','x','y','prev','next','snap','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
     const key = first || (now > repeat && directions.find((k) => pressed.has(k)))
     if (key) {
       repeat = now + (first ? 385 : 154)

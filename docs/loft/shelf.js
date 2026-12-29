@@ -1,7 +1,9 @@
 import { escapeHTML as e } from '../content.js'
 import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './collection.js?v=15'
-import { library, presented, lookup } from './furniture.js?v=20'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=20'
+import { library, presented, lookup, discFilm, setSide, otherSide } from './furniture.js?v=21'
+import { stationId } from './programs.js?v=15'
+import { cue } from './sound.js?v=20'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=21'
 
 const session = 'loft-cabinet-v1'
 const read = () => {
@@ -52,6 +54,22 @@ export function shelf(body, route, ui) {
     for (const b of room.querySelectorAll('[data-filter]'))
       b.setAttribute('aria-pressed', b.dataset.filter === state.filter)
   }
+  function chooseSide(g) {
+    const film = discFilm(g)
+    const id = stationId(film)
+    for (const b of selected.querySelectorAll('[data-side]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.side === id))
+    }
+    const version = film.src ? '我的实录' : '官方预告'
+    selected.querySelector('[data-insert]').setAttribute('aria-label','放进主机，播放' + version)
+    selected.querySelector('[data-enqueue]').dataset.enqueue = id
+    const preview = selected.querySelector('[data-watch]')
+    preview.href = '#tv=' + id
+    preview.setAttribute('aria-label','在电视上试看' + version)
+    selected.querySelector('.case-preview').setAttribute('aria-description',
+      '已选' + version + '，可拖回客厅插入主机或加入片单')
+    updateStackButton(selected)
+  }
   function showcase(g, animate) {
     if (!g) {
       selected.innerHTML = ''
@@ -64,6 +82,7 @@ export function shelf(body, route, ui) {
       a.tabIndex = focus ? 0 : -1
     }
     const media = g.film?.src ? '我的实录' : g.film?.scenes ? '官网片段' : g.film ? (g.film.edition || '游戏') + '预告' : ''
+    const alternative = otherSide(g.id)
     const item = [g.platform, g.year, g.playtime].filter(Boolean).join('　·　')
     selected.innerHTML = '<a class="case-preview" draggable="false" aria-description="拖回客厅，放到主机、画框、地毯的游戏堆或蛋白身上" href="' + boxLink(g.id) + '" aria-label="打开《' + e(g.title) +
       '》立体游戏盒">' + jacket(g, 'big-sleeve') + '</a>' +
@@ -73,12 +92,16 @@ export function shelf(body, route, ui) {
       'data-take="' + g.id + '">' + (g.film ? '放进主机' : '放进客厅') + '</button>' +
       '<a class="outline" href="' + boxLink(g.id) + '">打开游戏盒</a></div>' +
       '<div class="book-edges">' +
+      (alternative ? '<div class="disc-sides" role="group" aria-label="选择这盒游戏的片源">' +
+        '<button type="button" data-side="' + g.id + '">实录</button>' +
+        '<button type="button" data-side="' + stationId(alternative) + '">预告</button></div>' : '') +
       (g.film ? '<button data-enqueue="' + g.id + '" type="button"></button>' : '') +
-      (g.film ? '<a href="#tv=' + g.id + '">' + media + '</a>' : '') +
+      (g.film ? '<a data-watch href="#tv=' + g.id + '">' + (alternative ? '试看' : media) + '</a>' : '') +
       (g.written ? '<a href="' + articleLink(g.id) + '">读游历</a>' : '') +
       (g.shots.length ? '<a href="' + photoLink(g.shots[0].id) + '">' + g.shots.length + ' 张截图</a>' : '') +
       '<a href="./game-journal/#game=' + g.id + '">详情 ↗</a></div>'
-    updateStackButton(selected)
+    if (alternative) chooseSide(g)
+    else updateStackButton(selected)
     if (animate && ui.motion()) {
       const front = selected.querySelector('.case-preview')
       const slot = rack.querySelector('[aria-pressed=true]')
@@ -160,7 +183,20 @@ export function shelf(body, route, ui) {
     if (!button) return
     browse()
     const data = button.dataset
-    if ('filter' in data) {
+    if ('side' in data) {
+      if (button.getAttribute('aria-pressed') === 'true' || !setSide(state.chosen, data.side)) return
+      chooseSide(lookup(state.chosen))
+      cue('plastic', .23)
+      cue('key', .21, 0, .14)
+      if (ui.motion()) {
+        const sleeve = selected.querySelector('.big-sleeve')
+        sleeve.getAnimations().filter(a => a.id === 'turn-disc').forEach(a => a.cancel())
+        sleeve.animate([{ transform: getComputedStyle(sleeve).transform },
+          { transform:'translateY(-5%) rotateY(48deg) rotateZ(-3deg)', offset:.4 },
+          { transform:'rotateY(-17deg) rotateX(5deg) rotateZ(3deg)' }],
+          { id:'turn-disc', duration:460, easing:'cubic-bezier(.24,.66,.3,1)' })
+      }
+    } else if ('filter' in data) {
       state.filter = data.filter
       refresh()
     } else if ('turn' in data) step(Number(data.turn))

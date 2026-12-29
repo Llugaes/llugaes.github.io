@@ -1,4 +1,5 @@
 import { TV_CONFIG } from '../art-study-video-config.js?v=11'
+import { capture } from './stills.js?v=21'
 
 // One picture source serves both the glass in the painting and the enlarged
 // player. Moving the video keeps the buffer, current time and user's pause.
@@ -29,6 +30,17 @@ let state = 'idle',
   timeout = 0
 let requested = false,
   pending = false
+let jump
+function seekToPrint() {
+  if (jump == null || !channel?.src || film.readyState < 1) return
+  film.currentTime = jump
+  jump = undefined
+}
+film.addEventListener('loadedmetadata', seekToPrint)
+export function takePicture() {
+  if (!frame || edition() || document.hidden) return null
+  return capture(channel, film)
+}
 const edition = () => !!owner?.dataset.edition
 const wanted = () =>
   channel &&
@@ -98,9 +110,14 @@ function show() {
                 ? '点击播放，全程静音。'
                 : ''
   panel.time.disabled = !frame
+  if (panel.camera) {
+    panel.camera.hidden = !channel?.src
+    panel.camera.disabled = !frame
+  }
 }
 function resetSource(next) {
   attempt++
+  jump = undefined
   if (initialSeek) film.removeEventListener('loadedmetadata', initialSeek)
   initialSeek = null
   clearTimeout(timeout)
@@ -352,7 +369,7 @@ function rewindEndedFilm() {
     resetSource('idle')
   } else film.currentTime = 0
 }
-export function tuneTelevision(config, { play = false } = {}) {
+export function tuneTelevision(config, { play = false, seek } = {}) {
   const sameChannel =
     config?.gameId === channel?.gameId && config?.src === channel?.src && config?.hlsURL === channel?.hlsURL
   channel = config
@@ -377,13 +394,18 @@ export function tuneTelevision(config, { play = false } = {}) {
       state = 'idle'
     }
   }
+  if (channel?.src && Number.isFinite(seek)) {
+    jump = seek
+    seekToPrint()
+  }
   update()
 }
 export function enlargeTelevision(body) {
   const controls = body.querySelector('.loft-panel-tv-actions')
   const button = controls.querySelector('button')
   const time = body.querySelector('input[type=range]')
-  const currentPanel = (panel = { button, status: controls.querySelector('[role=status]'), time })
+  const currentPanel = (panel = { button, status: controls.querySelector('[role=status]'), time,
+    camera: controls.querySelector('[data-snap]') })
   // Opening the poster temporarily pauses a playing TV. Going from there
   // to its trailer continues the same scene, unless the viewer paused it.
   requested =

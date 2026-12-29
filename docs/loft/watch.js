@@ -1,20 +1,86 @@
 import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
-import { enlargeTelevision, continuousPlayback } from './trailer.js?v=19'
+import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=21'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=15'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup } from './furniture.js?v=20'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=20'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=21'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=21'
 import { cue } from './sound.js?v=20'
+import { readStill, frameStep } from './stills.js?v=21'
 
 function listen(node, f) {
   node.addEventListener('keydown', f)
   return () => node.removeEventListener('keydown', f)
 }
+
+// A short horizontal pull on the paused recording moves its film one frame
+// at a time. The range below it remains the coarse control for long seeks.
+function jogWheel(screen) {
+  const video = screen.querySelector('video')
+  const counter = document.createElement('div')
+  counter.className = 'film-jog'
+  counter.hidden = true
+  counter.innerHTML = '<button type="button" aria-label="上一帧" aria-keyshortcuts=",">‹</button>' +
+    '<time title="左右拖动画面逐帧选"></time><button type="button" aria-label="下一帧" aria-keyshortcuts=".">›</button>'
+  screen.append(counter)
+  const [back, display, forward] = counter.children
+  const signal = new AbortController()
+  const bind = (name, fn) => video.addEventListener(name, fn, {signal:signal.signal})
+  const now = () => video.paused && video.readyState >= 1 && screen.querySelector('[data-snap]:enabled:not([hidden])') &&
+    channels[station()]
+  let drag, pulled
+  function paint() {
+    const film = now()
+    const current = film && frameStep(film,video.currentTime,0)
+    counter.hidden = !current
+    if (!current) return
+    display.textContent = current.stamp
+    back.disabled = frameStep(film,current.time,-1).time === current.time
+    forward.disabled = frameStep(film,current.time,1).time === current.time
+  }
+  function nudge(delta, origin = video.currentTime) {
+    const film = now()
+    const next = film && frameStep(film,origin,delta)
+    if (!next || Math.abs(next.time-video.currentTime)<.0005) return
+    video.currentTime = next.time
+    paint()
+    cue('key', .115, 0, 0, delta<0 ? .82 : 1.12)
+  }
+  back.onclick = () => nudge(-1)
+  forward.onclick = () => nudge(1)
+  for (const type of ['pause','playing','seeked','timeupdate','emptied','ended']) bind(type,paint)
+  bind('pointerdown', ev => {
+    pulled = false
+    if (drag || !ev.isPrimary || ev.button || counter.hidden) return
+    drag = { id:ev.pointerId, x:ev.clientX, origin:video.currentTime, film:now() }
+    video.setPointerCapture(ev.pointerId)
+  })
+  bind('pointermove', ev => {
+    if (ev.pointerId !== drag?.id || now() !== drag.film) return
+    const distance = ev.clientX-drag.x
+    if (!pulled && Math.abs(distance)<6) return
+    pulled = true
+    const pitch = Math.max(5,Math.min(11,video.clientWidth/65))
+    nudge(Math.round(distance/pitch),drag.origin)
+  })
+  for (const type of ['lostpointercapture','pointercancel','pointerup']) bind(type,ev => {
+    if (drag?.id === ev.pointerId) drag = null
+  })
+  bind('click',ev => {
+    if (!pulled && !ev.ctrlKey && !ev.metaKey) screen.querySelector('[data-tv-play]').click()
+  })
+  paint()
+  return {
+    nudge, paint,
+    close() { signal.abort(); counter.remove() },
+  }
+}
 export function screening(body, route, ui) {
   let release = null
   let bili = false
-  const target = byStation.get(route.id)
-  if (target && target !== channels[station()]) switchTo(channels.indexOf(target), false, true)
+  const moment = route.id.match(/^([a-z0-9-]+)-at-([a-z]+-\d+)$/)
+  const jump = moment && readStill(moment[1], moment[2])
+  const target = jump?.film || byStation.get(route.id)
+  if (target && (jump || target !== channels[station()])) switchTo(channels.indexOf(target), false, true, jump?.time)
   const strip = (show, i) => {
     const kind = show.src ? '实录' : show.scenes ? '片段' : 'PV'
     const label = (show.edition ? filmLabel(show) : kind) + ' · ' + show.title
@@ -37,6 +103,44 @@ export function screening(body, route, ui) {
   const stamp = room.querySelector('.credits small')
   const name = room.querySelector('h3')
   const isFilm = () => station() >= 0 && !bili
+  let fadePrint, wheel, pendingShot
+  function pin() {
+    const snap = screen.querySelector('[data-snap]')
+    if (!isFilm() || !snap || snap.hidden || snap.disabled) return
+    const video = screen.querySelector('video')
+    if (video?.seeking) {
+      if (pendingShot) return
+      const onSeek = () => {
+        pendingShot = null
+        pin()
+      }
+      video.addEventListener('seeked', onSeek, {once:true})
+      pendingShot = () => video.removeEventListener('seeked',onSeek)
+      return
+    }
+    const print = takePicture()
+    if (!print || !hang(print.film.gameId,'',print)) {
+      screen.querySelector('[data-tv-status]').textContent = '等画面停稳再拍'
+      return
+    }
+    const photo = document.createElement('a')
+    photo.href = '#poster'
+    photo.className = 'fresh-print'
+    photo.setAttribute('aria-label','看刚挂上墙的定格，' + print.stamp)
+    const image = new Image()
+    image.alt = ''
+    image.src = print.url
+    photo.append(image, '已挂墙 · ' + print.stamp)
+    screen.querySelector('.fresh-print')?.remove()
+    screen.append(photo)
+    cue('catch', .26, -.22, 0, 1.42)
+    cue('sheet', .23, -.37, .11)
+    clearTimeout(fadePrint)
+    fadePrint = setTimeout(() => {
+      if (photo.matches(':focus-visible')) photo.addEventListener('blur', () => photo.remove(), {once:true})
+      else photo.remove()
+    }, 3200)
+  }
   const mode = () => {
     const single = !continuousPlayback()
     cycleButton.textContent = single ? '单次放映' : cycling() ? lineup.first ? '按片单放' : '自动连播' : '单片循环'
@@ -89,6 +193,11 @@ export function screening(body, route, ui) {
   }
   function mount() {
     if (!isFilm()) {
+      clearTimeout(fadePrint)
+      pendingShot?.()
+      pendingShot = null
+      wheel?.close()
+      wheel = null
       if (release) release()
       release = null
       if (bili) {
@@ -104,8 +213,11 @@ export function screening(body, route, ui) {
     } else if (!release) {
       screen.innerHTML = '<div class="loft-panel-tv-actions"><button type="button" data-tv-play>播放</button>' +
         '<input type="range" aria-label="播放进度（秒）" step="0.1" min="0" value="0" disabled>' +
+        '<button type="button" data-snap hidden disabled aria-keyshortcuts="P" title="把这一帧挂到墙上（P）">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>挂这一帧</button>' +
         '<span role="status" data-tv-status></span></div>'
       release = enlargeTelevision(screen)
+      wheel = jogWheel(screen)
     }
     paint()
   }
@@ -121,7 +233,8 @@ export function screening(body, route, ui) {
     const btn = ev.target.closest('button')
     if (!btn) return
     const data = btn.dataset
-    if ('live' in data) {
+    if ('snap' in data) pin()
+    else if ('live' in data) {
       if (bili) return
       bili = true
       mount()
@@ -134,12 +247,19 @@ export function screening(body, route, ui) {
     else if ('skip' in data) choose(dialIndex(Number(data.skip)))
   }
   const unlisten = listen(body.parentElement, (ev) => {
-    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey ||
-        ev.target.matches('input') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return
+    if (ev.key.toLowerCase() === 'p' && !ev.repeat) return pin()
+    if (ev.key === ',' || ev.key === '.') return wheel?.nudge(ev.key === ',' ? -1 : 1)
+    if (ev.target.matches('input') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
     ev.preventDefault()
     choose(dialIndex(ev.key === 'ArrowLeft' ? -1 : 1))
   })
   const update = () => {
+    pendingShot?.()
+    pendingShot = null
+    wheel?.paint()
+    screen.querySelector('.fresh-print')?.remove()
+    clearTimeout(fadePrint)
     if (isFilm()) {
       const hash = '#tv=' + stationId(channels[station()])
       if (location.hash !== hash) ui.replace(hash)
@@ -154,6 +274,9 @@ export function screening(body, route, ui) {
   motion.observe(document.documentElement, { attributeFilter: ['data-motion'] })
   navigator.connection?.addEventListener?.('change', mode)
   return () => {
+    clearTimeout(fadePrint)
+    pendingShot?.()
+    wheel?.close()
     off()
     motion.disconnect()
     navigator.connection?.removeEventListener?.('change', mode)
@@ -165,25 +288,43 @@ export function screening(body, route, ui) {
   }
 }
 
-export function framed(body) {
+export function framed(body, route, ui) {
   function draw() {
     const game = wallGame()
     const shot = onWall()
+    const still = wallStill()
     const url = print()
     const src = url === './assets/art-study/sora2-official-portrait.jpg'
       ? 'https://store.playstation.com/ja-jp/concept/10017650' : ''
-    body.innerHTML = '<figure class="loft-panel-poster portrait-wall"><a href="' + e(url) +
-      '" target="_blank" rel="noopener noreferrer"><img src="' + e(url) + '" alt="' + e(game.title) +
+    const tv = '#tv=' + game.id + (still ? '-at-' + still.token : '')
+    const caption = still?.url ? '实录定格　' + still.stamp : still?.state === 'loading' ? '正在冲印…' :
+      still?.state === 'deferred' ? '省流模式下暂用封面' : '暂时没取到这一帧'
+    body.innerHTML = '<figure class="loft-panel-poster portrait-wall">' +
+      (still ? '<a data-moment href="' + tv + '" aria-label="从 ' + still.stamp + ' 播放实录">' :
+        '<a href="' + e(url) + '" target="_blank" rel="noopener noreferrer">') +
+      '<img src="' + e(url) + '" alt="' + e(game.title) +
       (shot ? ' 个人截图' : ' 游戏挂画') + '"></a><figcaption><h3>' + e(game.title) + '</h3>' +
+      (still ? '<p class="film-time" role="status">' + caption + '</p>' : '') +
       (shot ? '<p>' + e(shot.caption || shot.date) + '</p>' : '') +
       '<div class="book-edges">' +
-      (game.film ? '<a href="#tv=' + game.id + '">看' + (game.film.src ? '实录' : game.film.scenes ? '片段' : '预告片') + '</a>' : '') +
+      (still ? '<a data-moment href="' + tv + '">从这帧播放</a>' :
+        game.film ? '<a href="' + tv + '">看' + (game.film.src ? '实录' : game.film.scenes ? '片段' : '预告片') + '</a>' : '') +
+      (still && !still.url && still.state !== 'loading' ? '<button data-develop>读取定格</button>' : '') +
       '<a href="' + boxLink(game.id) + '">打开游戏盒</a>' +
       '<a href="#frames">从相册换画</a>' +
-      (shot ? '<button data-take="' + e(game.id) + '" data-photo-id="">换回封面</button>' : '') +
+      (shot || still ? '<button data-take="' + e(game.id) + '" data-photo-id="">换回封面</button>' : '') +
       (pinned() ? '<button data-take="' + presented().id + '" data-follow>跟随电视</button>' : '') +
       (src ? '<a href="' + src + '" target="_blank" rel="noopener noreferrer">© Falcom ↗</a>' : '') +
       '</div></figcaption></figure>'
+    if (still) {
+      for (const link of body.querySelectorAll('[data-moment]')) link.onclick = (ev) => {
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return
+        ev.preventDefault()
+        ui.open('#tv=' + game.id, link)
+        replayPrint()
+      }
+      body.querySelector('[data-develop]')?.addEventListener('click',developWall)
+    }
   }
   draw()
   window.addEventListener('loft:change', draw)

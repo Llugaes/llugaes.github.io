@@ -1,6 +1,7 @@
-import { presented, exhibit, hang, lookup, hideTag, lineup, showTag } from './furniture.js?v=20'
+import { presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide } from './furniture.js?v=21'
 import { stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=20'
+import { takePicture } from './trailer.js?v=21'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.
@@ -19,6 +20,7 @@ export function carry(room, friend, open, putAway, goHome) {
   const rack = room.querySelector('.painted-rack')
   let drag, ignoreClick, overCover = false
   function tune() {
+    if (drag?.source === television) return
     const lifting = drag?.moved
     const photograph = lifting ? drag.shot?.url || drag.game.shots[0]?.url || drag.game.cover : box.dataset.photo
     const interested = lifting || overCover || box.matches(':focus-visible')
@@ -63,13 +65,13 @@ export function carry(room, friend, open, putAway, goHome) {
   document.addEventListener('pointerdown', (e) => {
     if (drag || e.button !== 0 || !e.isPrimary || !e.pointerType || e.ctrlKey || e.metaKey || e.shiftKey) return
     ignoreClick = null
-    const source = e.target.closest('.floor-case,.painted-rack a,.collection,.case-preview,[data-pick],.print-card:not(.reverse)')
+    const source = e.target.closest('.floor-case,.painted-rack a,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording]')
     if (!source) return
     const touch = e.pointerType === 'touch'
     const dialog = source.closest('dialog')
     if (touch && source.matches('[data-pick]')) return // horizontal paging on the shelf
     let game, shot
-    if (source === box) game = presented()
+    if (source === box || source === television) game = presented()
     else if (source.matches('.collection')) {
       if (!rack.inert) return
       // At phone scale the six spines share one hit area. The touched spine
@@ -112,13 +114,13 @@ export function carry(room, friend, open, putAway, goHome) {
     parent.append(ghost)
     hideTag()
     cue(shot ? 'sheet' : 'plastic', .31)
-    const play = game.film ? '放映' : '看画面'
+    const play = otherSide(game.id) ? (discFilm(game).src ? '放实录' : '放预告') : game.film ? '放映' : '看画面'
     const zones = [[picture, '挂画'], [television, play], [slot, '插入'], [pad, '开盒'], [big, '开盒']]
-    if (game.film && !shot) zones.push([stack, lineup.ids.includes(stationId(game.film)) ? '已在片单里' : '接着放'])
+    if (game.film && !shot) zones.push([stack, lineup.ids.includes(stationId(discFilm(game))) ? '已在片单里' : '接着放'])
     if (game.written) zones.push([coffee, '读游历'])
     if (game.shots.length && !shot) zones.push([album, '看截图'])
     drag.targets = []
-    for (const [el, label] of zones) {
+    for (const [el, label] of source === television ? [[picture, '挂在这里']] : zones) {
       if (el.hidden || !el.offsetWidth) continue
       drag.targets.push(el)
       el.dataset.destination = label
@@ -148,7 +150,15 @@ export function carry(room, friend, open, putAway, goHome) {
     const x = e.clientX - drag.x, y = e.clientY - drag.y
     if (!drag.moved) {
       if (Math.hypot(x, y) < (drag.touch ? 13 : 7)) return
-      if (drag.touch && drag.shot && Math.abs(x) > Math.abs(y)) return cancel() // swipe through photos
+      if (drag.source === television) {
+        // Leave horizontal swipes to the channel dial. Only pull a print
+        // once the gesture is clear, never read pixels on ordinary clicks.
+        if (y >= 0 || (drag.touch && Math.abs(x) > Math.abs(y) * 1.3)) return cancel()
+        const print = takePicture()
+        if (!print || print.film.gameId !== drag.game.id) return cancel()
+        drag.shot = print
+        cue('catch', .24, -.38, 0, 1.42)
+      } else if (drag.touch && drag.shot && Math.abs(x) > Math.abs(y)) return cancel() // swipe through photos
       begin()
     }
     const lean = Math.max(-11, Math.min(11, x / 19))
@@ -193,11 +203,16 @@ export function carry(room, friend, open, putAway, goHome) {
     }
     cancel()
     if (!zone) return
+    if (source === television) {
+      if (zone === picture && hang(game.id, '', shot)) view.dispatchEvent(new Event('loft:hang'))
+      return
+    }
     if (zone === stack) {
-      const id = stationId(game.film)
+      const id = stationId(discFilm(game))
       const added = lineup.add(id)
       cue(added ? 'plastic' : 'key', .27, -.2)
-      const note = (added ? '接着放 · ' : '已在片单里 · ') + game.title
+      const note = (added ? '接着放 · ' : '已在片单里 · ') + game.title +
+        (otherSide(game.id) ? discFilm(game).src ? ' · 实录' : ' · 预告' : '')
       const confirm = () => {
         showTag(stack, note)
         setTimeout(() => {

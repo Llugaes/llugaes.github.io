@@ -1,10 +1,11 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, number, original, validId } from './collection.js?v=15'
-import { tuneTelevision, continuousPlayback } from './trailer.js?v=19'
+import { tuneTelevision, continuousPlayback } from './trailer.js?v=21'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=20'
 import { Lineup } from './lineup.js?v=19'
 import { surfaceMatrix } from './compositions.js?v=15'
+import { readStill, develop } from './stills.js?v=21'
 
 const scene = document.querySelector('.vista')
 const view = scene.querySelector('.panorama')
@@ -12,6 +13,7 @@ const frame = scene.querySelector('.framed img')
 const box = scene.querySelector('.floor-case')
 const originalPrint = frame.getAttribute('src')
 const tv = scene.querySelector('.stereo')
+tv.draggable = false
 const key = 'loft-now-showing-v1'
 const motion = () => document.documentElement.dataset.motion === 'on'
 const settings = (() => {
@@ -29,11 +31,12 @@ if (visiting || gameLink) {
   Object.assign(settings, {
     current: requested?.gameId || (gameLink ? selection : original), inserted: true, rotation: true,
     program: channels.indexOf(requested), wall: visiting ? read('wall') : '', photo: visiting ? read('photo') : '',
+    still: visiting ? read('still') : '',
     upcoming: (url.searchParams.get('next') || '').split('.'), hold: url.searchParams.get('hold') === '1', waiting: '',
   })
   url.searchParams.delete('next')
   url.searchParams.delete('hold')
-  if (visiting) for (const param of ['bay','wall','photo']) url.searchParams.delete(param)
+  if (visiting) for (const param of ['bay','wall','photo','still']) url.searchParams.delete(param)
   url.searchParams.delete('play')
   try { history.replaceState(history.state, '', url.href) } catch {}
 }
@@ -47,8 +50,26 @@ const prints = [...document.querySelectorAll('.reel figure')].map((row) => ({
 }))
 const programs = books(null, prints)
 export const lineup = new Lineup(settings.upcoming, settings.hold)
+// A personal replay and a PV can share a box. Remember a deliberate choice
+// in this tab. The dial, the physical slot and the rug use the same edition.
+const paired = new Map(channels.filter(show => byId.get(show.gameId) !== show).map(show => [show.gameId,show]))
+const flipped = new Set(Array.isArray(settings.flipped) ? settings.flipped.filter(id => paired.has(id)) : [])
+export const otherSide = id => paired.get(id)
+export const discFilm = game => flipped.has(game.id) ? paired.get(game.id) : game.film
+function rememberSide(id, show) {
+  if (!paired.has(id) || show?.gameId !== id) return false
+  if (paired.get(id) === show) flipped.add(id)
+  else flipped.delete(id)
+  return true
+}
+export function setSide(id, side) {
+  if (!rememberSide(id, byStation.get(side))) return false
+  save()
+  return true
+}
 let catalog = programs
 let current = original, photo = '', wall = '', program = 0
+let still, cancelDevelopment
 let rotation = settings.rotation !== false
 let inserted = false
 let waiting = ''
@@ -62,6 +83,7 @@ export const cycling = () => lineup.first ? !lineup.paused : rotation && !insert
 export const wallGame = () => lookup(wall) || presented()
 export const pinned = () => Boolean(wall)
 export const onWall = () => wallGame()?.shots.find((s) => s.id === photo)
+export const wallStill = () => still
 export function roomLink() {
   const link = new URL(location.href)
   link.search = link.hash = ''
@@ -75,15 +97,18 @@ export function roomLink() {
   }
   if (wall && lookup(wall)) {
     link.searchParams.set('wall', wall)
-    if (onWall()) link.searchParams.set('photo', photo)
+    if (still) link.searchParams.set('still', still.token)
+    else if (onWall()) link.searchParams.set('photo', photo)
   }
   return link.href
 }
-export const print = () => onWall()?.url || (wallGame().id === original ? originalPrint : art(wallGame().id))
+export const print = () => still?.url || still?.film.poster || onWall()?.url ||
+  (wallGame().id === original ? originalPrint : art(wallGame().id))
 function save() {
   try {
     sessionStorage.setItem(key, JSON.stringify({
-      current, program, photo, wall, rotation, inserted, upcoming: lineup.ids, hold: lineup.paused, waiting,
+      current, program, photo, wall, still:still?.token, flipped:[...flipped],
+      rotation, inserted, upcoming: lineup.ids, hold: lineup.paused, waiting,
     }))
   } catch {}
 }
@@ -138,7 +163,9 @@ scene.append(consoleSlot)
 function paintWall() {
   const g = wallGame()
   const link = frame.closest('a')
-  const isShot = !!onWall()
+  const isShot = !!onWall() || !!still
+  if (still) link.dataset.still = still.url ? 'ready' : still.state
+  else delete link.dataset.still
   link.classList.toggle('landscape-print', isShot)
   link.dataset.game = g.id
   const src = print()
@@ -146,6 +173,30 @@ function paintWall() {
   frame.alt = g.title + (isShot ? ' 游戏截图' : ' 游戏挂画')
   link.setAttribute('aria-label', '看墙上的《' + g.title + '》' + (isShot ? '截图' : '挂画'))
   link.dataset.tag = g.shots.length ? (isShot ? '墙上的相片' : '游戏挂画') + ' · 滚轮换画' : '墙上的画 · ' + g.title
+  if (still) {
+    frame.alt = g.title + ' 实录定格 ' + still.stamp
+    link.dataset.tag = '从 ' + still.stamp + ' 回到实录'
+    link.setAttribute('aria-label', '查看《' + g.title + '》的实录定格，' + still.stamp)
+  }
+}
+export function developWall() {
+  if (!still || (still.url && !still.verify) || cancelDevelopment) return
+  const print = still
+  print.state = 'loading'
+  cancelDevelopment = develop(print, (url, match) => {
+    cancelDevelopment = null
+    if (still !== print) return
+    if (print.verify) {
+      if (match) Object.assign(print,match)
+      print.verify = false
+      save()
+    } else print.url = url
+    print.state = print.url ? 'ready' : 'failed'
+    paintWall()
+    window.dispatchEvent(new Event('loft:print'))
+  })
+  paintWall()
+  window.dispatchEvent(new Event('loft:print'))
 }
 function swap(el) {
   if (!el || !motion()) return
@@ -156,11 +207,16 @@ function swap(el) {
 }
 // A deliberately hung print belongs to the wall. Neither its caption nor the
 // TV playhead should drift when its neighbour changes. Empty id follows the TV.
-export function hang(id = '', shot = '') {
+export function hang(id = '', shot = '', captured = null) {
   const g = id ? lookup(id) : presented()
   if (!g || (shot && !g.shots.some((s) => s.id === shot))) return false
+  if (captured && (captured.film.gameId !== id || !captured.url || shot)) return false
+  cancelDevelopment?.()
+  cancelDevelopment = null
+  still = captured
   wall = id
   photo = shot
+  if (still?.verify && !navigator.connection?.saveData) developWall()
   paintWall()
   swap(frame.closest('a'))
   save()
@@ -177,6 +233,8 @@ function label() {
   tuning.querySelector('b').textContent = mark
   tuning.querySelector('span').textContent = g.title
   tv.dataset.tag = (film ? filmLabel(film) : '游戏画面') + ' · ' + g.title
+  tv.toggleAttribute('data-recording',!!film?.src)
+  if (film?.src) tv.dataset.tag += ' · 往上拖到画框留一帧'
   tv.setAttribute('aria-label', '放大电视，' + tv.dataset.tag)
   box.href = boxLink(g.id)
   box.setAttribute('aria-label', '打开地上的《' + g.title + '》游戏盒')
@@ -207,16 +265,17 @@ frame.addEventListener('error', () => {
   const g = wallGame()
   if (frame.getAttribute('src') !== g.jacket && frame.getAttribute('src') !== originalPrint) frame.src = g.jacket
 })
-function air(id, index, play, pin = false, remember = true, queued = '') {
+function air(id, index, play, pin = false, remember = true, queued = '', seek) {
   const g = lookup(id)
   if (!g) return false
+  if (restored || gameLink || !Array.isArray(settings.flipped)) rememberSide(id, channels[index])
   restored = true
   const changed = current !== id
   current = id
   inserted = pin
   program = index
   waiting = queued
-  tuneTelevision(channels[program] || null, { play })
+  tuneTelevision(channels[program] || null, { play, seek })
   label()
   if (remember) save()
   if (changed) {
@@ -228,11 +287,15 @@ function air(id, index, play, pin = false, remember = true, queued = '') {
 export function exhibit(id, play = false) {
   const g = lookup(id)
   if (!g) return false
-  return air(g.id, channels.indexOf(g.film), play, true)
+  return air(g.id, channels.indexOf(discFilm(g)), play, true)
 }
-export function switchTo(i, play = false, pin = false) {
+export function switchTo(i, play = false, pin = false, seek) {
   const index = next(i, channels.length)
-  return air(channels[index].gameId, index, play, pin)
+  return air(channels[index].gameId, index, play, pin, true, '', seek)
+}
+export function replayPrint() {
+  if (!still) return false
+  return air(still.film.gameId, channels.indexOf(still.film), true, true, true, '', still.time)
 }
 // Explicitly choosing what to watch now is independent of what is on
 // the rug. Keep the box until a decoded frame reaches the screen. Failed
@@ -277,15 +340,20 @@ function refresh() {
       tuneTelevision(null)
       return
     }
-    restored = true
     if (saved) {
       const index = channels[settings.program]?.gameId === saved.id ? settings.program : channels.indexOf(saved.film)
       photo = validId(settings.photo) ? settings.photo : ''
       wall = validId(settings.wall) ? settings.wall : photo ? saved.id : ''
+      still = !photo && lookup(wall) ? readStill(wall, settings.still) : null
+      if (still) {
+        still.state = 'deferred'
+        if (!navigator.connection?.saveData) developWall()
+      }
       const loading = lineup.ids.includes(settings.waiting) && byStation.get(settings.waiting) === channels[index]
       air(saved.id, index, false, settings.inserted === true, !visiting, loading ? settings.waiting : '')
       return
     }
+    restored = true
     if (validId(settings.current)) {
       tuneTelevision(channels[program])
       if (gameLink) {
@@ -329,17 +397,32 @@ tv.addEventListener('keydown', (ev) => {
     hop(ev.key === 'ArrowRight' ? 1 : -1)
   }
 })
-let startX, startY
+let startX, startY, tap, began
 tv.addEventListener('touchstart', (event) => {
+  tv.removeAttribute('data-carried')
+  tap = event.touches.length === 1
   if (event.touches.length === 1) {
+    began = event.timeStamp
     startX = event.touches[0].clientX
     startY = event.touches[0].clientY
   } else startX = null
 }, { passive: true })
+tv.addEventListener('touchmove', (event) => {
+  const pt = event.touches[0]
+  if (event.touches.length !== 1 || Math.hypot(pt.clientX-startX,pt.clientY-startY)>10) tap = false
+}, { passive:true })
+tv.addEventListener('touchcancel', () => { startX = null }, { passive:true })
+tv.addEventListener('contextmenu', () => { startX = null })
 tv.addEventListener('touchend', (event) => {
-  if (startX == null || event.touches.length) return
+  if (startX == null || event.touches.length || tv.matches('[data-carrying],[data-carried]')) return
   const dx = event.changedTouches[0].clientX - startX
-  if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(event.changedTouches[0].clientY - startY) * 1.4) {
+  const dy = event.changedTouches[0].clientY - startY
+  // After a drag Chromium can suppress the next compatibility click even
+  // though it sends a complete tap. Never convert a swipe, hold-out or pinch.
+  if (tap && Math.hypot(dx,dy) <= 10 && event.cancelable && !event.defaultPrevented) {
+    event.preventDefault()
+    if (event.timeStamp - began < 550) tv.click()
+  } else if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.4) {
     if (event.cancelable) event.preventDefault()
     hop(dx < 0 ? 1 : -1)
   }

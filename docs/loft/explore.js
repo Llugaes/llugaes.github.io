@@ -1,5 +1,5 @@
 import { geometry } from './compositions.js?v=15'
-import { roomLink, hideTag, lineup } from './furniture.js?v=20'
+import { roomLink, hideTag, lineup } from './furniture.js?v=21'
 import { cue } from './sound.js?v=20'
 
 // The little star in the title is the key to the room. All of the marks
@@ -44,6 +44,8 @@ export function explore(room, view) {
     const rain = root.hasAttribute('data-rain')
     const night = root.dataset.light === 'off'
     const moving = root.dataset.motion === 'on'
+    const dial = matchMedia('(pointer:coarse)').matches ? '横滑换台' : '滚轮换台'
+    const print = moving && room.querySelector('.stereo[data-recording]')
     const sky = [plan.bounds[0] + plan.bounds[2] * .42, plan.cloud[1] + 30]
     const water = [plan.boat[0] + plan.boat[2] * .32, plan.boat[1]]
     const marks = [
@@ -54,8 +56,8 @@ export function explore(room, view) {
       ['[data-pet]', '按住摸摸头', -1, -.86],
       ['.painted-rack', '抽一盒', .7, 1],
       ['.line-stop', '抽张车票', .9, .88],
-      ['.stereo', matchMedia('(pointer:coarse)').matches ? '横滑换台' : '滚轮换台', -.7, .55],
-      ['.framed', '把相片挂在这', .92, -.86],
+      ['.stereo', print ? dial + ' · 上拖挂画' : dial, -.7, .55],
+      ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' : '把相片挂在这', .92, -.86],
       ['[data-pad]', '按住连打', -.8, 1],
       ['[data-headphones]', '听听客厅', -.8, -.84],
       !small && ['.tea', '翻游历', .84, -.86],
@@ -187,6 +189,8 @@ export function explore(room, view) {
     if (document.querySelector('dialog[open]')) unfold(false)
   }).observe(document.body, { subtree: true, attributeFilter: ['open'] })
   new MutationObserver(arrange).observe(root, { attributeFilter: ['data-light','data-rain','data-motion'] })
+  window.addEventListener('loft:change',arrange)
+  window.addEventListener('loft:print',arrange)
   lineup.addEventListener('change', () => {
     if (map.hidden) return
     copy.textContent = lineup.first ? '复制客厅和片单' : '复制客厅链接'

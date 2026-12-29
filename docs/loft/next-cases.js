@@ -1,8 +1,8 @@
 import { escapeHTML as e } from '../content.js'
 import { art, number } from './collection.js?v=15'
 import { byStation, filmLabel } from './programs.js?v=15'
-import { lineup, takeNext, station } from './furniture.js?v=20'
-import { continuousPlayback } from './trailer.js?v=19'
+import { lineup, takeNext, station } from './furniture.js?v=21'
+import { continuousPlayback } from './trailer.js?v=21'
 import { cue } from './sound.js?v=20'
 
 export function updateStackButton(parent) {
