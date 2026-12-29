@@ -613,19 +613,35 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.evaluate("""()=>{
           const pad=window.controllerCheck={index:0,connected:true,mapping:'standard',axes:[0,0],
             buttons:Array.from({length:16},()=>({pressed:false}))}
-          Object.defineProperty(navigator,'getGamepads',{value:()=>pad.connected?[pad]:[]})
+          pad.reads=0
+          Object.defineProperty(navigator,'getGamepads',{value:()=>{pad.reads++;return pad.connected?[pad]:[]}})
           window.dispatchEvent(new Event('gamepadconnected'))
         }""")
         page.wait_for_selector('.controller-hint')
         def press(index, ms=117):
-            page.evaluate("i=>controllerCheck.buttons[i].pressed=true",index)
+            # Slow software rendering can take more than one short press per
+            # frame. Verify that the browser sampled both edges of the button.
+            n=page.evaluate("i=>{controllerCheck.buttons[i].pressed=true;return controllerCheck.reads}",index)
             page.wait_for_timeout(ms)
-            page.evaluate("i=>controllerCheck.buttons[i].pressed=false",index)
+            page.wait_for_function('n=>controllerCheck.reads>n',arg=n)
+            n=page.evaluate("i=>{controllerCheck.buttons[i].pressed=false;return controllerCheck.reads}",index)
             page.wait_for_timeout(91)
+            page.wait_for_function('n=>controllerCheck.reads>n',arg=n)
         press(3)
         qa.apartment(page)
         press(9)
         expect(page.locator('.stereo')).to_have_attribute('data-pointed','')
+        first_row=spines(page)
+        press(8,450)
+        expect(page.locator('.display-shelf')).to_be_visible()
+        press(15)
+        expect(page.locator('[data-slot="1"]')).to_have_attribute('data-front','')
+        press(4)
+        assert spines(page)==[qa.SILK,qa.BLADE,*first_row[2:]]
+        press(2)
+        assert spines(page)==first_row
+        press(1)
+        expect(page.locator('.display-shelf')).to_be_hidden()
         press(6,520)
         expect(page.locator('.screen-face')).to_be_visible()
         expect(page.locator('.stereo')).to_have_attribute('data-pointed','')
@@ -635,6 +651,19 @@ def exercise(qa, browser, home, dest=None, only=''):
         press(3,650)
         qa.ready(page,'shelf')
         first=page.locator('[data-pick][aria-pressed=true]').get_attribute('data-pick')
+        press(8)
+        expect(page.locator('.display-shelf')).to_have_attribute('data-offered','')
+        press(2)
+        expect(page.locator('.display-shelf')).to_have_attribute('data-offered','')
+        press(15)
+        press(0)
+        expect(page.locator('[data-slot="1"]')).to_have_attribute('data-game',first)
+        press(2)
+        assert spines(page)==first_row
+        press(1)
+        qa.apartment(page)
+        press(3)
+        qa.ready(page,'shelf')
         press(15)
         expect(page.locator('[data-pick][aria-pressed=true]')).not_to_have_attribute('data-pick',first)
         press(14)
@@ -717,12 +746,20 @@ def exercise(qa, browser, home, dest=None, only=''):
         expect(page.locator('.calendar-day')).to_have_attribute('datetime','2026-10-05')
         press(1)
         qa.apartment(page)
+        press(8)
+        press(7)
+        assert page.evaluate('libraryCheck.lineup.ids')==[id for id in first_row if id!=qa.SILK]
+        press(1)
+        expect(page.locator('.display-shelf')).to_be_hidden()
         page.evaluate("""()=>{controllerCheck.connected=false
           window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'),{gamepad:controllerCheck}))}""")
         page.wait_for_selector('[data-pointed]',state='detached')
-        press(3)
+        reads=page.evaluate('controllerCheck.reads')
+        page.evaluate('controllerCheck.buttons[3].pressed=true')
+        page.wait_for_timeout(250)
+        assert page.evaluate('controllerCheck.reads')==reads
         qa.apartment(page)
-        qa.log('PASS simulated standard controller, deliberate activation, selection, held button, real 3D case, insert, TV and disconnect')
+        qa.log('PASS simulated controller, deliberate activation, View, swap, undo, batch queue, hold, 3D case, insert, TV, disconnect')
 
     def sky(page):
         qa.movie(page,'blade')
@@ -1840,12 +1877,427 @@ def exercise(qa, browser, home, dest=None, only=''):
         expect(page.locator('.framed')).to_have_attribute('data-still','ready')
         qa.log('PASS cabinet-selected official Steam trailer in projector, own recording, clean still')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv]:
+    shelf_key = 'loft-six-boxes-v1'
+    sora = 'steam-3920660'
+    sword = 'steam-3974650'
+
+    def spines(page):
+        return page.eval_on_selector_all('.painted-rack a','els=>els.map(e=>e.dataset.game)')
+
+    def shelf_row(page):
+        page.wait_for_function("Array.from(document.querySelectorAll('.rack-case img')).filter(e=>e.naturalWidth).length===6")
+        row = spines(page)
+        assert row == page.eval_on_selector_all('.rack-case','els=>els.map(e=>e.dataset.game)')
+        assert len(row)==len(set(row))==6
+        assert page.evaluate("""()=>[...document.querySelectorAll('.rack-case')].every((e,i)=>{
+          const a=document.querySelector('.painted-rack').children[i]
+          return a.hash==='#shelf='+e.dataset.game && e.hash==='#box='+e.dataset.game &&
+            e.querySelector('img').src.endsWith('/'+e.dataset.game+'.webp')
+        })""")
+        return row
+
+    def cabinet_box(page, game):
+        page.locator('.collection').click()
+        qa.ready(page,'shelf')
+        page.locator('.search-spine input').fill(game)
+        expect(page.locator('.case-preview')).to_have_attribute('href','#box='+game)
+
+    def shelve(page,game,where,cancel=False,phone=False):
+        x,y = center(page,'.case-preview')
+        u,v = center(page,'.painted-rack')
+        if phone:
+            session = page.context.new_cdp_session(page)
+            def finger(kind,x,y):
+                points=[] if kind=='touchEnd' else [dict(x=x,y=y,id=1)]
+                session.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=points))
+            finger('touchStart',x,y)
+            for i in range(1,12):
+                finger('touchMove',x+(u-x)*i/11,y+(v-y)*i/11)
+        else:
+            page.mouse.move(x,y)
+            page.mouse.down()
+            page.mouse.move(u,v,steps=12)
+        expect(page.locator('.display-shelf')).to_be_visible()
+        expect(page.locator('html[data-passing]')).to_have_count(1)
+        dest_case = '[data-slot="%d"]'%where
+        a,b = center(page,dest_case)
+        if phone:
+            for i in range(1,14):
+                finger('touchMove',u+(a-u)*i/13,v+(b-v)*i/13)
+        else:
+            page.mouse.move(a,b,steps=17)
+        expect(page.locator(dest_case)).to_have_attribute('data-front','')
+        expect(page.locator('.painted-rack')).to_have_class(re.compile('waiting'))
+        if dest:
+            qa.take_image(page,dest,'position-'+('phone' if phone else 'cover'))
+        if cancel:page.keyboard.press('Escape')
+        if phone:
+            finger('touchEnd',a,b)
+            session.detach()
+        else:page.mouse.up()
+        page.wait_for_function("!document.querySelector('.waiting,[data-passing],[data-carrying],.carried-edition,[data-lifting],[data-picking]')")
+        if cancel:
+            qa.ready(page,'shelf')
+            expect(page.locator('.search-spine input')).to_have_value(game)
+            expect(page.locator('.display-shelf')).to_be_hidden()
+        else:
+            qa.apartment(page)
+            expect(page.locator(dest_case)).to_have_attribute('data-game',game)
+            expect(page.locator('.display-shelf')).to_be_visible()
+            assert shelf_row(page)[where]==game
+
+    def rack(page):
+        qa.movie(page,'blade')
+        original=shelf_row(page)
+        # A player can start dragging during the opening spring, including
+        # the first slow frame after the 3D cabinet hands the pointer back.
+        def check_opening():
+            ok=page.evaluate("""()=>{
+              const tray=document.querySelector('.display-shelf')
+              const cells=[...tray.querySelectorAll('.rack-case')]
+              const moving=tray.getAnimations({subtree:true}).filter(a=>a.id==='shelf-open'||a.effect.target.matches('.tray-rail'))
+              if(!moving.length)return false
+              const measure=()=>cells.map(el=>{
+                const r=el.getBoundingClientRect()
+                return [r.left+r.width/2,r.top+r.height/2]
+              })
+              for(const a of moving)a.finish()
+              const points=measure()
+              const results=[0,55,145,255,330].map(t=>{
+                for(const a of moving){a.pause();a.currentTime=t}
+                const now=measure()
+                return points.every(([x,y],i)=>Math.hypot(x-now[i][0],y-now[i][1])<1 &&
+                  cells[i].contains(document.elementFromPoint(x,y)))
+              })
+              for(const a of moving)a.play()
+              return results.every(Boolean)
+            }""")
+            assert ok, 'opening the shelf shifted a pick target'
+        x,y=center(page,'.painted-rack a:first-child')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.wait_for_timeout(620)
+        page.mouse.up()
+        expect(page.locator('.display-shelf')).to_be_visible()
+        expect(page.locator('[data-slot="0"]')).to_be_focused()
+        qa.apartment(page)
+        page.wait_for_timeout(260)
+        pointer(page,'[data-slot="0"]','[data-slot="5"]',cancel=True)
+        assert shelf_row(page)==original
+        baseline = qa.movie(page,'blade')
+        page.eval_on_selector('#tv-video',"""v=>{
+            window.sorting = {screen:v,pauses:0}
+            v.addEventListener('pause',()=>sorting.pauses++)
+        }""")
+        page.mouse.move(*center(page,'[data-slot="0"]'))
+        page.mouse.down()
+        page.mouse.move(*center(page,'[data-slot="5"]'),steps=18)
+        assert not page.locator('.panorama[data-edition]').count(), 'sorting should not replace the film with a still'
+        running = qa.movie(page,'blade')
+        assert running[0]>baseline[0] and running[1]>baseline[1], (baseline,running)
+        page.mouse.up()
+        expect(page.locator('[data-slot="5"]')).to_have_attribute('data-on','')
+        qa.movie(page,'blade')
+        assert page.eval_on_selector('#tv-video','v=>v===sorting.screen && sorting.pauses===0')
+        assert shelf_row(page)==[original[5],*original[1:5],original[0]]
+        page.locator('[data-undo-shelf]').click()
+        assert shelf_row(page)==original
+        cabinet_box(page,sora)
+        shelve(page,sora,0,cancel=True)
+        shelve(page,sora,4)
+        assert shelf_row(page)==[*original[:4],sora,original[-1]]
+        qa.movie(page,'blade')
+        page.locator('[data-slot="4"]').click()
+        qa.open_box(page,sora).get_by_role('button',name='放回游戏柜').click()
+        qa.apartment(page)
+        page.keyboard.press('r')
+        check_opening()
+        pointer(page,'[data-slot="4"]','.console-slot')
+        qa.movie(page,'sora')
+        qa.coupled(page,sora)
+        expect(page.locator('.display-shelf')).to_be_hidden()
+        page.keyboard.press('c')
+        page.wait_for_selector('.screen-face')
+        page.keyboard.press('r')
+        page.wait_for_timeout(530)
+        pointer(page,'[data-slot="1"]','.screen-face')
+        qa.movie(page,'silk')
+        page.keyboard.press('r')
+        expect(page.locator('[data-slot="1"]')).to_have_attribute('data-on','')
+        page.wait_for_timeout(510)
+        pointer(page,'[data-slot="4"]','.framed')
+        expect(page.locator('.framed')).to_have_attribute('data-game',sora)
+        qa.movie(page,'silk')
+        page.keyboard.press('r')
+        page.wait_for_timeout(480)
+        pointer(page,'[data-slot="0"]','.stack')
+        assert page.evaluate('libraryCheck.lineup.ids')==[qa.BLADE]
+        page.keyboard.press('r')
+        page.keyboard.press('Escape')
+        expect(page.locator('.display-shelf')).to_be_hidden()
+        expect(page.locator('.screen-face')).to_be_visible()
+        qa.log('PASS hold a real spine, cancel and swap, cabinet to ledge, real open box, console, screen, frame and queue')
+
+    def rack_touch(page):
+        qa.movie(page,'blade')
+        original=shelf_row(page)
+        page.locator('.collection').tap()
+        qa.ready(page,'shelf')
+        qa.close(page)
+        def long_press():
+            x,y=center(page,'.collection')
+            session=page.context.new_cdp_session(page)
+            session.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=y,id=1)]))
+            page.wait_for_timeout(570)
+            session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+            session.detach()
+            page.wait_for_timeout(360)
+            expect(page.locator('.display-shelf')).to_be_visible()
+            qa.apartment(page)
+        long_press()
+        page.locator('[data-slot="0"]').tap()
+        qa.open_box(page,qa.BLADE).get_by_role('button',name='放回游戏柜').tap()
+        qa.apartment(page)
+        cabinet_box(page,sword)
+        shelve(page,sword,1,phone=True)
+        page.locator('[data-stow]').tap()
+        long_press()
+        assert shelf_row(page)==[original[0],sword,*original[2:]]
+        pointer(page,'[data-slot="1"]','.stereo',touch=True)
+        qa.movie(page,'sword')
+        page.keyboard.press('c')
+        page.wait_for_selector('.screen-face')
+        long_press()
+        pointer(page,'[data-slot="0"]','.screen-face',touch=True)
+        qa.movie(page,'blade')
+        page.set_viewport_size(dict(width=568,height=320))
+        page.wait_for_timeout(710)
+        long_press()
+        pointer(page,'[data-slot="1"]','.screen-face',touch=True)
+        qa.movie(page,'sword')
+        long_press()
+        page.locator('[data-original-shelf]').tap()
+        assert shelf_row(page)==original
+        page.locator('[data-stow]').tap()
+        qa.apartment(page)
+        qa.log('PASS touch tap vs hold, boxed game, drag to chosen slot, TV, portrait and landscape projection, reset')
+
+    def rack_keys(page):
+        qa.movie(page,'blade')
+        initial = shelf_row(page)
+        cabinet_box(page,sora)
+        search = page.locator('.search-spine input')
+        search.press('r')
+        expect(search).to_have_value(sora+'r')
+        search.fill(sora)
+        page.locator('.case-preview').focus()
+        page.keyboard.press('r')
+        qa.apartment(page)
+        expect(page.locator('.display-shelf')).to_have_attribute('data-offered','')
+        page.keyboard.press('ArrowLeft')
+        page.keyboard.press('Enter')
+        custom=[*initial[:5],sora]
+        assert shelf_row(page)==custom
+        expect(page.locator('[data-slot="5"]')).to_be_focused()
+        page.keyboard.press('Shift+ArrowRight')
+        assert shelf_row(page)==[sora,*initial[1:5],initial[0]]
+        page.keyboard.press('Backspace')
+        assert shelf_row(page)==custom
+        page.keyboard.press('Escape')
+        assert page.evaluate('k=>localStorage.getItem(k)',shelf_key)=='.'.join(custom)
+        page.reload(wait_until='domcontentloaded')
+        page.wait_for_selector('.rack-case',state='attached')
+        assert shelf_row(page)==custom
+        page.keyboard.press('r')
+        page.locator('[data-original-shelf]').click()
+        assert shelf_row(page)==initial
+        page.locator('[data-undo-shelf]').click()
+        assert shelf_row(page)==custom
+        page.keyboard.press('?')
+        expect(page.locator('.display-shelf')).to_be_hidden()
+        page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async link=>window.rowLink=link}})")
+        page.locator('[data-link]').click()
+        page.wait_for_function('typeof rowLink==="string"')
+        link=page.evaluate('rowLink')
+        assert parse_qs(urlsplit(link).query)['rack']==['.'.join(custom)]
+        local=list(reversed(initial))
+        page.evaluate('([k,s])=>localStorage.setItem(k,s)',[shelf_key,'.'.join(local)])
+        page.goto(link,wait_until='domcontentloaded')
+        page.wait_for_selector('.rack-case',state='attached')
+        assert shelf_row(page)==custom
+        page.keyboard.press('r')
+        expect(page.locator('[data-original-shelf]')).to_have_text('回到我的')
+        page.keyboard.press('Shift+ArrowRight')
+        changed = shelf_row(page)
+        assert changed!=custom
+        assert parse_qs(urlsplit(page.url).query)['rack']==['.'.join(changed)]
+        page.reload(wait_until='domcontentloaded')
+        page.wait_for_selector('.rack-case',state='attached')
+        assert shelf_row(page)==changed
+        page.keyboard.press('r')
+        page.locator('[data-original-shelf]').click()
+        assert shelf_row(page)==local
+        assert page.evaluate('k=>localStorage.getItem(k)',shelf_key)=='.'.join(local)
+        assert 'rack=' not in page.url
+        page.goto(home+'?rack='+'.'.join([*initial[:5],'steam-999999999']),wait_until='domcontentloaded')
+        page.wait_for_function("document.querySelector('.rack-case') && !location.search.includes('rack=')")
+        assert shelf_row(page)==local
+        # A deliberate reset is shareable even when a friend has a different six.
+        page.keyboard.press('r')
+        page.locator('[data-original-shelf]').click()
+        assert shelf_row(page)==initial
+        page.keyboard.press('?')
+        page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async link=>window.rowLink=link}})")
+        page.locator('[data-link]').click()
+        page.wait_for_function('typeof rowLink==="string"')
+        default_link=page.evaluate('rowLink')
+        assert parse_qs(urlsplit(default_link).query)['rack']==['.'.join(initial)]
+        page.evaluate('([k,s])=>localStorage.setItem(k,s)',[shelf_key,'.'.join(local)])
+        page.goto(default_link,wait_until='domcontentloaded')
+        page.wait_for_selector('.rack-case',state='attached')
+        assert shelf_row(page)==initial
+        page.keyboard.press('r')
+        page.locator('[data-original-shelf]').click()
+        assert shelf_row(page)==local
+        qa.log('PASS keyboard choose and wrap, cancel, restore, reload, share, guest isolation, invalid game',link)
+
+    def rack_glide(page):
+        qa.movie(page,'blade')
+        row=shelf_row(page)
+        s=page.context.new_cdp_session(page)
+        def finger(kind,point=None):
+            points=[] if not point else [dict(x=point[0],y=point[1],id=1)]
+            s.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=points))
+        def slide(a,b,n=13):
+            for i in range(1,n+1):
+                finger('touchMove',[p+(q-p)*i/n for p,q in zip(a,b)])
+        for how in ['cancel','release','take']:
+            a=center(page,'.collection')
+            finger('touchStart',a)
+            page.wait_for_selector('.display-shelf[data-scanning]')
+            u=center(page,'[data-slot="4"]')
+            v=center(page,'[data-slot="1"]')
+            slide(a,u)
+            slide(u,v)
+            expect(page.locator('[data-slot="1"]')).to_have_attribute('data-front','')
+            if how=='cancel':
+                finger('touchCancel')
+                expect(page.locator('.display-shelf')).to_be_hidden()
+                qa.apartment(page)
+            if how=='release':
+                finger('touchEnd')
+                f=qa.open_box(page,qa.SILK)
+                assert page.evaluate('history.state.loftRoomsPanel.depth')==1
+                s.detach()
+                s=page.context.new_cdp_session(page)
+                f.get_by_role('button',name='放回游戏柜').tap()
+                qa.apartment(page)
+            if how=='take':
+                slide(v,center(page,'.console-slot'))
+                expect(page.locator('.carried-edition')).to_have_attribute('src',re.compile(qa.SILK))
+                expect(page.locator('.console-slot')).to_have_class(re.compile('waiting'))
+                assert not page.locator('.panorama[data-edition]').count()
+                qa.movie(page,'blade')
+                finger('touchEnd')
+                qa.movie(page,'silk')
+                qa.apartment(page)
+            assert shelf_row(page)==row
+            assert not page.locator('[data-scanning],[data-carrying],[data-picking],[data-lifting],.waiting').count()
+        s.detach()
+        qa.log('PASS continuous one-finger long press, browse across jackets, cancel, open or carry to console in one gesture')
+
+    def rack_queue(page):
+        initial=shelf_row(page)
+        still='switch-0100770008dd8000'
+        row=[qa.BLADE,qa.SILK,still,sora,sword,initial[-1]]
+        page.goto(home+'?motion=on&play='+qa.BLADE+'&next='+sword+'.'+qa.SILK+'&hold=1&rack='+'.'.join(row)+'#rack',wait_until='domcontentloaded')
+        qa.movie(page,'blade')
+        page.evaluate("async()=>{window.lib=await import('./loft/furniture.js?v=21');window.film=document.querySelector('#tv-video')}")
+        page.wait_for_function("lib.lookup('switch-0100770008dd8000') && lib.lookup('steam-1030300')?.shots.length")
+        assert shelf_row(page)==row
+        assert page.evaluate('lib.lineup.paused && !lib.lookup("switch-0100770008dd8000").film')
+        expect(page.locator('.display-shelf')).to_be_visible()
+        assert not urlsplit(page.url).fragment
+        page.locator('[data-run-row]').click()
+        expect(page.locator('.tray-head b')).to_have_text('已加 2 盒')
+        expected=[sword,qa.SILK,sora,initial[-1]]
+        assert page.evaluate('lib.lineup.ids')==expected
+        assert page.evaluate('lib.lineup.paused && !film.paused && film===document.querySelector("#tv-video")')
+        page.locator('[data-run-row]').click()
+        expect(page.locator('.tray-head b')).to_have_text('没有新片')
+        assert page.evaluate('lib.lineup.ids')==expected
+        assert page.evaluate('lib.setSide("steam-1030300","steam-1030300-pv")')
+        page.locator('[data-run-row]').click()
+        expect(page.locator('.tray-head b')).to_have_text('已加 1 盒')
+        assert page.evaluate('lib.lineup.ids')==[*expected,qa.SILK+'-pv']
+        assert page.evaluate('lib.lineup.paused && !film.paused && film===document.querySelector("#tv-video")')
+        page.wait_for_selector('.carried-edition',state='detached')
+        page.keyboard.press('Escape')
+        page.evaluate('film.currentTime=film.duration-.4')
+        page.wait_for_timeout(1350)
+        qa.movie(page,'blade')
+        assert page.evaluate('lib.lineup.paused && lib.lineup.ids[0]')==sword
+        page.evaluate('lib.lineup.hold(false);film.currentTime=film.duration-.57')
+        qa.movie(page,'sword')
+        assert page.evaluate('lib.lineup.ids')==[qa.SILK,sora,initial[-1],qa.SILK+'-pv']
+        qa.log('PASS ordered batch append, dedup, still-only, paused queue, paired PV, no retune and real next film')
+
+    def rack_data(page):
+        original=shelf_row(page)
+        personal=[*original[1:],original[0]]
+        missing='switch-0100770008dd8000'
+        guest=[missing,*original[1:]]
+        page.evaluate('([k,s])=>localStorage.setItem(k,s)',[shelf_key,'.'.join(personal)])
+        without_cache(page)
+        page.add_init_script("""const originalFetch=fetch
+          const gate=new Promise(resolve=>window.deliverLibrary=resolve)
+          window.fetch=async (uri,...params)=>{
+            if (String(uri).includes('journal-data.json')) await gate
+            const res=await originalFetch(uri,...params)
+            if (!String(uri).includes('journal-fallback.json')) return res
+            const data=await res.json()
+            data.games=data.games.filter(g=>g.id!=='switch-0100770008dd8000')
+            return Response.json(data)
+          }""")
+        page.emulate_media(reduced_motion='reduce')
+        page.goto(home+'?rack='+'.'.join(guest),wait_until='domcontentloaded')
+        expect(page.locator('html')).to_have_attribute('data-motion','off')
+        page.evaluate("async()=>{window.hub=await import('./loft/welcome.js?v=14')}")
+        page.wait_for_function("hub.journalForGame()?.mode==='bundled'")
+        page.keyboard.press('r')
+        expect(page.locator('.tray-head b')).to_have_text('正在取盒')
+        page.keyboard.press('Shift+ArrowRight')
+        assert page.evaluate('k=>localStorage.getItem(k)',shelf_key)=='.'.join(personal)
+        page.evaluate('deliverLibrary()')
+        page.wait_for_function("hub.journalForGame()?.mode==='live'")
+        assert shelf_row(page)==guest
+        page.keyboard.press('Shift+ArrowRight')
+        assert shelf_row(page)!=guest
+        assert page.evaluate('k=>localStorage.getItem(k)',shelf_key)=='.'.join(personal)
+        assert not page.evaluate("document.querySelector('.display-shelf').getAnimations({subtree:true}).length")
+        page.locator('[data-original-shelf]').click()
+        assert shelf_row(page)==personal
+        page.add_init_script("""const save=Storage.prototype.setItem
+          Storage.prototype.setItem=function(k,v){
+            if (k==='loft-six-boxes-v1') throw new DOMException('disabled','QuotaExceededError')
+            return save.call(this,k,v)
+          }""")
+        page.goto(home,wait_until='domcontentloaded')
+        page.wait_for_selector('.rack-case',state='attached')
+        page.evaluate('deliverLibrary()')
+        page.keyboard.press('r')
+        page.keyboard.press('Shift+ArrowLeft')
+        assert shelf_row(page)!=personal
+        expect(page.locator('.display-shelf p')).to_contain_text('这一页里可以继续摆放')
+        assert page.evaluate('k=>localStorage.getItem(k)',shelf_key)=='.'.join(personal)
+        qa.log('PASS preview during a delayed journal, no personal overwrite, reduced motion, denied local storage')
+
+    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data]:
         if only and only!=action.__name__:
             continue
         # Firefox suppresses mouse PointerEvents in touch-only emulation.
         hybrid = action==turn_bay and browser.browser_type.name=='chromium'
-        p = new(hybrid or action in (touch,day_phone,sofa_phone,turn_dark,reel_touch), action in (still,reel_modes), action==turn_bay)
+        p = new(hybrid or action in (touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide), action in (still,reel_modes), action==turn_bay)
         try:
             action(p)
             qa.track(p)

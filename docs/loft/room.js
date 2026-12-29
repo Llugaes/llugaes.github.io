@@ -4,10 +4,11 @@ import { playmate } from './player.js?v=18'
 import { journalForGame } from './welcome.js?v=14'
 import { drawPrize } from './ticket.js'
 import { placeFurniture } from './furniture.js?v=21'
-import { carry } from './carry.js?v=25'
+import { carry } from './carry.js?v=26'
+import { pullShelf } from './rack.js?v=26'
 import { navigate, place, close as goHome } from './rooms-panel.js?v=22'
-import { controller } from './controller.js?v=25'
-import { explore } from './explore.js?v=25'
+import { controller } from './controller.js?v=26'
+import { explore } from './explore.js?v=26'
 import { leafThrough } from './daybook.js?v=22'
 
 const root = document.documentElement
@@ -148,9 +149,10 @@ function ready() {
   document.fonts.ready.then(position)
   position()
 
-  carry(room, friend, navigate, place, goHome)
-  explore(room, view)
-  controller()
+  const shelf = pullShelf(room, goHome)
+  carry(room, friend, navigate, place, goHome, shelf)
+  explore(room, view, shelf.share)
+  controller(shelf)
   const slot = room.querySelector('.console-slot')
   view.addEventListener('loft:cartridge', (ev) => {
     if (!ev.detail?.insert || root.dataset.motion !== 'on') return

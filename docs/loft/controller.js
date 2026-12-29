@@ -9,7 +9,7 @@ const home = {
   '.screen-pull': '收放投影幕',
 }
 const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
-const commands = ['a','b','x','y','prev','next','snap','queue','','menu','','',...directions]
+const commands = ['a','b','x','y','prev','next','snap','queue','rack','menu','','',...directions]
 export function readPad(pad) {
   const down = (i) => pad.buttons[i]?.pressed
   const [x = 0, y = 0] = pad.axes
@@ -21,7 +21,7 @@ export function readPad(pad) {
   return result
 }
 
-export function controller() {
+export function controller(shelf) {
   if (!navigator.getGamepads) return
   const room = document.querySelector('.vista')
   const scene = document.querySelector('.loft-rooms-panel')
@@ -51,7 +51,7 @@ export function controller() {
     target.setAttribute('data-pointed', '')
     const name = Object.keys(home).find((s) => target.matches(s))
     const label = target.matches('.stack') && target.firstElementChild ? '片单和最近在玩' : home[name]
-    show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : '　 ·　 Y　游戏柜　 ·　 LT　投影　 ·　 LB / RB　换台'))
+    show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : '　 ·　 Y　游戏柜　 ·　 View　书架　 ·　 LT　投影　 ·　 LB / RB　换台'))
   }
   function aim(direction) {
     const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight'
@@ -83,7 +83,7 @@ export function controller() {
       else { clear(); show('已放下手柄') }
       return
     }
-    if (!connected || room.hasAttribute('data-lifting')) return
+    if (!connected || room.hasAttribute('data-picking')) return
     const arrow = directions.includes(input)
     if (document.documentElement.hasAttribute('data-writing')) {
       if (input === 'b') click(room.querySelector('[data-done]'))
@@ -100,6 +100,18 @@ export function controller() {
       if (input === 'b') ticket.close()
       if (input === 'a') click(ticket.querySelector('footer a'))
       if (input === 'x') click(ticket.querySelector('footer button'))
+      return
+    }
+    if (input === 'rack' && (!scene.open || scene.dataset.inside==='shelf')) {
+      shelf.invite()
+      return
+    }
+    if (!scene.open && shelf.active) {
+      if (input === 'b') shelf.stow(true)
+      else if (input === 'a') shelf.select()
+      else if (input === 'x') shelf.undo()
+      else if (input === 'queue') shelf.runRow()
+      else if (arrow || shoulder) shelf.shift(previous ? -1 : 1, shoulder)
       return
     }
     if (!scene.open) {
@@ -207,9 +219,14 @@ export function controller() {
       return show('方向键　移动　 ·　 X　爪印　 ·　 Y　撤销　 ·　 A　回放　 ·　 B　返回')
     }
     if (document.querySelector('.ticket[open]')) return show('A　读游历　 ·　 X　换一站　 ·　 B　返回')
+    if (!scene.open && shelf.active) {
+      clear()
+      return show(shelf.choosing ? '左右　选位置　 ·　 A　放上书架　 ·　 B　返回' :
+        '左右　挑盒　 ·　 A　开盒　 ·　 LB / RB　换位　 ·　 RT　整排接播　 ·　 X　撤回　 ·　 B　返回')
+    }
     if (!scene.open) return point(target?.offsetWidth ? target : room.querySelector('.stereo'))
     const line = {
-      shelf: '方向键　挑盒　 ·　 A　开盒　 ·　 X　放映　 ·　 Y　抽一盒　 ·　 RT　接播' +
+      shelf: '方向键　挑盒　 ·　 A　开盒　 ·　 X　放映　 ·　 Y　抽一盒　 ·　 RT　接播　 ·　 View　上架' +
         (scene.querySelector('[data-side]') ? '　 ·　 LT　换片源' : ''),
       playing: scene.querySelector('.on-the-rug') ? '左右　选片　 ·　 A　放映　 ·　 X　移出　 ·　 Y　暂停接播' : '',
       box: '方向键　转动　 ·　 A　取出或插入　 ·　 X　翻面　 ·　 Y　夹页',
@@ -224,6 +241,8 @@ export function controller() {
   const dialogs = new MutationObserver(guide)
   dialogs.observe(document.documentElement, { attributeFilter: ['data-writing'] })
   dialogs.observe(scene, { attributeFilter: ['open','data-inside'] })
+  dialogs.observe(room, { attributeFilter: ['data-shelf-out'] })
+  dialogs.observe(room.querySelector('.display-shelf'), { attributeFilter: ['data-offered'] })
   dialogs.observe(document.querySelector('.ticket'), { attributeFilter: ['open'] })
   function pads() {
     try { return [...navigator.getGamepads()] } catch { return [] }
@@ -243,7 +262,7 @@ export function controller() {
     const pressed = readPad(pad)
     // One action per frame. A simultaneous Back cancels Confirm. Consume the
     // whole chord so a held face button never fires in the next dialog.
-    const first = ['menu','b','a','x','y','prev','next','snap','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
+    const first = ['menu','b','rack','a','x','y','prev','next','snap','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
     const key = first || (now > repeat && directions.find((k) => pressed.has(k)))
     if (key) {
       repeat = now + (first ? 385 : 154)

@@ -4,10 +4,11 @@ import { cue } from './sound.js?v=20'
 import { takePicture } from './trailer.js?v=21'
 import { dropDate } from './dates.js?v=22'
 import { sideways } from './blind.js?v=25'
+import { placeAt } from './picks.js?v=26'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.
-export function carry(room, friend, open, putAway, goHome) {
+export function carry(room, friend, open, putAway, goHome, shelf) {
   const root = document.documentElement
   const view = room.querySelector('.panorama')
   const box = room.querySelector('.floor-case')
@@ -28,8 +29,11 @@ export function carry(room, friend, open, putAway, goHome) {
   function tune() {
     if (film(drag?.source)) return
     const lifting = drag?.moved
+    // The six covers already show which game is in hand. Keep the film
+    // running through a swap, a cancelled pull or a trip to the console.
+    const fromShelf = lifting && drag.source.matches('.rack-case,.painted-rack a,.collection')
     const photograph = lifting ? drag.shot?.url || drag.game.shots[0]?.url || drag.game.cover : box.dataset.photo
-    const interested = lifting || overCover || box.matches(':focus-visible')
+    const interested = lifting ? !fromShelf && drag.zone !== rack : overCover || box.matches(':focus-visible')
     if (interested && root.dataset.motion === 'on' && photograph && !room.hasAttribute('data-theater'))
       view.dataset.edition = photograph
     else delete view.dataset.edition
@@ -49,14 +53,16 @@ export function carry(room, friend, open, putAway, goHome) {
     const reach = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
     view.style.setProperty('--lift-lid', -18 - 39 * reach + 'deg')
   })
-  function cancel() {
+  function cancel(keepShelf = false) {
     if (!drag) return
-    const { source, id, moved, dialog, ghost, targets } = drag
+    const { source, id, moved, dialog, ghost, targets, browsing } = drag
     clearTimeout(drag.liftTimer)
     drag = null
     source.removeAttribute('data-carrying')
     room.removeAttribute('data-picking')
+    if (browsing) shelf.finish(keepShelf === true)
     if (moved) {
+      shelf.finish(keepShelf === true || source.matches('.rack-case'))
       ignoreClick = source
       ghost.remove()
       hideTag()
@@ -75,19 +81,19 @@ export function carry(room, friend, open, putAway, goHome) {
   document.addEventListener('pointerdown', (e) => {
     if (drag || e.button !== 0 || !e.isPrimary || !e.pointerType || e.ctrlKey || e.metaKey || e.shiftKey) return
     ignoreClick = null
-    const source = e.target.closest('.floor-case,.painted-rack a,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording],.screen-face[data-recording],[data-keepsake]')
+    const source = e.target.closest('.floor-case,.painted-rack a,.rack-case,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording],.screen-face[data-recording],[data-keepsake]')
     if (!source) return
+    if (source.matches('.rack-case') && shelf.choosing) return
     const touch = e.pointerType === 'touch'
     const dialog = source.closest('dialog')
     if (touch && source.matches('[data-pick]')) return // horizontal paging on the shelf
     let game, shot
     if (source === box || film(source)) game = presented()
     else if (source.matches('.collection')) {
-      if (!rack.inert) return
       // At phone scale the six spines share one hit area. The touched spine
       // can still be pulled out. A tap opens the normal full-size cabinet.
       const rect = rack.getBoundingClientRect()
-      const i = Math.max(0, Math.min(5, Math.floor(6 * (e.clientX - rect.left) / rect.width)))
+      const i = placeAt(rect,e.clientX)
       game = lookup(rack.children[i]?.dataset.game)
     } else if (source.matches('[data-keepsake]')) {
       game = lookup(source.dataset.keepsake)
@@ -105,6 +111,13 @@ export function carry(room, friend, open, putAway, goHome) {
     drag = { source, dialog, game, shot, touch, id: e.pointerId, x: e.clientX, y: e.clientY }
     room.setAttribute('data-picking','')
     source.setPointerCapture(e.pointerId)
+    if (source.matches('.painted-rack a,.collection')) drag.liftTimer = setTimeout(() => {
+      if (drag?.source !== source || drag.moved || !source.isConnected) return
+      ignoreClick = source
+      const index = placeAt(rack.getBoundingClientRect(),e.clientX)
+      drag.browsing = true
+      shelf.show(index)
+    }, 430)
     // A quick sideways swipe turns the album page. A deliberate hold lifts
     // the picture first, so a target at the same height remains reachable.
     if (touch && source.matches('.print-card')) drag.liftTimer = setTimeout(() => {
@@ -117,6 +130,22 @@ export function carry(room, friend, open, putAway, goHome) {
       begin()
       floatAt(e)
     }, 330)
+  })
+  // A fast sweep across the cases is not a browser fling. Consume just
+  // that one-finger movement so it can't swallow the next tap in the box.
+  for (const surface of [rack,room.querySelector('.collection')]) {
+    surface.addEventListener('touchmove',e=>{
+      if (drag?.browsing && e.touches.length === 1 && e.cancelable) e.preventDefault()
+    },{passive:false})
+  }
+  // Touch releases on a link can synthesize a mousedown before the click.
+  // Keep that event from focusing the painted rack and dismissing the
+  // enlarged row that the same long press just opened.
+  document.addEventListener('mousedown', (e) => {
+    if (shelf.active && ignoreClick?.contains(e.target)) e.preventDefault()
+  },true)
+  document.addEventListener('contextmenu', (e) => {
+    if (e.pointerType === 'touch' && e.target.closest('.collection,.painted-rack a,.rack-case')) e.preventDefault()
   })
   document.addEventListener('click', (e) => {
     if (ignoreClick && e.detail && (ignoreClick.contains(e.target) || e.target === document.querySelector('dialog[open]'))) {
@@ -145,7 +174,7 @@ export function carry(room, friend, open, putAway, goHome) {
     cue(shot ? 'sheet' : 'plastic', .31)
     const play = otherSide(game.id) ? (discFilm(game).src ? '放实录' : '放预告') : game.film ? '放映' : '看画面'
     const zones = [[picture, '挂画'], [television, play], [slot, '插入'], [pad, '开盒'], [big, '开盒']]
-    if (!shot) zones.push(screen.hidden ? [pull, '拉幕放映'] : [screen, play])
+    if (!shot) zones.push(screen.hidden ? [pull, '拉幕放映'] : [screen, play], [rack,'放上书架'])
     if (game.film && !shot) zones.push([stack, lineup.ids.includes(stationId(discFilm(game))) ? '已在片单里' : '接着放'])
     if (game.written) zones.push([coffee, '读游历'])
     if (game.shots.length && !shot) zones.push([album, '看截图'])
@@ -161,9 +190,20 @@ export function carry(room, friend, open, putAway, goHome) {
   function dropZone(e) {
     // When a native dialog is open the scene is inert, so hit-test against
     // the fixed illustrated planes instead of the element over the backdrop.
+    if (drag.targets.includes(rack)) {
+      // Pulling a small spine free shouldn't instantly fan the whole rack
+      // out over another destination. Let it clear the spines first.
+      if (!drag.cleared && drag.source.matches('.painted-rack a,.collection')) {
+        const r = rack.getBoundingClientRect()
+        drag.cleared = e.clientX < r.left-12 || e.clientX > r.right+12 ||
+          e.clientY < r.top-12 || e.clientY > r.bottom+12
+      } else drag.slot = shelf.target(e,drag.game,drag.source.matches('.rack-case'))
+      if (drag.slot >= 0) return rack
+    }
     const pad = drag.touch ? 11 : 2
     let best, distance = Infinity
     for (const el of drag.targets) {
+      if (el === rack) continue
       const r = el.getBoundingClientRect()
       const dx = Math.abs(e.clientX - r.left - r.width / 2)
       const dy = Math.abs(e.clientY - r.top - r.height / 2)
@@ -185,6 +225,22 @@ export function carry(room, friend, open, putAway, goHome) {
   }
   document.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return
+    if (drag.browsing) {
+      // Keep the original pointer captured while a finger runs along the
+      // enlarged covers. Only leaving the row takes a box into the room.
+      const game = shelf.browse(e)
+      if (game) {
+        drag.chosen = game.id
+        drag.lastY = e.clientY
+        return
+      }
+      if (!drag.chosen || Math.abs(e.clientY-drag.lastY) < (drag.touch ? 9 : 4)) return
+      drag.game = lookup(drag.chosen)
+      if (!drag.game || !shelf.active) return cancel()
+      drag.browsing = false
+      shelf.finish(false)
+      begin()
+    }
     const x = e.clientX - drag.x, y = e.clientY - drag.y
     if (!drag.moved) {
       if (Math.hypot(x, y) < (drag.touch ? 13 : 7)) return
@@ -214,7 +270,9 @@ export function carry(room, friend, open, putAway, goHome) {
       ') perspective(460px) rotateY(-21deg) rotateZ(' + lean + 'deg)'
     const zone = !drag.touch || drag.travelled ? dropZone(e) : null
     if (zone !== drag.zone) {
+      const changedShelf = zone === rack || drag.zone === rack
       drag.zone = zone
+      if (changedShelf) tune()
       for (const el of drag.targets) el.classList.toggle('waiting', el === zone)
       if (zone) cue('key', .14, e.clientX / innerWidth - .5, 0, 1.16)
     }
@@ -239,6 +297,17 @@ export function carry(room, friend, open, putAway, goHome) {
   }
   document.addEventListener('pointerup', (e) => {
     if (!drag || e.pointerId !== drag.id) return
+    if (drag.browsing) {
+      const chosen = drag.chosen && shelf.browse(e)
+      cancel(true)
+      const origin = e.target
+      // Let the touchend on the captured spine finish before installing
+      // the full-screen iframe that will receive the next gesture.
+      if (chosen) requestAnimationFrame(() => {
+        if (shelf.active && !drag && lookup(chosen.id)) open('#box=' + chosen.id, origin)
+      })
+      return
+    }
     const { game, shot, moved, source, dialog } = drag
     const zone = moved && (!drag.touch || drag.travelled) && dropZone(e)
     if (zone === picture || zone === slot || film(zone) || zone === pull || zone === stack) land(drag.ghost, zone)
@@ -246,8 +315,18 @@ export function carry(room, friend, open, putAway, goHome) {
       source.setAttribute('data-carried', '')
       setTimeout(() => source.removeAttribute('data-carried'), 180)
     }
-    cancel()
+    const targetSlot = drag.slot
+    cancel(zone === rack)
     if (!zone) return
+    if (zone === rack) {
+      const move = () => shelf.land(game,targetSlot)
+      if (dialog) {
+        dialog.addEventListener('close', move, {once:true})
+        goHome()
+      } else move()
+      return
+    }
+    if (source.matches('.rack-case')) shelf.stow()
     if (film(source)) {
       if (zone === picture && hang(game.id, '', shot)) view.dispatchEvent(new Event('loft:hang'))
       return

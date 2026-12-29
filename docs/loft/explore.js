@@ -1,10 +1,10 @@
 import { geometry } from './compositions.js?v=25'
-import { roomLink, hideTag, lineup } from './furniture.js?v=21'
+import { hideTag, lineup } from './furniture.js?v=21'
 import { cue } from './sound.js?v=20'
 
 // The little star in the title is the key to the room. All of the marks
 // point to the real objects. No duplicate navigation or click-through layer.
-export function explore(room, view) {
+export function explore(room, view, roomLink) {
   const root = document.documentElement
   const title = room.querySelector('h1')
   const star = document.createElement('button')
@@ -52,16 +52,16 @@ export function explore(room, view) {
     const marks = [
       ['.floor-case', '拖到主机里', -1, -.8],
       ['.screen-pull', projecting ? '收起投影幕 · C' : '拉下投影幕 · C', .7, -.9],
+      ['.painted-rack', small || matchMedia('(pointer:coarse)').matches ? '长按抽盒' : '长按拉出书架 · R', .7, 1],
       ['.stack', lineup.first ? '调整接播顺序' : '摞上去接着放', -1, .93],
       projecting && ['.screen-face', print ? '按住拖到画框留一帧' : '拖一盒过来放映', .73, -.82],
       projecting && ['.disc-dial', '转光盘找画面', -.72, -.86],
       !projecting && moving && [sky, rain ? '轻点留爪印 · 划开水汽' : '横拖天空换昼夜', -.6, -1],
       ['[data-weather]', rain ? '点云放晴' : '点云下雨', .8, -.85],
       ['[data-pet]', '按住来回摸头', -1, -.86],
-      ['.painted-rack', '抽一盒', .7, 1],
+      ['.stereo', print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
       !small && ['.today', '翻看评测和截图的日期', -.8, -.85],
       ['.line-stop', '抽张车票', .9, .88],
-      ['.stereo', print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
       ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' : '把相片挂在这', .92, -.86],
       ['[data-pad]', '按住连打 · 左右压手柄', -.8, 1],
       moving && ['[data-poke=near]', '戳戳肉垫', .7, 1],
@@ -90,7 +90,12 @@ export function explore(room, view) {
       const w = tag.offsetWidth, h = tag.offsetHeight
       const space = Math.min(span * 1.52, span * .79 + (rect?.height || 0) * .28)
       let ok = false
-      for (const [a, b] of [[dx,dy],[-dx,dy],[dx,-dy],[-dx,-dy],[0,-1.65],[0,1.65]]) {
+      const anchors = [[dx,dy],[-dx,dy],[dx,-dy],[-dx,-dy],[0,-1.65],[0,1.65]]
+      if (target === '.painted-rack') {
+        const cat = room.querySelector('[data-pet]').getBoundingClientRect()
+        anchors.unshift([0,(cat.top - cy - h/2 - 12)/space])
+      }
+      for (const [a, b] of anchors) {
         const left = Math.min(width - w - 8, Math.max(8, cx + a * (span + w / 2) - w / 2))
         const top = cy + b * space - h / 2
         if (top < 6 || top + h > height - 8 || collides(left,top,w,h)) continue
@@ -178,7 +183,7 @@ export function explore(room, view) {
   document.addEventListener('pointermove', rest, { passive: true })
   document.addEventListener('keydown', (ev) => {
     if (root.hasAttribute('data-writing') || ev.defaultPrevented || ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey ||
-        room.hasAttribute('data-lifting') || document.querySelector('dialog[open]')) return
+        room.hasAttribute('data-picking') || document.querySelector('dialog[open]')) return
     if (ev.key === 'Escape') {
       if (!map.hidden) dismiss()
       else if (!back.hidden) scenery(false)

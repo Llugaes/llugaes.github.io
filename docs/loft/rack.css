@@ -1,0 +1,306 @@
+/* The whole ledge pulls out from the six painted spines. All movement is
+   on the jackets and their supporting rail, never the slot hit boxes. */
+.vista .display-shelf {
+  position:absolute;
+  width:clamp(308px,min(48vw,72svh),790px);
+  max-width:var(--max-rail,calc(100% - 12px));
+  z-index:6;
+  color:#fff1d9;
+  font:500 clamp(12px,1vw,16px)/1.4 var(--body);
+  isolation:isolate;
+  --brass:#f6cd88;
+  --pad:clamp(9px,1.32vw,22px);
+}
+.display-shelf[data-away] { opacity:.08; pointer-events:none }
+[data-motion=on] .display-shelf {transition:opacity .16s}
+.loft-rooms-panel .case-preview:is(:hover,:focus-visible)::after {content:'拖回客厅 · R 上架'}
+html[data-passing][data-apartment] .vista > .display-shelf {opacity:1}
+.tray-rail {
+  position:relative;
+  isolation:isolate;
+  padding:5px var(--pad) 0;
+  border:1px solid transparent;
+}
+.tray-wood {
+  position:absolute;
+  inset:-1px;
+  z-index:-1;
+  pointer-events:none;
+  transform-origin:var(--hinge-x) var(--hinge-y);
+  background:
+    linear-gradient(90deg,#351d26bf,transparent 16% 80%,#2e182c99),
+    radial-gradient(ellipse at 56% 5%,#593441,transparent 80%),
+    linear-gradient(#271932,#211627 64%,#0d1023);
+  border:1px solid #9a6650;
+  border-radius:10px 10px 6px 6px;
+  box-shadow:inset 0 2px 0 #fed3937a,inset 0 5px 0 #713f39,
+    inset 0 7px 12px #090825, inset 0 -22px 37px #0d0b22b8,
+    0 5px 0 #402033, 0 6px 0 #a56340, 0 21px 42px -6px #070520df;
+}
+.tray-wood::before {
+  content:'';
+  display:block;
+  position:absolute;
+  inset:4px 8px auto;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#f2c19077,transparent);
+}
+.tray-head {display:flex; align-items:center;gap:9px;min-height:45px}
+.tray-head>div {flex:1;display:flex;align-items:center;min-width:0;gap:13px}
+.tray-head strong {font-size:1.08em;font-weight:540;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tray-head b {color:var(--brass);font-size:.93em;letter-spacing:.08em;flex:none}
+.tray-head button {
+  flex:none;
+  font:inherit;
+  min-height:36px;
+  min-width:29px;
+  color:#ffdfa6;
+  text-decoration:underline;
+  text-underline-offset:5px;
+  text-decoration-color:#cb885a80;
+}
+.tray-head button:is(:hover,:focus-visible){color:white}
+.tray-head [data-run-row] {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  text-decoration:none;
+  font-weight:650;
+}
+.tray-head [data-run-row][hidden] { display:none }
+.tray-head [data-run-row] svg {
+  width:21px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.tray-head [data-run-row] svg path+path {fill:currentColor}
+.display-shelf[data-slim] .tray-head [data-run-row] span {display:none}
+.display-shelf[data-slim] .tray-head [data-run-row] {justify-content:center}
+.display-shelf[data-slim] .tray-head>div {gap:5px}
+.display-shelf[data-slim] .tray-head b {letter-spacing:0}
+@media (max-width:480px) {
+  .tray-head [data-run-row] span {display:none}
+  .tray-head [data-run-row] {justify-content:center}
+}
+.tray-head [data-stow] {
+  width:33px;
+  background:radial-gradient(closest-side,#311823,#271723 78%,#a87355 80%,#d7ad7580 84%,transparent 87%);
+  font-size:21px;
+  text-decoration:none;
+  margin-right:-4px;
+}
+.trays {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  position:relative;
+  padding-top:clamp(13px,1.2vw,24px);
+  perspective:900px;
+}
+.trays::before {
+  content:'';
+  position:absolute;
+  inset:auto calc(var(--pad) * -1) 7px;
+  height:clamp(25px,2vw,36px);
+  background:
+    linear-gradient(91deg,#542b32,transparent 30%,#6132326b 55%,transparent 93%,#57242e),
+    linear-gradient(#8a4736,#ce8650 18%,#fcd596 19%,#d89758 24%,#562f30 29%,#834432 74%,#432330);
+  border:1px solid #be8157;
+  border-radius:2px;
+  box-shadow:0 5px 8px #080819ad;
+  pointer-events:none;
+}
+.vista .rack-case {
+  --plastic:#495996;
+  position:relative;
+  display:grid;
+  place-items:center;
+  padding:0;
+  text-decoration:none;
+  touch-action:none;
+  -webkit-touch-callout:none;
+  cursor:grab;
+  min-height:44px;
+  outline-offset:0;
+}
+.vista .rack-case[data-platform=switch]{--plastic:#c82d30}
+.vista .rack-case[data-platform=psn]{--plastic:#2162ab}
+.vista .rack-case:focus-visible { outline:none }
+.vista .rack-case:focus-visible span { box-shadow:0 0 0 2px #341832,0 0 0 3px #fff0be }
+.rack-case i {
+  pointer-events:none;
+  position:relative;
+  width:min(78%,var(--max-case) * .75);
+  aspect-ratio: 3/4;
+  border:2px solid var(--plastic);
+  border-top-width:4px;
+  border-radius:4px;
+  box-shadow:-3px 1px #152044,-4px 2px #483d5b, -2px 8px 6px -3px #0b082299;
+  transform-origin:50% 92%;
+  background:var(--plastic);
+  transform:perspective(460px) rotateY(-14deg) rotateX(-3deg);
+}
+.rack-case i::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  box-shadow:inset -1px 0 #ffffff52,inset 3px 0 #13132b73;
+  background:linear-gradient(118deg,#c8e4f52b,transparent 20%,#fffeec1a 41%,transparent 42%),
+    radial-gradient(ellipse at var(--gloss,15%) 17%,#fff6c61a,transparent 52%);
+}
+.rack-case[data-missing] i { background:linear-gradient(120deg,#8d4233,#331e34);overflow:hidden }
+.rack-case[data-missing] img { visibility:hidden }
+.rack-case[data-missing] i::after {
+  content:attr(data-name);
+  display:grid;
+  place-content:center;
+  padding:5%;
+  text-align:center;
+  font-weight:700;
+  font-size:.84em;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.vista .rack-case img {
+  display:block;
+  width:100%;
+  height:100%;
+  position:absolute;
+  inset:0;
+  border-radius:1px;
+  object-fit:cover;
+  object-position:50% 44%;
+}
+.rack-case span {
+  pointer-events:none;
+  display:grid;
+  place-items:center;
+  min-height:23px;
+  min-width:25px;
+  margin:4px 0 11px;
+  font:bold 12px/1 var(--body);
+  color:#fae1b8;
+  text-shadow:0 2px 2px #120d20;
+  font-variant-numeric:tabular-nums;
+}
+[data-motion=on] .rack-case i {
+  transition:transform .29s cubic-bezier(.22,.7,.22,1.14),filter .27s,opacity .25s;
+}
+.rack-case[data-front] i {
+  transform:perspective(430px) rotateY(var(--lean,4deg)) rotateZ(3deg) translateY(-9%) scale(1.14);
+  filter:brightness(1.15) drop-shadow(0 2px 7px #ffb65966);
+}
+.rack-case[data-front] span {
+  color:#3d1c22;
+  background:linear-gradient(100deg,#de8f43,#ffe49b 62%,#e49a51);
+  text-shadow:none;
+  border-radius:4px;
+  box-shadow:inset 0 1px #fff6c95c,0 1px 3px #120d20;
+}
+.rack-case[data-on] i::before {
+  content:'';
+  position:absolute;
+  inset:-9px 4% auto auto;
+  width:22%;
+  height:27%;
+  background:linear-gradient(113deg,#f0a120,#ffdd8c);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);
+  z-index:2;
+}
+.rack-case[data-carrying] i { opacity:.28 }
+[data-choosing] .rack-case[data-front] i {
+  transform:perspective(400px) translateY(-6%) rotateY(14deg) scale(.84);
+  filter:brightness(.61);
+  outline:3px dashed #ffd487;
+  outline-offset:4px;
+}
+.tray-rail p {
+  margin:2px auto 0;
+  padding:0 0 9px;
+  color:#e6d1bc;
+  text-align:center;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:max(11px,.91em);
+}
+[data-shelf-out] .painted-rack {filter:brightness(1.22) drop-shadow(-2px 0 7px #ffc45d99)}
+[data-shelf-out] .painted-rack a[data-tipped] {
+  transform:translate(-21%,-13%) rotateY(-23deg) scaleX(1.35);
+  filter:brightness(1.25);
+  box-shadow:0 0 6px #ffd784;
+}
+.vista[data-shelf-out][data-lifting] .painted-rack[data-destination]::after {opacity:0}
+.trays::after {
+  content:'';
+  position:absolute;
+  pointer-events:none;
+  left:calc(2px - var(--pad));
+  right:calc(2px - var(--pad));
+  bottom:12px;
+  height:11px;
+  background:
+    radial-gradient(circle at 6px 50%,#2b1621 1px,#efb775 1.5px,#aa643e 2px,transparent 3px),
+    radial-gradient(circle at calc(100% - 6px) 50%,#2b1621 1px,#efb775 1.5px,#aa643e 2px,transparent 3px);
+}
+.display-shelf[data-pocket] .trays::after {display:none}
+.vista[data-lifting] .painted-rack[data-destination]::after {left:29%}
+@media (max-width:860px){
+  .vista .display-shelf {width:min(500px,calc(100% - 20px))}
+}
+@media (max-width:520px),(max-height:480px) {
+  .vista .display-shelf {--pad:7px;width:min(426px,calc(100% - 14px))}
+  .tray-head {gap:7px;min-height:39px}
+  .tray-head>div {gap:8px}
+  .tray-head b {font-size:11px}
+  .tray-head strong {font-size:12px}
+  .rack-case i {border-width:1px 1px 1px 2px;border-radius:2px}
+  .rack-case span {min-height:19px; margin:6px 0 10px; font-size:10px}
+  .tray-rail p {padding-bottom:6px}
+  .vista[data-lifting] .painted-rack[data-destination]::after {left:auto;right:-4px;translate:none}
+}
+.display-shelf[data-compact] { --pad:7px; width:min(400px,calc(100% - 14px)) }
+.display-shelf[data-compact] .tray-rail p { display:none }
+.display-shelf[data-compact] .trays { padding-top:8px }
+.display-shelf[data-compact] .tray-head { min-height:34px; gap:6px }
+.display-shelf[data-slim] .tray-head { gap:3px }
+.display-shelf[data-slim]:not([data-pocket]) .tray-head>div {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
+}
+.display-shelf[data-slim]:not([data-pocket]) .tray-head b {
+  font-size:11px;
+  line-height:1.12;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.display-shelf[data-pocket][data-slim] .tray-head strong {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-height:1.12;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.display-shelf[data-compact] .tray-head button { min-height:32px }
+.display-shelf[data-compact] .tray-head b { font-size:11px }
+.display-shelf[data-compact] .rack-case span { margin:2px 0 9px; min-height:19px }
+.display-shelf[data-pocket] .trays { padding-top:1px; padding-bottom:5px }
+.display-shelf[data-pocket] .trays::before { bottom:0; height:7px }
+.display-shelf[data-pocket] .rack-case span { display:none }
+.display-shelf[data-pocket] .rack-case[data-front] i {transform:perspective(400px) rotateZ(2deg) scale(1.05)}
+.display-shelf[data-pocket] .rack-case[data-on] i::before {top:-2px}
+.display-shelf[data-pocket] .tray-head { min-height:30px }
+.display-shelf[data-pocket] .tray-head button { min-height:29px }
+.display-shelf[data-pocket] .tray-head [data-stow] { min-height:30px; line-height:1 }
+.display-shelf[data-pocket][data-slim] .tray-head b {display:none}
+.display-shelf[data-choosing][data-pocket] .tray-head b {display:block}
+.display-shelf[data-pocket] .rack-case:focus-visible i { outline:1px solid #ffebb5;outline-offset:2px }
+@media (forced-colors:active) {
+  .vista .rack-case:focus-visible { outline:2px solid Highlight }
+}
