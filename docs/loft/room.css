@@ -139,67 +139,65 @@ html:has(.ticket[open]) {
 .ticket footer button {
   padding: 7px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html[data-motion='on'] .ticket[open] .stub {
-    animation: snip 0.52s cubic-bezier(0.17, 0.82, 0.24, 1);
+html[data-motion='on'] .ticket[open] .stub {
+  animation: snip 0.52s cubic-bezier(0.17, 0.82, 0.24, 1);
+}
+@keyframes snip {
+  0% {
+    transform: perspective(850px) rotateX(-41deg) translateY(-14%) rotateZ(-5deg);
+    opacity: 0.45;
   }
-  @keyframes snip {
-    0% {
-      transform: perspective(850px) rotateX(-41deg) translateY(-14%) rotateZ(-5deg);
-      opacity: 0.45;
-    }
-    77% {
-      transform: perspective(850px) rotateX(4deg) translateY(0) rotateZ(1deg);
-    }
-    100% {
-      transform: none;
-      opacity: 1;
-    }
+  77% {
+    transform: perspective(850px) rotateX(4deg) translateY(0) rotateZ(1deg);
   }
-  html[data-motion='on'] :is(.now-art, .photo, .tearoff, .mod-photo, .pen) {
-    transition:
-      transform 0.37s cubic-bezier(0.2, 0.85, 0.22, 1),
-      box-shadow 0.49s;
-  }
-  html[data-motion='on'] [data-lift] {
-    transform: perspective(820px) rotateX(var(--tip-y, 0deg)) rotateY(var(--tip-x, 0deg)) translateZ(14px);
-    box-shadow:
-      var(--cast, 0) 18px 29px -14px #0d0c2c80,
-      0 4px 1px #1a163225;
-  }
-  html[data-motion='on'] .now-art[data-lift]::after,
-  html[data-motion='on'] .photo[data-lift]::after {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(
-      116deg,
-      transparent 0%,
-      #fff0c403 calc(var(--spot) - 29%),
-      #ffefcc2b var(--spot),
-      #dff2ff0a calc(var(--spot) + 17%),
-      transparent 100%
-    );
-    box-shadow: inset 0 0 0 1px #fffad85e;
-  }
-  .photo {
-    position: relative;
-  }
-  .panorama canvas[data-detail='pollen'] {
-    transform: translate3d(var(--light-x, 0), var(--light-y, 0), 0);
-    transition: transform 0.56s cubic-bezier(0.23, 0.83, 0.36, 1);
-  }
-  /* The beam, motes and kitten have independent depth. Never composite
-     an entire moving room to track a pointer by a couple of pixels. */
-  .panorama canvas[data-detail='moon'] {
-    transform: translate3d(var(--far-x, 0), var(--far-y, 0), 0);
-    transition: transform 0.62s cubic-bezier(0.23, 0.83, 0.36, 1);
-  }
-  html[data-motion='off'] .panorama canvas {
+  100% {
     transform: none;
+    opacity: 1;
   }
+}
+html[data-motion='on'] :is(.now-art, .photo, .tearoff, .mod-photo, .pen) {
+  transition:
+    transform 0.37s cubic-bezier(0.2, 0.85, 0.22, 1),
+    box-shadow 0.49s;
+}
+html[data-motion='on'] [data-lift] {
+  transform: perspective(820px) rotateX(var(--tip-y, 0deg)) rotateY(var(--tip-x, 0deg)) translateZ(14px);
+  box-shadow:
+    var(--cast, 0) 18px 29px -14px #0d0c2c80,
+    0 4px 1px #1a163225;
+}
+html[data-motion='on'] .now-art[data-lift]::after,
+html[data-motion='on'] .photo[data-lift]::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    116deg,
+    transparent 0%,
+    #fff0c403 calc(var(--spot) - 29%),
+    #ffefcc2b var(--spot),
+    #dff2ff0a calc(var(--spot) + 17%),
+    transparent 100%
+  );
+  box-shadow: inset 0 0 0 1px #fffad85e;
+}
+.photo {
+  position: relative;
+}
+.panorama canvas[data-detail='pollen'] {
+  transform: translate3d(var(--light-x, 0), var(--light-y, 0), 0);
+  transition: transform 0.56s cubic-bezier(0.23, 0.83, 0.36, 1);
+}
+/* The beam, motes and kitten have independent depth. Never composite
+   an entire moving room to track a pointer by a couple of pixels. */
+.panorama canvas[data-detail='moon'] {
+  transform: translate3d(var(--far-x, 0), var(--far-y, 0), 0);
+  transition: transform 0.62s cubic-bezier(0.23, 0.83, 0.36, 1);
+}
+html[data-motion='off'] .panorama canvas {
+  transform: none;
 }
 
 .piece {
@@ -327,15 +325,13 @@ html:has(.ticket[open]) {
   background: linear-gradient(110deg, #feeec634, transparent 52%, #f6e7d736);
   box-shadow: inset 0 2px #f5e3bd91;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html[data-motion='on'] .vista:has(.floor-case:is(:hover, :focus-visible):not([data-carrying])) .rug-model {
-    visibility: visible;
-    transition-delay: 0s;
-  }
-  html[data-motion='on']
-    .vista:has(.floor-case:is(:hover, :focus-visible):not([data-carrying]))
-    .rug-model
-    .jacket {
-    transform: rotateY(var(--lift-lid, -34deg));
-  }
+html[data-motion='on'] .vista:has(.floor-case:is(:hover, :focus-visible):not([data-carrying])) .rug-model {
+  visibility: visible;
+  transition-delay: 0s;
+}
+html[data-motion='on']
+  .vista:has(.floor-case:is(:hover, :focus-visible):not([data-carrying]))
+  .rug-model
+  .jacket {
+  transform: rotateY(var(--lift-lid, -34deg));
 }

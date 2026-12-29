@@ -1,7 +1,7 @@
 import { fitCase } from './carpet.js?v=7'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
-import { playmate } from './player.js?v=12'
-import { journalForGame } from './welcome.js?v=4'
+import { playmate } from './player.js?v=13'
+import { journalForGame } from './welcome.js?v=13'
 import { drawPrize } from './ticket.js'
 
 const root = document.documentElement
@@ -13,7 +13,6 @@ const toggle = room.querySelector('[data-player-switch]')
 const big = room.querySelector('[data-pet]')
 const pad = room.querySelector('[data-pad]')
 const canvas = document.querySelector('[data-companion]')
-const reduced = matchMedia('(prefers-reduced-motion:reduce)')
 const stop = room.querySelector('.line-stop')
 const ticket = document.querySelector('.ticket')
 
@@ -60,7 +59,7 @@ function ready() {
       ? '写于 ' + destination.date.replaceAll('-', '.')
       : '游戏游历'
     ticket.querySelector('a').href = destination.href
-    if (!reduced.matches && root.dataset.motion !== 'off')
+    if (root.dataset.motion === 'on')
       ticket.querySelector('section').animate(
         [
           { transform: 'perspective(800px) rotateX(-28deg) translateY(-10px)', opacity: 0.28 },
@@ -150,7 +149,7 @@ function ready() {
   let overCover = false
   function tune() {
     const interested = drag?.moved || overCover || box.matches(':focus-visible')
-    if (interested && !reduced.matches && root.dataset.motion === 'on' && photograph)
+    if (interested && root.dataset.motion === 'on' && photograph)
       view.dataset.edition = photograph
     else delete view.dataset.edition
   }
@@ -162,7 +161,6 @@ function ready() {
     })
   for (const type of ['focus', 'blur']) box.addEventListener(type, () => requestAnimationFrame(tune))
   new MutationObserver(tune).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
-  reduced.addEventListener('change', tune)
   const cancel = () => {
     if (!drag) return
     box.removeAttribute('data-carrying')
@@ -278,14 +276,13 @@ function illuminate() {
 document.addEventListener(
   'pointermove',
   (e) => {
-    if (e.pointerType !== 'mouse' || reduced.matches || root.dataset.motion !== 'on') return
+    if (e.pointerType !== 'mouse' || root.dataset.motion !== 'on') return
     pending = e
     if (!spotlight) spotlight = requestAnimationFrame(illuminate)
   },
   { passive: true }
 )
 new MutationObserver(flatten).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
-reduced.addEventListener('change', flatten)
 document.documentElement.addEventListener('pointerleave', flatten)
 window.addEventListener('blur', flatten)
 window.addEventListener('resize', flatten)

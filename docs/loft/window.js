@@ -1,7 +1,7 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
-import { television } from './television.js?v=11'
-import { clearTelevision, liveTelevision } from './trailer.js?v=11'
+import { television } from './television.js?v=13'
+import { clearTelevision, liveTelevision } from './trailer.js?v=13'
 import { recliner } from './lounge.js?v=11'
 import { habits } from './habits.js?v=11'
 import { tide } from './tide.js?v=11'
@@ -19,7 +19,6 @@ const pad = room.querySelector('[data-pad]')
 const lamp = room.querySelector('[data-lamp]')
 const pause = room.querySelector('[data-pause-scene]')
 const targeted = () => Number(root.dataset.light === 'off')
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const alt = sunset.alt
 const nightAlt = '月光照进阁楼，屏幕的光映在蛋白脸上，它还在通宵打游戏。'
 const cat = habits(targeted())
@@ -125,7 +124,7 @@ function stop() {
   frame = prev = 0
 }
 function alive() {
-  return scene && visible && !document.hidden && !paused && !reduced.matches && !room.inert && !modal
+  return scene && visible && !document.hidden && !paused && !room.inert && !modal
 }
 function animate(now) {
   frame = 0
@@ -147,7 +146,7 @@ function resume() {
 }
 function sync() {
   const dark = targeted()
-  const still = root.dataset.motion === 'off'
+  const still = root.dataset.motion !== 'on'
   const changed = still !== paused
   paused = still
   const animateLight = alive() && !changed
@@ -158,9 +157,9 @@ function sync() {
   view.setAttribute('role', 'img')
   view.setAttribute('aria-label', onlyMoon || (dark && moon.naturalWidth) ? nightAlt : alt)
   touch.setAttribute('aria-label', dark ? '摸摸通宵打游戏的蛋白' : '摸摸蛋白')
-  touch.hidden = reduced.matches || paused || !scene || !focus?.visible
-  pad.hidden = reduced.matches || paused || !scene || !controller?.visible
-  pause.hidden = !scene || reduced.matches
+  touch.hidden = paused || !scene || !focus?.visible
+  pad.hidden = paused || !scene || !controller?.visible
+  pause.hidden = !scene
   resume()
 }
 function position(button, rect, area) {
@@ -298,7 +297,6 @@ for (const image of [sunset, moon]) {
   image.addEventListener('load', resize)
   image.addEventListener('error', resize)
 }
-reduced.addEventListener('change', layout)
 window.addEventListener('resize', resize)
 const geometry = new ResizeObserver(resize)
 geometry.observe(view)

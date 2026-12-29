@@ -251,8 +251,7 @@ export function enlargeTelevision(body) {
     (!film.paused ||
       ((frame || state === 'loading') &&
         state !== 'blocked' &&
-        document.documentElement.dataset.motion !== 'off' &&
-        !matchMedia('(prefers-reduced-motion:reduce)').matches &&
+        document.documentElement.dataset.motion === 'on' &&
         !navigator.connection?.saveData))
   time.max = Number.isFinite(film.duration) ? film.duration : TV_CONFIG.durationSeconds
   time.value = film.currentTime

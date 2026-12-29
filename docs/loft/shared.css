@@ -491,24 +491,22 @@ html:not([data-motion]) [data-pause-scene] {
   animation: none !important;
   transition: none !important;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html[data-motion='on'] body {
-    transition:
-      color 0.47s,
-      background-color 0.62s;
+html[data-motion='on'] body {
+  transition:
+    color 0.47s,
+    background-color 0.62s;
+}
+html[data-motion='on'] [data-switch-light] .ico {
+  animation: rise 0.6s ease-out both;
+}
+@keyframes rise {
+  from {
+    opacity: 0.55;
+    transform: rotate(-42deg) scale(0.72);
   }
-  html[data-motion='on'] [data-switch-light] .ico {
-    animation: rise 0.6s ease-out both;
-  }
-  @keyframes rise {
-    from {
-      opacity: 0.55;
-      transform: rotate(-42deg) scale(0.72);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 @media (max-width: 640px) {
@@ -520,12 +518,9 @@ html:not([data-motion]) [data-pause-scene] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-pause-scene] {
-    display: none;
-  }
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion-opt-in]) *,
+  :root:not([data-motion-opt-in]) *::before,
+  :root:not([data-motion-opt-in]) *::after {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;

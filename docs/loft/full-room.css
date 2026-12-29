@@ -69,8 +69,8 @@
     mask-image: linear-gradient(90deg, transparent, #000 5% 95%, transparent);
   }
 }
-@media (max-aspect-ratio: 175/100) and (min-aspect-ratio: 1401/1000),
-  (max-aspect-ratio: 95/100) and (min-aspect-ratio: 701/1000),
+@media (max-aspect-ratio: 175/100) and (aspect-ratio > 7/5),
+  (max-aspect-ratio: 95/100) and (aspect-ratio > 7/10),
   (max-aspect-ratio: 54/100) {
   .vista::before {
     content: '';
@@ -102,7 +102,7 @@
   display: block;
   pointer-events: none;
 }
-@media (min-width: 1400px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 1400px) {
   [data-motion='on'] .panorama > canvas[data-detail='moon'],
   [data-motion='on'] .panorama > canvas[data-detail='flight'],
   [data-motion='on'] .panorama > canvas[data-detail='clouds'] {
@@ -218,10 +218,10 @@
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+[data-motion='on'] .below svg {
+  animation: ebb 2.5s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='on'] .below svg {
-    animation: ebb 2.5s ease-in-out infinite;
-  }
   html[data-motion='on'] {
     scroll-behavior: smooth;
   }
@@ -229,6 +229,80 @@
 @keyframes ebb {
   50% {
     transform: translateY(-3px);
+  }
+}
+/* Leave the still picture intact, with an explicit way to start it. */
+.vista .room-controls {
+  position: absolute;
+  right: max(14px, calc((100% - 1940px) / 2));
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+.vista .room-controls button {
+  position: static;
+  pointer-events: auto;
+}
+[data-pause-scene] span {
+  display: none;
+}
+[data-motion='off'] .vista [data-pause-scene] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 15px 0 11px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #141830;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: 0 3px 16px #05082155;
+  white-space: nowrap;
+}
+[data-motion='off'] .vista [data-pause-scene] span {
+  display: inline;
+}
+[data-motion='off'] .vista [data-pause-scene]::before {
+  width: 0;
+  height: 0;
+  border-width: 6px 0 6px 9px;
+}
+[data-motion='off'] .vista [data-pause-scene]:is(:hover, :focus-visible) {
+  background: #ffe8bc;
+}
+@media (max-width: 640px) {
+  .vista .room-controls {
+    right: 10px;
+    bottom: 9px;
+    gap: 7px;
+  }
+  [data-motion='off'] .vista [data-pause-scene] {
+    padding: 0 11px 0 8px;
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+@media (max-width: 520px) and (aspect-ratio > 7/10) {
+  [data-motion='off'] .vista .room-controls {
+    flex-direction: column;
+    align-items: end;
+  }
+}
+@media (max-width: 465px) and (max-aspect-ratio: 7/10) and (height > 640px) {
+  [data-motion='off'] .vista .room-controls {
+    left: 10px;
+  }
+  [data-motion='off'] .vista [data-pause-scene] {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 600px) and (max-aspect-ratio: 7/10) and (height > 640px) {
+  .vista .doors {
+    bottom: max(46px, 6.5%);
   }
 }
 .below:hover {
@@ -287,7 +361,7 @@
     font-size: clamp(12px, 1.34vw, 19px);
   }
 }
-@media (max-aspect-ratio: 94/100) and (min-aspect-ratio: 701/1000) {
+@media (max-aspect-ratio: 94/100) and (aspect-ratio > 7/10) {
   .vista::before {
     height: calc(var(--picture-h) * 0.21);
     background: linear-gradient(#0e1538, transparent);
@@ -301,7 +375,7 @@
 @media (max-aspect-ratio: 7/10) {
   .vista {
     --picture-h: min(100%, 183vw);
-    min-height: 500px;
+    min-height: 440px;
   }
   .vista img {
     object-position: 50% 52%;
@@ -393,7 +467,7 @@
     width: 94%;
   }
 }
-@media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 701/1000) and (max-width: 720px) {
+@media (7/10 < aspect-ratio <= 7/5) and (max-width: 720px) {
   .welcome h1 {
     font-size: 6.6vw;
   }
@@ -428,7 +502,7 @@
     display: none;
   }
 }
-@media (min-aspect-ratio: 1401/1000) and (max-height: 620px) {
+@media (aspect-ratio > 7/5) and (max-height: 620px) {
   .mast.over {
     --top: 48px;
   }
@@ -468,7 +542,7 @@
   }
 }
 
-@media (max-height: 430px) and (min-aspect-ratio: 1401/1000) {
+@media (max-height: 430px) and (aspect-ratio > 7/5) {
   .mast.over {
     --top: 40px;
   }
@@ -498,7 +572,7 @@
     width: 15px;
   }
 }
-@media (max-width: 600px) and (min-aspect-ratio: 1401/1000) {
+@media (max-width: 600px) and (aspect-ratio > 7/5) {
   .open-house .ico {
     display: none;
   }
@@ -590,17 +664,15 @@
 [data-light='off'] .today time {
   filter: brightness(0.75) saturate(0.76) hue-rotate(-20deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  [data-motion='on'] .today b {
-    transition: transform 0.48s cubic-bezier(0.22, 0.7, 0.29, 1);
-  }
-  [data-motion='on'] .today:is(:hover, :focus-visible) time {
-    transform: perspective(7em) rotateY(-11deg) rotateZ(-3deg) translateY(-0.04em);
-    filter: none;
-  }
-  [data-motion='on'] .today:is(:hover, :focus-visible) b {
-    transform: perspective(6em) rotateX(113deg);
-  }
+[data-motion='on'] .today b {
+  transition: transform 0.48s cubic-bezier(0.22, 0.7, 0.29, 1);
+}
+[data-motion='on'] .today:is(:hover, :focus-visible) time {
+  transform: perspective(7em) rotateY(-11deg) rotateZ(-3deg) translateY(-0.04em);
+  filter: none;
+}
+[data-motion='on'] .today:is(:hover, :focus-visible) b {
+  transform: perspective(6em) rotateX(113deg);
 }
 #calendar:target {
   scroll-margin-top: 12svh;
@@ -624,7 +696,7 @@
     display: none;
   }
 }
-@media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 701/1000) and (max-width: 465px) {
+@media (7/10 < aspect-ratio <= 7/5) and (max-width: 465px) {
   .doors {
     bottom: 2.5%;
     gap: 11px;
@@ -677,6 +749,46 @@
   }
 }
 
+/* On short portraits there's only one row beneath the box on the rug.
+   Keep the two links, scroll cue and play button in that row. */
+@media (max-width: 465px) and (max-aspect-ratio: 7/10) and (max-height: 640px) {
+  .vista .doors {
+    width: auto;
+    left: 4%;
+    bottom: 8px;
+    gap: 14px;
+  }
+  .vista .doors a {
+    font-size: 13px;
+    min-height: 34px;
+    padding-block: 5px;
+  }
+  .doors .open-cabinet {
+    padding-inline: 10px;
+  }
+  .open-house .ico {
+    display: none;
+  }
+  [data-motion='off'] .vista .room-controls {
+    left: auto;
+    flex-direction: column;
+    align-items: end;
+  }
+  .vista .below {
+    width: 30px;
+    left: 62%;
+    height: 30px;
+    bottom: 10px;
+    justify-content: center;
+  }
+}
+@media (max-width: 362px) and (7/10 < aspect-ratio <= 7/5) {
+  .vista .below {
+    left: 61%;
+    width: 28px;
+  }
+}
+
 /* The viewBox matches the cat's four original source layers. The percentages
    also seat the unanimated illustration before the first layout pass. */
 .vista .lounger {
@@ -699,10 +811,8 @@
 .vista:has(.lounger[data-damaged]) :is([data-pet], [data-pad]) {
   display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  [data-motion='on'] .lounger {
-    transition: transform 0.5s cubic-bezier(0.23, 0.83, 0.29, 1);
-  }
+[data-motion='on'] .lounger {
+  transition: transform 0.5s cubic-bezier(0.23, 0.83, 0.29, 1);
 }
 @media (max-aspect-ratio: 7/5) {
   .vista .lounger {

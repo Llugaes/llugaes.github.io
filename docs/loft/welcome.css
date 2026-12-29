@@ -754,20 +754,18 @@
 [data-light='off'] .open-cabinet:hover {
   background: #fff0d7;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .welcome h1 .star {
-    animation: twinkle 4.2s ease-in-out infinite;
+html[data-motion='on'] .welcome h1 .star {
+  animation: twinkle 4.2s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  85%,
+  100% {
+    transform: scale(0.87);
+    opacity: 0.93;
   }
-  @keyframes twinkle {
-    0%,
-    85%,
-    100% {
-      transform: scale(0.87);
-      opacity: 0.93;
-    }
-    92% {
-      transform: scale(1.12);
-      opacity: 1;
-    }
+  92% {
+    transform: scale(1.12);
+    opacity: 1;
   }
 }

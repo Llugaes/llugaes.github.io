@@ -8,7 +8,7 @@ import {
   JOURNAL_BASE,
 } from '../content.js'
 import { TV_CONFIG } from '../art-study-video-config.js?v=11'
-import { enlargeTelevision } from './trailer.js?v=11'
+import { enlargeTelevision } from './trailer.js?v=13'
 
 export function panelRoute(hash) {
   if (hash === '#poster') return { kind: 'poster' }

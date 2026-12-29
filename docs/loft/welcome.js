@@ -110,11 +110,7 @@ if (slides.length > 1) {
     slides.forEach((slide, n) => {
       slide.hidden = index !== n
     })
-    if (
-      offset &&
-      !matchMedia('(prefers-reduced-motion:reduce)').matches &&
-      document.documentElement.dataset.motion === 'on'
-    ) {
+    if (offset && document.documentElement.dataset.motion === 'on') {
       const picture = slides[index].querySelector('a')
       picture
         .getAnimations()

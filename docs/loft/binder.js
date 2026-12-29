@@ -26,7 +26,7 @@ const directions3D = [-3, 4, 3, -2, 0, 2, -1, 0, 1]
 const get = (id) => document.getElementById(id)
 const view = get('main-pose')
 const ctx = view.getContext('2d')
-const reduce = matchMedia('(prefers-reduced-motion:reduce)')
+const root = document.documentElement
 const names = Object.keys(actions)
 const directions = ['左上', '向上', '右上', '向左', '正面', '向右', '左下', '向下', '右下']
 const choices = document.querySelector('.choices')
@@ -37,7 +37,7 @@ let key = valid(location.hash.slice(1)),
   elapsed = 0,
   speed = 1,
   dir = 3,
-  playing = !reduce.matches && document.documentElement.dataset.motion !== 'off',
+  playing = root.dataset.motion === 'on',
   last = 0,
   raf = 0
 const frames = () => actions[key][2]
@@ -260,10 +260,13 @@ if (ctx && typeof Path2D === 'function') {
       sync()
     }
   document.addEventListener('visibilitychange', sync)
-  reduce.addEventListener('change', () => {
-    if (reduce.matches) playing = false
-    sync()
-  })
+  // Never interrupt manual frame stepping by starting playback from another tab.
+  new MutationObserver(() => {
+    if (root.dataset.motion === 'off' && playing) {
+      playing = false
+      sync()
+    }
+  }).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
   window.addEventListener('hashchange', () => select(valid(location.hash.slice(1))))
   document.querySelector('.desk').hidden = false
   select(key)

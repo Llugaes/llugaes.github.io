@@ -25,54 +25,81 @@
     },
     true
   )
-  const keys = ['loft-light', 'loft-motion']
-  const stored = new Set()
-  function apply(key, value) {
-    const name = key === 'loft-light' ? 'light' : 'motion'
-    const next = value === 'off' ? 'off' : 'on'
-    if (root.dataset[name] !== next) root.dataset[name] = next
-    const selector = name === 'light' ? '[data-switch-light], [data-lamp]' : '[data-pause-scene]'
-    for (const button of document.querySelectorAll(selector)) {
-      const label =
-        name === 'motion'
-          ? next === 'off'
-            ? '播放背景动画'
-            : '暂停背景动画'
-          : next === 'off'
-            ? '开灯，切换至浅色'
-            : '关灯，切换至深色'
-      button.setAttribute('title', label)
-      button.setAttribute('aria-label', label)
+  // One decision for the entire room. An old "on" (also written by the
+  // cabinet) is not permission to ignore a newly enabled OS preference.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const keys = ['loft-light', 'loft-motion', 'loft-motion-reduced']
+  const memory = new Map()
+  function read(key) {
+    if (memory.has(key)) return memory.get(key)
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  }
+  function save(key, value) {
+    try {
+      localStorage.setItem(key, value)
+      memory.delete(key)
+    } catch {
+      memory.set(key, value)
     }
   }
   function restore() {
-    for (const key of keys) {
-      let value = root.dataset[key === 'loft-light' ? 'light' : 'motion']
-      try {
-        if (!stored.has(key)) value = localStorage.getItem(key)
-      } catch {}
-      apply(key, value)
+    const dark = read('loft-light') === 'off'
+    const paused = read('loft-motion') === 'off'
+    const followSystem = reduced.matches && read('loft-motion-reduced') !== 'on'
+    const playing = !paused && !followSystem
+    const light = dark ? 'off' : 'on'
+    const motion = playing ? 'on' : 'off'
+    if (root.dataset.light !== light) root.dataset.light = light
+    if (root.dataset.motion !== motion) root.dataset.motion = motion
+    root.toggleAttribute('data-motion-opt-in', reduced.matches && playing)
+    for (const button of document.querySelectorAll('[data-switch-light], [data-lamp]')) {
+      const label = dark ? '开灯，切换至浅色' : '关灯，切换至深色'
+      button.title = label
+      button.setAttribute('aria-label', label)
+    }
+    for (const button of document.querySelectorAll('[data-pause-scene]')) {
+      const label = playing ? '暂停背景动画' : '开启动画'
+      button.setAttribute('aria-label', label)
+      if (playing) {
+        button.title = label
+        button.removeAttribute('aria-description')
+      } else {
+        const reason = followSystem && !paused ? '系统已减弱动态。' : ''
+        button.title = reason + '让窗外、蛋白和电视一起动起来'
+        button.setAttribute('aria-description', button.title)
+      }
     }
   }
+  function chooseMotion(play) {
+    if (!play || reduced.matches) save('loft-motion-reduced', play ? 'on' : 'off')
+    save('loft-motion', play ? 'on' : 'off')
+  }
+  // Consume a deliberate "play" link once. Reload/back must respect a
+  // subsequent pause and keep any deep link, e.g. the poster or calendar.
+  const url = new URL(location.href)
+  if (url.searchParams.get('motion') === 'on' && window === window.top) {
+    chooseMotion(true)
+    url.searchParams.delete('motion')
+    try {
+      history.replaceState(history.state, '', url.href)
+    } catch {}
+  }
   restore()
+  reduced.addEventListener('change', restore)
   window.addEventListener('pageshow', restore)
   window.addEventListener('storage', (event) => {
-    if (event.key === null) restore()
-    else if (keys.includes(event.key)) apply(event.key, event.newValue)
+    if (event.key === null || keys.includes(event.key)) restore()
   })
   document.addEventListener('DOMContentLoaded', restore)
   document.addEventListener('click', (event) => {
     const button = event.target.closest?.('[data-switch-light], [data-lamp], [data-pause-scene]')
     if (!button) return
-    const name = button.hasAttribute('data-pause-scene') ? 'motion' : 'light'
-    const key = 'loft-' + name,
-      value = root.dataset[name] === 'off' ? 'on' : 'off'
-    apply(key, value)
-    try {
-      localStorage.setItem(key, value)
-      stored.delete(key)
-    } catch {
-      stored.add(key)
-    }
+    if (button.hasAttribute('data-pause-scene')) chooseMotion(root.dataset.motion === 'off')
+    else save('loft-light', root.dataset.light === 'off' ? 'on' : 'off')
+    restore()
   })
 })()

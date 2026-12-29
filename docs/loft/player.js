@@ -116,13 +116,25 @@ export function playmate(canvas, button) {
       })
     }
   }
+  const memory = new Map()
+  function preference(key) {
+    if (memory.has(key)) return memory.get(key)
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  }
   function restore() {
     reduceMode = reduced.matches
-    let mode = null
-    try {
-      mode = localStorage.getItem(reduced.matches ? 'loft-player-reduced' : 'loft-player')
-    } catch {}
-    enabled = reduced.matches ? mode === 'on' : mode !== 'off'
+    const standard = preference('loft-player') !== 'off'
+    const choice = preference('loft-player-reduced')
+    // A deliberate cursor choice always wins over the room's default.
+    enabled = !reduceMode
+      ? standard
+      : choice !== null
+        ? choice === 'on'
+        : standard && root.hasAttribute('data-motion-opt-in')
     change()
   }
   function tick() {
@@ -513,14 +525,20 @@ export function playmate(canvas, button) {
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
   for (const query of [fine, contrast]) query.addEventListener('change', change)
   reduced.addEventListener('change', restore)
+  new MutationObserver(restore).observe(root, { attributes: true, attributeFilter: ['data-motion-opt-in'] })
   window.addEventListener('storage', (e) => {
     if (e.key === null || e.key === 'loft-player' || e.key === 'loft-player-reduced') restore()
   })
   button?.addEventListener('click', (e) => {
     enabled = !enabled
+    const key = reduced.matches ? 'loft-player-reduced' : 'loft-player'
+    const value = enabled ? 'on' : 'off'
     try {
-      localStorage.setItem(reduced.matches ? 'loft-player-reduced' : 'loft-player', enabled ? 'on' : 'off')
-    } catch {}
+      localStorage.setItem(key, value)
+      memory.delete(key)
+    } catch {
+      memory.set(key, value)
+    }
     change()
     if (enabled && e.detail && e.pointerType === 'mouse') move(e)
   })
