@@ -3,11 +3,11 @@ import { geometry as dimensions, hitBounds } from './compositions.js?v=15'
 import { playmate } from './player.js?v=18'
 import { journalForGame } from './welcome.js?v=14'
 import { drawPrize } from './ticket.js'
-import { placeFurniture } from './furniture.js?v=17'
-import { carry } from './carry.js?v=17'
-import { navigate, place } from './rooms-panel.js?v=17'
-import { controller } from './controller.js?v=15'
-import { explore } from './explore.js?v=17'
+import { placeFurniture } from './furniture.js?v=19'
+import { carry } from './carry.js?v=19'
+import { navigate, place, close as goHome } from './rooms-panel.js?v=19'
+import { controller } from './controller.js?v=19'
+import { explore } from './explore.js?v=19'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -150,7 +150,7 @@ function ready() {
   document.fonts.ready.then(position)
   position()
 
-  carry(room, friend, navigate, place)
+  carry(room, friend, navigate, place, goHome)
   explore(room, view)
   controller()
   const slot = room.querySelector('.console-slot')

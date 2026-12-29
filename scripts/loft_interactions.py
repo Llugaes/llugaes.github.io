@@ -87,7 +87,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         p = qa.visit(browser,home,390 if touch else 1440,844 if touch else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE)
-        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=17')}")
+        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=19')}")
         p.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length > 0")
         return p
 
@@ -234,6 +234,36 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.locator('.collection').tap()
         qa.ready(page,'shelf')
         page.locator('.search-spine input').fill(qa.SILK)
+        pointer(page,'.case-preview','.stack',touch=True,dest=picture('phone-stack'))
+        qa.apartment(page)
+        qa.movie(page,'blade')
+        expect(page.locator('.waiting-cases')).to_have_attribute('data-top',qa.SILK)
+        page.locator('.waiting-cases b').tap()
+        qa.ready(page,'playing')
+        page.locator('.on-the-rug header a').tap()
+        qa.ready(page,'shelf')
+        page.locator('.search-spine input').fill('steam-3974650')
+        page.locator('[data-enqueue="steam-3974650"]').tap()
+        page.locator('.loft-panel-backstep').tap()
+        qa.ready(page,'playing')
+        page.wait_for_timeout(540)
+        session = page.context.new_cdp_session(page)
+        x,y = center(page,'.on-the-rug li:first-child i')
+        u,v = center(page,'.on-the-rug li:nth-child(2) i')
+        session.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=y,id=1)]))
+        for i in range(1,11):
+            session.send('Input.dispatchTouchEvent',dict(type='touchMove',touchPoints=[dict(x=x+(u-x)*i/10,y=v,id=1)]))
+        expect(page.locator('[data-raised]')).to_be_visible()
+        session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        session.detach()
+        expect(page.locator('.on-the-rug li').first).to_have_attribute('data-station','steam-3974650')
+        page.locator('.on-the-rug [data-remove]').first.tap()
+        page.locator('.on-the-rug [data-remove]').first.tap()
+        expect(page.locator('.on-the-rug')).to_have_count(0)
+        qa.close(page)
+        page.locator('.collection').tap()
+        qa.ready(page,'shelf')
+        page.locator('.search-spine input').fill(qa.SILK)
         pointer(page,'.case-preview','.stereo',touch=True,dest=picture('phone-carry'))
         qa.apartment(page)
         qa.movie(page,'silk')
@@ -264,6 +294,15 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert page.evaluate('document.querySelector("video").paused && document.documentElement.dataset.motion==="off"')
         page.locator('.stereo').click()
         qa.ready(page,'tv')
+        page.locator('[data-tv-play]').click()
+        qa.movie(page,'blade')
+        page.locator('[data-enqueue]').click()
+        expect(page.locator('[data-cycle]')).to_have_text('单次放映')
+        expect(page.locator('[data-cycle]')).to_be_disabled()
+        page.eval_on_selector('video','v=>v.currentTime=v.duration-.38')
+        page.wait_for_function('document.querySelector("video").ended')
+        expect(page.locator('[data-tv-play]')).to_have_text('重新播放')
+        assert page.evaluate('libraryCheck.lineup.ids') == [qa.BLADE]
         page.locator('[data-tv-play]').click()
         qa.movie(page,'blade')
         qa.close(page)
@@ -357,6 +396,10 @@ def exercise(qa, browser, home, dest=None, only=''):
         expect(page.locator('[data-pick][aria-pressed=true]')).not_to_have_attribute('data-pick',first)
         press(14)
         expect(page.locator('[data-pick][aria-pressed=true]')).to_have_attribute('data-pick',first)
+        press(7,450)
+        assert page.evaluate('libraryCheck.lineup.ids') == [first]
+        press(7)
+        assert page.evaluate('libraryCheck.lineup.ids') == []
         press(0,450)
         f=qa.open_box(page,first)
         press(15)
@@ -369,12 +412,22 @@ def exercise(qa, browser, home, dest=None, only=''):
         qa.movie(page,'silk')
         press(0)
         qa.ready(page,'tv')
+        press(7)
+        assert page.evaluate('libraryCheck.lineup.ids') == [qa.SILK]
         page.evaluate("controllerCheck.buttons[0].pressed=true;controllerCheck.buttons[1].pressed=true")
         page.wait_for_timeout(180)
         page.evaluate("controllerCheck.buttons[1].pressed=false")
         page.wait_for_timeout(150)
         qa.apartment(page)
         page.evaluate("controllerCheck.buttons[0].pressed=false")
+        press(7)
+        qa.ready(page,'playing')
+        press(3)
+        assert page.evaluate('libraryCheck.lineup.paused')
+        press(2)
+        assert page.evaluate('libraryCheck.lineup.ids') == []
+        press(1)
+        qa.apartment(page)
         page.locator('.line-stop').click()
         press(9)
         title = page.locator('.ticket h2')
@@ -524,7 +577,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Get a real short row from the current collection. In the original
         # five-column layout the two steam-384… matches triggered a -1 index.
         query = page.evaluate("""async()=>{
-          const {library}=await import('./loft/furniture.js?v=17')
+          const {library}=await import('./loft/furniture.js?v=19')
           const {selectBooks}=await import('./loft/collection.js?v=15')
           const books=library(), cols=Number(document.querySelector('.woodwork').style.getPropertyValue('--columns'))
           for(const b of books)for(let n=8;n<=11;n++){
@@ -631,7 +684,165 @@ def exercise(qa, browser, home, dest=None, only=''):
             qa.movie(page,key)
         qa.log('PASS station missing from stale snapshot, live journal offline, two personal recordings and return')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,keys,direct,backup]:
+    def pile(page):
+        # A spine dropped on the rug must not retune or restart the current TV.
+        silk = '.painted-rack [data-game="steam-1030300"]'
+        qa.movie(page,'blade')
+        start = page.eval_on_selector('video', 'v=>v.currentTime')
+        pointer(page,silk,'.stack',True)
+        assert not page.locator('.waiting-cases').count()
+        pointer(page,silk,'.stack',dest=picture('stack-drag'))
+        pointer(page,silk,'.stack')
+        expect(page.locator('.waiting-cases')).to_have_attribute('data-top',qa.SILK)
+        assert page.evaluate('libraryCheck.lineup.ids') == [qa.SILK]
+        assert qa.movie(page,'blade')[0] > start
+        page.locator('.collection').click()
+        qa.ready(page,'shelf')
+        search = page.locator('.search-spine input')
+        search.fill('switch-0100770008dd8000')
+        expect(page.locator('.pull-out [data-take]')).to_have_attribute('data-take','switch-0100770008dd8000')
+        assert not page.locator('[data-enqueue]').count()
+        search.fill('steam-3974650')
+        page.locator('[data-enqueue="steam-3974650"]').click()
+        expect(page.locator('[data-enqueue]')).to_have_attribute('aria-pressed','true')
+        search.fill('steam-3920660')
+        pointer(page,'.case-preview','.stack')
+        qa.apartment(page)
+        assert page.evaluate('libraryCheck.lineup.ids') == [qa.SILK,'steam-3974650','steam-3920660']
+        qa.movie(page,'blade')
+        page.mouse.move(111,184)
+        qa.take_image(page,dest,'rug-full')
+        page.locator('.stack').click()
+        qa.ready(page,'playing')
+        expect(page.locator('.on-the-rug .put-in')).to_have_count(3)
+        assert page.locator('#playing').is_visible()
+        assert page.locator('.on-the-rug img').evaluate_all('imgs=>Promise.all(imgs.map(i=>i.decode())).then(()=>imgs.every(i=>i.naturalWidth))')
+        qa.take_image(page,dest,'rug-list')
+        x,y = center(page,'.on-the-rug li:first-child .put-in')
+        u,v = center(page,'.on-the-rug li:last-child .put-in')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(u,v,steps=11)
+        expect(page.locator('[data-raised]')).to_be_visible()
+        page.keyboard.press('Escape')
+        page.mouse.up()
+        expect(page.locator('[data-arranging]')).to_have_count(0)
+        assert page.evaluate('libraryCheck.lineup.ids') == [qa.SILK,'steam-3974650','steam-3920660']
+        page.mouse.move(u,v)
+        page.mouse.down()
+        page.mouse.move(x,y,steps=11)
+        page.mouse.up()
+        expect(page.locator('.on-the-rug li').first).to_have_attribute('data-station','steam-3920660')
+        page.locator('.put-in').first.press('ArrowRight')
+        page.locator('.put-in').nth(1).press('ArrowRight')
+        assert page.evaluate('libraryCheck.lineup.ids') == [qa.SILK,'steam-3974650','steam-3920660']
+        page.locator('.on-the-rug [data-first]').last.click()
+        expect(page.locator('.on-the-rug li').first).to_have_attribute('data-station','steam-3920660')
+        page.locator('.put-in').first.press('ArrowRight')
+        page.locator('.on-the-rug [data-remove]').last.click()
+        page.locator('[data-hold]').click()
+        expected = [qa.SILK,'steam-3920660']
+        assert page.evaluate('libraryCheck.lineup.ids') == expected
+        link = page.evaluate('libraryCheck.roomLink()')
+        params = parse_qs(urlsplit(link).query)
+        assert params['next'] == ['.'.join(expected)] and params['hold'] == ['1']
+        qa.close(page)
+        page.reload(wait_until='domcontentloaded')
+        qa.movie(page,'blade')
+        page.locator('.stereo').click()
+        qa.ready(page,'tv')
+        expect(page.locator('[data-cycle]')).to_have_text('单片循环')
+        expect(page.locator('[data-list-link]')).to_have_text('片单 2')
+        page.eval_on_selector('video','v=>v.currentTime=v.duration-.45')
+        page.wait_for_function('document.querySelector("video").currentTime<3')
+        qa.movie(page,'blade')
+        page.locator('[data-cycle]').click()
+        expect(page.locator('[data-cycle]')).to_have_text('按片单放')
+        for clip,left in [('silk',1),('sora',0)]:
+            page.eval_on_selector('video','v=>v.currentTime=v.duration-.4')
+            qa.movie(page,clip)
+            expect(page.locator('.waiting-cases img')).to_have_count(left)
+        expect(page.locator('[data-cycle]')).to_have_text('单片循环')
+        expect(page.locator('[data-list-link]')).to_be_hidden()
+        qa.close(page)
+        page.goto(link+'&motion=on',wait_until='domcontentloaded')
+        qa.movie(page,'blade')
+        page.locator('.stack').click()
+        qa.ready(page,'playing')
+        expect(page.locator('[data-hold]')).to_have_text('继续接播')
+        page.locator('.put-in').last.click()
+        qa.apartment(page)
+        qa.movie(page,'sora')
+        expect(page.locator('.waiting-cases')).to_have_attribute('data-top',qa.SILK)
+        qa.log('PASS rug from spine and shelf, deduplication, order, pause across reload, auto advance, link and selected play')
+
+    def recovery(page):
+        # Stop both paths for the next PV. Retrying must not fall back to the
+        # game ID's default recording or remove the next item before playback.
+        pv = qa.SILK+'-pv'
+        url = page.evaluate("""async id=>(await import('./loft/programs.js?v=15')).byStation.get(id).hlsURL""",pv)
+        alt = url.replace('.akamai.', '.fastly.')
+        def lost(r):
+            r.fulfill(status=404,headers={'access-control-allow-origin':'*'},body='not found')
+        page.route(url,lost)
+        page.route(alt,lost)
+        page.goto(home+'?motion=on&play='+qa.BLADE+'&next='+pv+'.'+qa.SILK,wait_until='domcontentloaded')
+        qa.movie(page,'blade')
+        page.eval_on_selector('video','v=>v.currentTime=v.duration-.35')
+        page.wait_for_selector('.television-glass[data-signal="点电视重试"]',state='attached',timeout=22000)
+        assert url in page.requests and alt in page.requests
+        expect(page.locator('.waiting-cases')).to_have_attribute('data-top',pv)
+        expect(page.locator('.waiting-cases img')).to_have_count(2)
+        page.locator('.stereo').click()
+        qa.ready(page,'tv')
+        expect(page.locator('[data-tv-play]')).to_have_text('重试播放')
+        expect(page.locator('[data-film="6"]')).to_have_attribute('aria-pressed','true')
+        page.unroute(url)
+        page.unroute(alt)
+        page.locator('[data-tv-play]').click()
+        qa.movie(page)
+        expect(page.locator('.waiting-cases')).to_have_attribute('data-top',qa.SILK)
+        expect(page.locator('.waiting-cases img')).to_have_count(1)
+        assert page.requests.count(url)==2
+        page.eval_on_selector('video','v=>v.currentTime=v.duration-.65')
+        qa.movie(page,'silk')
+        expect(page.locator('.waiting-cases')).to_have_count(0)
+        qa.log('PASS queued official PV, both routes blocked, retained, retried, then same-game recording')
+
+    def segments(page):
+        game='switch-01006b601380e000'
+        page.goto(home+'?motion=on&play='+game+'&next='+qa.BLADE,wait_until='domcontentloaded')
+        clips = page.evaluate("""async id=>(await import('./loft/programs.js?v=15')).byId.get(id).scenes""",game)
+        assert len(clips)==3
+        for clip in clips:
+            page.wait_for_function("url=>document.querySelector('video').currentSrc===url",arg=clip,timeout=22000)
+            qa.movie(page)
+            expect(page.locator('.waiting-cases')).to_have_attribute('data-top',qa.BLADE)
+            page.eval_on_selector('video','v=>v.currentTime=v.duration-.35')
+        qa.movie(page,'blade')
+        expect(page.locator('.waiting-cases')).to_have_count(0)
+        qa.log('PASS three real scenes in order before automatic take from the rug')
+
+    def save_data(page):
+        page.add_init_script("Object.defineProperty(navigator,'connection',{value:{saveData:true}})")
+        page.goto(home+'?motion=on&play='+qa.BLADE+'&next='+qa.SILK+'.steam-3974650',wait_until='domcontentloaded')
+        page.wait_for_selector('.waiting-cases')
+        assert page.evaluate('document.querySelector("video").paused')
+        page.locator('.stack').click()
+        qa.ready(page,'playing')
+        expect(page.locator('.on-the-rug header small')).to_contain_text('点封面放映')
+        page.locator('.put-in').first.click()
+        qa.ready(page,'tv')
+        qa.movie(page,'silk')
+        expect(page.locator('.waiting-cases')).to_have_attribute('data-top','steam-3974650')
+        expect(page.locator('[data-cycle]')).to_have_text('单次放映')
+        page.eval_on_selector('video','v=>v.currentTime=v.duration-.4')
+        expect(page.locator('[data-tv-play]')).to_have_text('重新播放')
+        assert page.evaluate('document.querySelector("video").ended')
+        assert not any(u.endswith('/loft/replays/sword.mp4') for u in page.requests)
+        qa.log('PASS simulated Data Saver, deliberate playback in foreground, no background advance')
+
+    for action in [audio,move,touch,still,network,pad,sky,share,keys,direct,backup,pile,recovery,segments,save_data]:
         if only and only!=action.__name__:
             continue
         p = new(action==touch, action==still)

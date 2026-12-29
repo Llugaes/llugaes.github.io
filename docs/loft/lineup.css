@@ -1,0 +1,125 @@
+/* On the rug the next game is a physical case, with a small paper tab
+   tucked under the left edge. No controls are painted over the screen. */
+.waiting-cases {
+  position:absolute; inset:0; pointer-events:none;
+  filter:drop-shadow(0 4px 3px #10072490)
+}
+.waiting-cases i {
+  position:absolute; inset:0; --layer:0; --lift:1; --case:#273a85; --rim:#6d89dc;
+  translate:0 calc(var(--step) * var(--layer) * var(--lift))
+}
+.waiting-cases i:nth-child(2) { --layer:-1; left:1.5%; --case:#8a392c; --rim:#db8463 }
+.waiting-cases i:nth-child(3) { --layer:-2; left:-1.5% }
+.waiting-cases img,.waiting-cases i::before,.waiting-cases i::after {
+  content:''; position:absolute; left:0; top:0; width:112px; max-width:none; height:14px;
+  transform-origin:top left; background-color:var(--case); box-sizing:border-box
+}
+.waiting-cases img {
+  height:144px; object-fit:cover; border-radius:4px; border:4px solid var(--rim);
+  transform:var(--plane); filter:brightness(.86) saturate(.84); will-change:transform
+}
+.waiting-cases i::before {
+  transform:var(--spine); border-radius:0 0 2px 3px;
+  background-image:linear-gradient(#fff4, #0001 20%, #15143577 84%,#090c2abf),
+    linear-gradient(90deg,#fff1,transparent 5%,transparent 93%,#fff1 98%,#0005)
+}
+.waiting-cases i::after {
+  transform:var(--pages); border-radius:0 1px 3px 2px;
+  background-image:linear-gradient(#fff4,transparent 17%,transparent 37%,#0e143a99 49%,#ffffff20 62%,#12132a88)
+}
+[data-light=off] .waiting-cases i { filter:brightness(.64) saturate(.86) hue-rotate(7deg) }
+[data-motion=on] .waiting-cases i { transition:translate .38s,filter .7s }
+[data-motion=on] .vista:not([data-lifting]) .stack:is(:hover,:focus-visible) i {
+  --lift:1.7; translate:0 calc(var(--step) * (var(--layer) * var(--lift) - 1))
+}
+.waiting-cases b {
+  position:absolute; top:1%; left:6%; translate:-50% -50%; rotate:-8deg;
+  padding:3px 7px; white-space:nowrap; color:#35233d; background:#ffdda0;
+  border-radius:3px 1px 2px 4px; box-shadow:0 2px 1px #bd7653, 0 6px 6px #14112c88;
+  font:700 clamp(10px,.9vw,14px)/1.3 var(--body)
+}
+[data-scenery] .waiting-cases b, [data-exploring] .waiting-cases b, [data-lifting] .waiting-cases b { visibility:hidden }
+.waiting-cases img, .waiting-cases b { pointer-events:auto }
+.dial .dial-top [data-cycle]:disabled::before { content:none }
+.on-the-rug [data-hold][hidden] { display:none }
+.show-links [data-enqueue] { background:none; border:0; color:inherit; padding:0; font:inherit; font-size:14px }
+[data-inside] [data-enqueue] { white-space:nowrap; cursor:pointer }
+[data-inside] [data-enqueue]::before { content:'＋'; margin-right:.12em }
+[data-inside] [data-enqueue][aria-pressed=true]::before { content:'✓' }
+[data-inside] [data-enqueue][aria-pressed=true], .show-links [data-list-link] { color:#ffd48e }
+.show-links [data-list-link][hidden] { display:none }
+.show-links [data-enqueue]:hover { text-decoration:underline }
+.desk-pad .on-the-rug {
+  flex:none; width:min(1160px,96%); color:var(--cream);
+  text-align:left; border-bottom:1px solid #ffd08b44; padding-bottom:clamp(8px,1.4vh,23px);
+  margin-bottom:clamp(20px,4svh,62px)
+}
+.desk-pad .on-the-rug + #playing { scroll-margin-top:100vh }
+.on-the-rug header { display:flex; align-items:center; flex-wrap:wrap; gap:6px clamp(14px,1.6vw,27px) }
+.on-the-rug h3 { margin:0 auto 0 0; font:600 clamp(21px,2vw,32px)/1.32 var(--display) }
+.on-the-rug h3 small { font:500 14px var(--body); color:#efc594; margin-left:5px }
+.on-the-rug button {
+  padding:0; border:0; background:none; cursor:pointer; color:inherit; font:inherit;
+  border-radius:4px; text-underline-offset:.28em
+}
+.on-the-rug :is(header a,header button,li div button) { font:500 14px/1.5 var(--body); padding-block:8px; color:var(--sand) }
+.on-the-rug button:hover:not(:disabled) { text-decoration:underline }
+.on-the-rug button:disabled { color:#f2ece0a1; cursor:default }
+.on-the-rug ol {
+  display:flex; align-items:start; gap:clamp(16px,2vw,36px); list-style:none; margin:0 -5px;
+  padding:22px 7px 6px; overflow-x:auto; overscroll-behavior-x:contain;
+  scrollbar-width:thin; scrollbar-color:#efcd9f70 transparent; scroll-snap-type:x proximity
+}
+.on-the-rug li { flex:none; width:clamp(128px,min(13vw,18svh),202px); scroll-snap-align:start }
+.on-the-rug .put-in {
+  position:relative; display:block; width:100%; text-align:left; color:var(--cream);
+  --height:clamp(146px,min(15vw,22svh),241px)
+}
+.on-the-rug img {
+  display:block; width:100%; height:var(--height); border-radius:5px; object-fit:cover;
+  box-shadow:-3px 2px #534c65,-5px 4px #251f3b,0 10px 12px #0806126e; border:1px solid #dedbf541
+}
+.on-the-rug i, .on-the-rug .put-in span {
+  position:absolute; font:650 12px/1.4 var(--body); padding:4px 7px;
+  color:#18142a; background:#ffd490; border-radius:4px 0 5px 0
+}
+.on-the-rug i { top:0; left:0; padding:7px; touch-action:none; cursor:grab }
+.on-the-rug i::before { content:'⠿'; font-weight:400; margin-right:4px }
+.on-the-rug .put-in { user-select:none; -webkit-touch-callout:none }
+.on-the-rug [data-arranging] { scroll-snap-type:none; cursor:grabbing }
+.on-the-rug li[data-raised] { position:relative; z-index:1; filter:drop-shadow(0 12px 12px #08061999) }
+.on-the-rug [data-raised] :is(.put-in,i) { cursor:grabbing }
+[data-motion=on] .on-the-rug [data-arranging] li:not([data-raised]) { transition:translate .19s ease-out }
+.on-the-rug .put-in span { top:calc(var(--height) - 24px); right:0; background:#130f25e6; color:#fff1d6 }
+.on-the-rug b { display:block; margin-top:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 15px/1.5 var(--body) }
+.on-the-rug li div { display:flex; align-items:center; justify-content:space-between }
+.on-the-rug .put-in:is(:hover,:focus-visible) img { outline:2px solid #ffd087; outline-offset:2px }
+.on-the-rug .put-in::after {
+  content:'▶'; color:var(--cream); background:#14162bcc; border:1px solid #fbe1afaa; border-radius:50%;
+  position:absolute; top:calc(var(--height) / 2); left:50%; translate:-50% -50%; padding-left:2px;
+  display:grid; place-items:center; width:34px; height:34px; opacity:0; font:14px var(--body)
+}
+.on-the-rug ol:not([data-arranging]) .put-in:is(:hover,:focus-visible)::after { opacity:1 }
+[data-motion=on] .on-the-rug .put-in { transition:transform .31s }
+[data-motion=on] .on-the-rug .put-in:is(:hover,:focus-visible) { transform:translateY(-6px) perspective(510px) rotateY(-7deg) }
+@media (max-width:860px) or (max-height:520px) {
+  .desk-pad .on-the-rug { width:100% }
+  .on-the-rug h3 small { font-size:12px }
+  .on-the-rug :is(header a,header button,li div button), .show-links [data-enqueue] { font-size:12px }
+  .on-the-rug li { width:116px }
+  .on-the-rug .put-in { --height:145px }
+  .on-the-rug b { font-size:14px }
+}
+@media (max-width:400px) {
+  .on-the-rug header { column-gap:11px }
+  .on-the-rug h3 { font-size:18px }
+  .pull-out .book-edges { column-gap:8px }
+}
+@media (max-height:380px) {
+  .desk-pad:has(.on-the-rug) { padding-top:4px }
+  .on-the-rug li { width:106px }
+  .on-the-rug .put-in { --height:108px }
+  .on-the-rug ol { padding-top:8px }
+  .on-the-rug b { margin-top:5px; font-size:12px }
+  .on-the-rug :is(header a,header button,li div button) { padding-block:5px }
+}

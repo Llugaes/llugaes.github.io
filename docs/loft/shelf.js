@@ -1,6 +1,7 @@
 import { escapeHTML as e } from '../content.js'
 import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './collection.js?v=15'
-import { library, presented, lookup } from './furniture.js?v=17'
+import { library, presented, lookup } from './furniture.js?v=19'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=19'
 
 const session = 'loft-cabinet-v1'
 const read = () => {
@@ -64,7 +65,7 @@ export function shelf(body, route, ui) {
     }
     const media = g.film?.src ? '我的实录' : g.film?.scenes ? '官网片段' : g.film ? (g.film.edition || '游戏') + '预告' : ''
     const item = [g.platform, g.year, g.playtime].filter(Boolean).join('　·　')
-    selected.innerHTML = '<a class="case-preview" draggable="false" aria-description="拖回客厅，放到主机、画框或蛋白身上" href="' + boxLink(g.id) + '" aria-label="打开《' + e(g.title) +
+    selected.innerHTML = '<a class="case-preview" draggable="false" aria-description="拖回客厅，放到主机、画框、地毯的游戏堆或蛋白身上" href="' + boxLink(g.id) + '" aria-label="打开《' + e(g.title) +
       '》立体游戏盒">' + jacket(g, 'big-sleeve') + '</a>' +
       '<div class="book-name"><small>' + e(item) + '</small><h3>' + e(g.title) + '</h3>' +
       (g.excerpt ? '<p>' + e(g.excerpt) + '</p>' : '') + '</div>' +
@@ -72,10 +73,12 @@ export function shelf(body, route, ui) {
       'data-take="' + g.id + '">' + (g.film ? '放进主机' : '放进客厅') + '</button>' +
       '<a class="outline" href="' + boxLink(g.id) + '">打开游戏盒</a></div>' +
       '<div class="book-edges">' +
+      (g.film ? '<button data-enqueue="' + g.id + '" type="button"></button>' : '') +
       (g.film ? '<a href="#tv=' + g.id + '">' + media + '</a>' : '') +
       (g.written ? '<a href="' + articleLink(g.id) + '">读游历</a>' : '') +
       (g.shots.length ? '<a href="' + photoLink(g.shots[0].id) + '">' + g.shots.length + ' 张截图</a>' : '') +
       '<a href="./game-journal/#game=' + g.id + '">详情 ↗</a></div>'
+    updateStackButton(selected)
     if (animate && ui.motion()) {
       const front = selected.querySelector('.case-preview')
       const slot = rack.querySelector('[aria-pressed=true]')
@@ -219,7 +222,9 @@ export function shelf(body, route, ui) {
     if (slots) refresh(true)
   }
   window.addEventListener('loft:library', update)
+  const off = bindStackButton(selected)
   return () => {
+    off()
     observer.disconnect()
     window.removeEventListener('loft:library', update)
   }

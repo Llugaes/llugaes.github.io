@@ -1,13 +1,15 @@
-import { presented, exhibit, hang, lookup, hideTag } from './furniture.js?v=17'
+import { presented, exhibit, hang, lookup, hideTag, lineup, showTag } from './furniture.js?v=19'
+import { stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=16'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.
-export function carry(room, friend, open, putAway) {
+export function carry(room, friend, open, putAway, goHome) {
   const root = document.documentElement
   const view = room.querySelector('.panorama')
   const box = room.querySelector('.floor-case')
   const slot = room.querySelector('.console-slot')
+  const stack = room.querySelector('.stack')
   const picture = room.querySelector('.framed')
   const television = room.querySelector('.stereo')
   const pad = room.querySelector('[data-pad]')
@@ -112,6 +114,7 @@ export function carry(room, friend, open, putAway) {
     cue(shot ? 'sheet' : 'plastic', .31)
     const play = game.film ? '放映' : '看画面'
     const zones = [[picture, '挂画'], [television, play], [slot, '插入'], [pad, '开盒'], [big, '开盒']]
+    if (game.film && !shot) zones.push([stack, lineup.ids.includes(stationId(game.film)) ? '已在片单里' : '接着放'])
     if (game.written) zones.push([coffee, '读游历'])
     if (game.shots.length && !shot) zones.push([album, '看截图'])
     drag.targets = []
@@ -165,15 +168,17 @@ export function carry(room, friend, open, putAway) {
     if (root.dataset.motion !== 'on') return
     const r = destination.getBoundingClientRect()
     const flat = destination === slot
+    const pile = destination === stack
     const size = flat ? .58 : destination === picture ? Math.min(1.8, r.width / ghost.offsetWidth) : .35
+    const settle = pile ? ' rotateX(58deg) rotateZ(-24deg) scale(' + r.width * .61 / ghost.offsetWidth + ')' : ''
     const end = 'translate3d(' + (r.left + r.width / 2) + 'px,' +
       (r.top + r.height / 2) + 'px,0) translate(-50%,-50%) perspective(460px)'
     const flight = ghost.cloneNode()
     document.body.append(flight)
     const a = flight.animate([
       { transform: ghost.style.transform },
-      { transform: end + (flat ? ' rotateX(74deg)' : '') + ' scale(' + size + ')', opacity: .88, offset: .7 },
-      { transform: end + (flat ? ' rotateX(89deg)' : '') + ' scale(' + size + ')', opacity: 0 },
+      { transform: end + (settle || (flat ? ' rotateX(74deg)' : '') + ' scale(' + size + ')'), opacity: .88, offset: .7 },
+      { transform: end + (settle || (flat ? ' rotateX(89deg)' : '') + ' scale(' + size + ')'), opacity: 0 },
     ], { duration: flat ? 395 : 310, easing: 'cubic-bezier(.36,.03,.26,1)', fill: 'both' })
     a.onfinish = a.oncancel = () => flight.remove()
   }
@@ -181,14 +186,33 @@ export function carry(room, friend, open, putAway) {
     if (!drag || e.pointerId !== drag.id) return
     const { game, shot, moved, source, dialog } = drag
     const zone = moved && dropZone(e)
-    if (zone === picture || zone === slot || zone === television) land(drag.ghost, zone)
+    if (zone === picture || zone === slot || zone === television || zone === stack) land(drag.ghost, zone)
     if (drag.touch && moved && shot) {
       source.setAttribute('data-carried', '')
       setTimeout(() => source.removeAttribute('data-carried'), 180)
     }
     cancel()
     if (!zone) return
-    if (zone === picture || zone === slot || zone === television) {
+    if (zone === stack) {
+      const id = stationId(game.film)
+      const added = lineup.add(id)
+      cue(added ? 'plastic' : 'key', .27, -.2)
+      const note = (added ? '接着放 · ' : '已在片单里 · ') + game.title
+      const confirm = () => {
+        showTag(stack, note)
+        setTimeout(() => {
+          if (room.querySelector('.room-sign').textContent === note) hideTag()
+        }, 2100)
+      }
+      if (dialog) {
+        root.setAttribute('data-passing', '')
+        dialog.addEventListener('close', () => {
+          root.removeAttribute('data-passing')
+          confirm()
+        }, { once: true })
+        goHome()
+      } else confirm()
+    } else if (zone === picture || zone === slot || zone === television) {
       const insert = zone !== picture
       const photo = insert ? undefined : shot?.id || game.shots[0]?.id || ''
       if (dialog) return putAway(game.id, photo, insert, false, zone)

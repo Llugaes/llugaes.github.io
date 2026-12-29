@@ -74,7 +74,7 @@ function show() {
       : state === 'error'
         ? '重试播放'
         : frame
-          ? '继续播放'
+          ? film.ended ? '重新播放' : '继续播放'
           : channel?.src
             ? '播放实录'
             : channel?.scenes ? '播放片段' : '播放预告片'
@@ -93,7 +93,7 @@ function show() {
               ? '正在加载实录…'
               : channel?.scenes ? '正在加载片段…' : '正在连接 Steam…'
             : frame
-              ? '已暂停'
+              ? film.ended ? '本片已放完' : '已暂停'
               : channel
                 ? '点击播放，全程静音。'
                 : ''
@@ -249,6 +249,7 @@ film.addEventListener('playing', () => {
   frame = true
   state = 'playing'
   show()
+  window.dispatchEvent(new CustomEvent('loft:on-air', { detail: channel }))
 })
 film.addEventListener('pause', () => {
   show()
@@ -272,7 +273,18 @@ export function televisionBeat() {
 film.addEventListener('ended', () => {
   if (!channel || !frame || !film.ended) return
   const id = attempt
-  window.dispatchEvent(new CustomEvent('loft:ended', { detail: String(channel.gameId) }))
+  // Several official reels are made of short consecutive shots. Only the
+  // last shot ends the program (also for a one-off, reduced-motion play).
+  if (!channel.scenes || sceneIndex + 1 >= channel.scenes.length) {
+    window.dispatchEvent(new CustomEvent('loft:ended', { detail: String(channel.gameId) }))
+    if (id === attempt && panel && !continuousPlayback()) {
+      requested = false
+      paused = true
+      state = 'paused'
+      show()
+      return
+    }
+  }
   if (id === attempt && wanted()) {
     if (channel.scenes?.length > 1) {
       sceneIndex = (sceneIndex + 1) % channel.scenes.length
@@ -330,6 +342,16 @@ export function liveTelevision(active) {
   visible = Boolean(active)
   update()
 }
+export const continuousPlayback = () =>
+  document.documentElement.dataset.motion === 'on' && !navigator.connection?.saveData
+
+function rewindEndedFilm() {
+  if (!film.ended || !frame) return
+  if (sceneIndex) {
+    sceneIndex = 0
+    resetSource('idle')
+  } else film.currentTime = 0
+}
 export function tuneTelevision(config, { play = false } = {}) {
   const sameChannel =
     config?.gameId === channel?.gameId && config?.src === channel?.src && config?.hlsURL === channel?.hlsURL
@@ -347,9 +369,9 @@ export function tuneTelevision(config, { play = false } = {}) {
     panel.time.value = 0
   }
   if (channel && play) {
+    rewindEndedFilm()
     requested = !!panel
     paused = false
-    if (film.ended && frame) film.currentTime = 0
     if (state === 'error' || state === 'blocked') {
       alternate = ''
       state = 'idle'
@@ -369,8 +391,7 @@ export function enlargeTelevision(body) {
     (!film.paused ||
       ((frame || state === 'loading' || state === 'idle') &&
         state !== 'blocked' &&
-        document.documentElement.dataset.motion === 'on' &&
-        !navigator.connection?.saveData))
+        continuousPlayback()))
   time.max = Number.isFinite(film.duration) ? film.duration : (channel?.durationSeconds ?? 0)
   time.value = film.currentTime
   film.className = 'loft-panel-video'
@@ -386,6 +407,7 @@ export function enlargeTelevision(body) {
       requested = false
       paused = true
     } else {
+      rewindEndedFilm()
       requested = true
       paused = false
       if (state === 'error' || state === 'blocked') {

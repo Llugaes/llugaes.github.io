@@ -1,8 +1,9 @@
 import { escapeHTML as e, gameLink } from '../content.js'
 import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=15'
-import { library, lookup, presented } from './furniture.js?v=17'
+import { library, lookup, presented } from './furniture.js?v=19'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { manuscript, originalArticle } from './manuscript.js?v=14'
+import { showLineup } from './next-cases.js?v=19'
 
 function register(body, refresh, turn) {
   const target = body.parentElement
@@ -251,6 +252,7 @@ export function desk(body, route, ui) {
     now ? '<a href="#shelf">去游戏柜</a><a href="#written">翻翻游历</a>' :
     '<a href="./player.html">蛋白动作册</a><a href="#room=tools">工具</a><a href="#room=films">影视</a><a href="#room=learning">学习笔记</a><a href="#room=diary">日常</a>'
   wrapper.append(post)
+  const off = now && showLineup(wrapper, ui)
   if (calendar) {
     const date = new Date()
     const page = document.createElement('time')
@@ -267,6 +269,7 @@ export function desk(body, route, ui) {
     }
   }
   return () => {
+    if (off) off()
     node.querySelector('.calendar-day')?.remove()
     parent.insertBefore(node, next)
     document.body.append(toast)

@@ -1,8 +1,9 @@
 import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
-import { enlargeTelevision } from './trailer.js?v=15'
+import { enlargeTelevision, continuousPlayback } from './trailer.js?v=19'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=15'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned } from './furniture.js?v=17'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup } from './furniture.js?v=19'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=19'
 import { cue } from './sound.js?v=16'
 
 function listen(node, f) {
@@ -37,8 +38,11 @@ export function screening(body, route, ui) {
   const name = room.querySelector('h3')
   const isFilm = () => station() >= 0 && !bili
   const mode = () => {
-    cycleButton.textContent = cycling() ? '自动连播' : '单片循环'
-    cycleButton.setAttribute('aria-pressed', String(cycling()))
+    const single = !continuousPlayback()
+    cycleButton.textContent = single ? '单次放映' : cycling() ? lineup.first ? '按片单放' : '自动连播' : '单片循环'
+    cycleButton.setAttribute('aria-pressed', String(!single && cycling()))
+    cycleButton.disabled = single
+    cycleButton.title = single ? '已暂停动画或开启省流，点封面逐片播放' : ''
   }
   function paint() {
     const game = presented()
@@ -75,10 +79,13 @@ export function screening(body, route, ui) {
     const mark = station() >= featured.length ? '柜中点播' : 'CH ' + number(station() + 1)
     stamp.textContent = playing ? mark + '　/　' + filmLabel(show) + (show.src ? '　·　' + show.scene : '') : game.shots.length ? '游戏截图' : '封面收藏'
     const source = show?.officialURL || (!show && publisher(game.id))
-    legal.innerHTML = '<a href="' + boxLink(game.id) + '">打开游戏盒</a><a href="#poster">看挂画</a>' +
+    legal.innerHTML = (show ? '<button type="button" data-enqueue="' + stationId(show) + '"></button>' : '') +
+      '<a href="#playing" data-list-link></a>' +
+      '<a href="' + boxLink(game.id) + '">打开游戏盒</a><a href="#poster">看挂画</a>' +
       (game.written ? '<a href="' + articleLink(game.id) + '">读游历</a>' : '') +
       (game.shots.length ? '<a href="' + photoLink(game.shots[0].id) + '">看截图</a>' : '') +
       (source ? '<a href="' + e(source) + '" target="_blank" rel="noopener noreferrer">' + (source.includes('steampowered.com') ? 'Steam' : '游戏官网') + ' ↗</a>' : '')
+    updateStackButton(legal)
   }
   function mount() {
     if (!isFilm()) {
@@ -141,7 +148,16 @@ export function screening(body, route, ui) {
     else paint()
   }
   window.addEventListener('loft:change', update)
+  const off = bindStackButton(legal)
+  lineup.addEventListener('change', mode)
+  const motion = new MutationObserver(mode)
+  motion.observe(document.documentElement, { attributeFilter: ['data-motion'] })
+  navigator.connection?.addEventListener?.('change', mode)
   return () => {
+    off()
+    motion.disconnect()
+    navigator.connection?.removeEventListener?.('change', mode)
+    lineup.removeEventListener('change', mode)
     unlisten()
     window.removeEventListener('loft:change', update)
     if (release) release()

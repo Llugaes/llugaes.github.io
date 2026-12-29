@@ -1,8 +1,10 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, number, original, validId } from './collection.js?v=15'
-import { tuneTelevision } from './trailer.js?v=15'
+import { tuneTelevision, continuousPlayback } from './trailer.js?v=19'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=16'
+import { Lineup } from './lineup.js?v=19'
+import { surfaceMatrix } from './compositions.js?v=15'
 
 const scene = document.querySelector('.vista')
 const view = scene.querySelector('.panorama')
@@ -27,7 +29,10 @@ if (visiting || gameLink) {
   Object.assign(settings, {
     current: requested?.gameId || (gameLink ? selection : original), inserted: true, rotation: true,
     program: channels.indexOf(requested), wall: visiting ? read('wall') : '', photo: visiting ? read('photo') : '',
+    upcoming: (url.searchParams.get('next') || '').split('.'), hold: url.searchParams.get('hold') === '1', waiting: '',
   })
+  url.searchParams.delete('next')
+  url.searchParams.delete('hold')
   if (visiting) for (const param of ['bay','wall','photo']) url.searchParams.delete(param)
   url.searchParams.delete('play')
   try { history.replaceState(history.state, '', url.href) } catch {}
@@ -41,17 +46,19 @@ const prints = [...document.querySelectorAll('.reel figure')].map((row) => ({
   caption: row.querySelector('p')?.textContent || '',
 }))
 const programs = books(null, prints)
+export const lineup = new Lineup(settings.upcoming, settings.hold)
 let catalog = programs
 let current = original, photo = '', wall = '', program = 0
 let rotation = settings.rotation !== false
 let inserted = false
+let waiting = ''
 let lastShot = 0
 const next = (n, total) => (n % total + total) % total
 export const library = () => catalog
 export const lookup = (id) => catalog.find((g) => g.id === id)
 export const presented = () => lookup(current) || lookup(original) || catalog[0]
 export const station = () => program
-export const cycling = () => rotation && !inserted
+export const cycling = () => lineup.first ? !lineup.paused : rotation && !inserted
 export const wallGame = () => lookup(wall) || presented()
 export const pinned = () => Boolean(wall)
 export const onWall = () => wallGame()?.shots.find((s) => s.id === photo)
@@ -62,6 +69,10 @@ export function roomLink() {
   const bay = root.dataset.light === 'off' ? 'night' : 'day'
   link.searchParams.set('bay', bay + (motion() && root.hasAttribute('data-rain') ? '-rain' : ''))
   link.searchParams.set('play', channels[program] ? stationId(channels[program]) : presented().id)
+  if (lineup.first) {
+    link.searchParams.set('next', lineup.ids.join('.'))
+    if (lineup.paused) link.searchParams.set('hold', '1')
+  }
   if (wall && lookup(wall)) {
     link.searchParams.set('wall', wall)
     if (onWall()) link.searchParams.set('photo', photo)
@@ -70,9 +81,14 @@ export function roomLink() {
 }
 export const print = () => onWall()?.url || (wallGame().id === original ? originalPrint : art(wallGame().id))
 function save() {
-  try { sessionStorage.setItem(key, JSON.stringify({ current, program, photo, wall, rotation, inserted })) } catch {}
+  try {
+    sessionStorage.setItem(key, JSON.stringify({
+      current, program, photo, wall, rotation, inserted, upcoming: lineup.ids, hold: lineup.paused, waiting,
+    }))
+  } catch {}
 }
 export function cycle(value) {
+  if (lineup.first) return lineup.hold(!value)
   inserted = false
   rotation = value
   save()
@@ -191,7 +207,7 @@ frame.addEventListener('error', () => {
   const g = wallGame()
   if (frame.getAttribute('src') !== g.jacket && frame.getAttribute('src') !== originalPrint) frame.src = g.jacket
 })
-function air(id, index, play, pin = false, remember = true) {
+function air(id, index, play, pin = false, remember = true, queued = '') {
   const g = lookup(id)
   if (!g) return false
   restored = true
@@ -199,6 +215,7 @@ function air(id, index, play, pin = false, remember = true) {
   current = id
   inserted = pin
   program = index
+  waiting = queued
   tuneTelevision(channels[program] || null, { play })
   label()
   if (remember) save()
@@ -217,6 +234,20 @@ export function switchTo(i, play = false, pin = false) {
   const index = next(i, channels.length)
   return air(channels[index].gameId, index, play, pin)
 }
+// Explicitly choosing what to watch now is independent of what is on
+// the rug. Keep the box until a decoded frame reaches the screen. Failed
+// loads, deferred play and a manual retune must not lose the selection.
+export function takeNext(id, play = false) {
+  if (!lineup.ids.includes(id)) return false
+  const film = byStation.get(id)
+  return !!film && air(film.gameId, channels.indexOf(film), play, true, true, id)
+}
+window.addEventListener('loft:on-air', ({ detail }) => {
+  if (!waiting || detail !== channels[program] || stationId(detail) !== waiting) return
+  const id = waiting
+  waiting = ''
+  if (lineup.remove(id)) cue('slide', .21, -.32)
+})
 export function dialIndex(step) {
   // The requested game occupies the extra slot before the first preset.
   const outside = program < 0 || program >= featured.length
@@ -251,7 +282,8 @@ function refresh() {
       const index = channels[settings.program]?.gameId === saved.id ? settings.program : channels.indexOf(saved.film)
       photo = validId(settings.photo) ? settings.photo : ''
       wall = validId(settings.wall) ? settings.wall : photo ? saved.id : ''
-      air(saved.id, index, false, settings.inserted === true, !visiting)
+      const loading = lineup.ids.includes(settings.waiting) && byStation.get(settings.waiting) === channels[index]
+      air(saved.id, index, false, settings.inserted === true, !visiting, loading ? settings.waiting : '')
       return
     }
     if (validId(settings.current)) {
@@ -269,12 +301,15 @@ let restored = false
 refresh()
 window.addEventListener('loft:library', refresh)
 window.addEventListener('loft:no-signal', (ev) => {
-  if (!cycling() || ev.detail !== current || program >= featured.length || document.querySelector('dialog[open]')) return
+  if (lineup.first || !cycling() || ev.detail !== current || program >= featured.length || document.querySelector('dialog[open]')) return
   const backup = channels.findIndex((show) => show.src && lookup(show.gameId))
   if (backup >= 0) switchTo(backup)
 })
 window.addEventListener('loft:ended', (ev) => {
-  if (cycling() && ev.detail === current && !document.hidden) hop(1, !!document.querySelector('.loft-panel-video'))
+  if (!cycling() || ev.detail !== current || document.hidden || !continuousPlayback()) return
+  const watching = !!document.querySelector('.loft-panel-video')
+  if (!lineup.first) return hop(1, watching)
+  takeNext(lineup.ids[0], watching)
 })
 tuning.addEventListener('click', (ev) => {
   const button = ev.target.closest('button')
@@ -314,9 +349,12 @@ tv.addEventListener('touchend', (event) => {
 // The projection uses positions measured in the three original room paintings.
 // Each miniature jacket opens the matching physical slot in the full cabinet.
 const shelves = {
-  1672: { spines: [1495, 464, 89, 55, -4], stack: [624, 819, 120, 64], pictures: [510, 657, 68, 45], slot: [302, 682, 122, 39] },
-  1254: { spines: [1111, 675, 79, 45, -4], stack: [425, 1044, 95, 54], pictures: [413, 841, 62, 45], slot: [234, 858, 116, 34] },
-  941: { spines: [827, 938, 73, 58, -5], stack: [129, 1375, 107, 70], pictures: [409, 1140, 53, 52], slot: [231, 1155, 108, 33] },
+  1672: { spines: [1495, 464, 89, 55, -4], stack: [647, 805, 160, 92], pictures: [510, 657, 68, 45], slot: [302, 682, 122, 39],
+    lid: [[660, 772], [736, 786], [635, 809], [554, 795]] },
+  1254: { spines: [1111, 675, 79, 45, -4], stack: [447, 1026, 124, 72], pictures: [413, 841, 62, 45], slot: [234, 858, 116, 34],
+    lid: [[467, 986], [517, 997], [439, 1019], [372, 1006]] },
+  941: { spines: [827, 938, 73, 58, -5], stack: [143, 1361, 144, 76], pictures: [409, 1140, 53, 52], slot: [231, 1155, 108, 33],
+    lid: [[160, 1336], [219, 1348], [141, 1370], [73, 1359]] },
 }
 export function placeFurniture({ plan, scale, x, y }, panorama) {
   const { spines: [sx, sy, sw, sh, slant], stack: pile, pictures } = shelves[plan.w]
@@ -329,6 +367,16 @@ export function placeFurniture({ plan, scale, x, y }, panorama) {
       width: width + 'px', height: height + 'px' })
   }
   hot(stack, pile)
+  // The upper plane of the painted pile differs in all three crops.
+  const depth = Math.max(3, pile[2] * scale * .078)
+  const corners = shelves[plan.w].lid.map(([a,b]) => [left(a) - stack.offsetLeft, top(b) - stack.offsetTop - depth])
+  const edge = ([x, y]) => [x, y + depth + .6]
+  const [, right, front, corner] = corners
+  const plane = (name, points, h) => stack.style.setProperty(name, 'matrix3d(' + surfaceMatrix(points, 112, h) + ')')
+  plane('--plane', corners, 144)
+  plane('--spine', [corner, front, edge(front), edge(corner)], 14)
+  plane('--pages', [front, right, edge(right), edge(front)], 14)
+  stack.style.setProperty('--step', depth + 'px')
   hot(album, pictures)
   hot(consoleSlot, shelves[plan.w].slot)
   Object.assign(rack.style, { left: left(sx) + 'px', top: top(sy) + 'px',
@@ -364,6 +412,39 @@ const signs = {
   '[data-pet]': '摸摸蛋白', '[data-pad]': '按住手柄 · 帮蛋白连按',
 }
 for (const [selector, text] of Object.entries(signs)) scene.querySelector(selector).dataset.tag = text
+function dressStack() {
+  const first = lineup.first
+  const list = lineup.ids
+  const text = first ? (lineup.paused ? '已暂停接播' : '下一盒') + ' · ' + first.title + '　' + list.length + ' 盒' : '最近在玩'
+  stack.dataset.tag = text
+  stack.setAttribute('aria-label', '地毯上的游戏堆，' + text)
+  const previous = stack.firstElementChild?.dataset.top
+  if (!first) return stack.replaceChildren()
+  const covers = document.createElement('span')
+  covers.className = 'waiting-cases'
+  covers.dataset.top = list[0]
+  covers.setAttribute('aria-hidden', 'true')
+  for (const id of list.slice(0, 3).reverse()) {
+    const disc = document.createElement('i')
+    const img = new Image()
+    img.alt = ''
+    img.draggable = false
+    img.src = art(byStation.get(id).gameId)
+    disc.append(img)
+    covers.append(disc)
+  }
+  const tab = document.createElement('b')
+  tab.textContent = (lineup.paused ? 'Ⅱ ' : '▶ ') + list.length
+  covers.append(tab)
+  stack.replaceChildren(covers)
+  if (motion() && previous !== list[0]) swap(covers)
+}
+dressStack()
+lineup.addEventListener('change', () => {
+  if (waiting && !lineup.ids.includes(waiting)) waiting = ''
+  dressStack()
+  save()
+})
 export function showTag(target, message) {
   if (!target || document.querySelector('dialog[open]')) return
   if (!message && target === tv && tuning.offsetWidth) return

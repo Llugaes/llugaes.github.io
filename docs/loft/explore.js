@@ -1,5 +1,5 @@
 import { geometry } from './compositions.js?v=15'
-import { roomLink, hideTag } from './furniture.js?v=17'
+import { roomLink, hideTag, lineup } from './furniture.js?v=19'
 import { cue } from './sound.js?v=16'
 
 // The little star in the title is the key to the room. All of the marks
@@ -47,6 +47,7 @@ export function explore(room, view) {
     const water = [plan.boat[0] + plan.boat[2] * .32, plan.boat[1]]
     const marks = [
       ['.floor-case', '拖到主机里', -1, -.8],
+      ['.stack', lineup.first ? '调整接播顺序' : '摞上去接着放', -1, .93],
       moving && [sky, rain ? '轻点留爪印 · 划开水汽' : '横拖天空换昼夜', -.6, -1],
       ['[data-weather]', rain ? '点云放晴' : '点云下雨', .8, -.85],
       ['[data-pet]', '按住摸摸头', -1, -.86],
@@ -108,7 +109,7 @@ export function explore(room, view) {
     root.toggleAttribute('data-exploring', on)
     map.hidden = !on
     star.setAttribute('aria-expanded', String(on))
-    copy.textContent = '复制客厅链接'
+    copy.textContent = lineup.first ? '复制客厅和片单' : '复制客厅链接'
     map.querySelector('input')?.remove()
     if (on) {
       arrange()
@@ -144,7 +145,7 @@ export function explore(room, view) {
     const link = roomLink()
     try {
       await navigator.clipboard.writeText(link)
-      copy.textContent = '客厅链接已复制'
+      copy.textContent = lineup.first ? '客厅和片单已复制' : '客厅链接已复制'
       cue('stamp', .23)
     } catch {
       if (map.hidden) return
@@ -180,5 +181,11 @@ export function explore(room, view) {
     if (document.querySelector('dialog[open]')) unfold(false)
   }).observe(document.body, { subtree: true, attributeFilter: ['open'] })
   new MutationObserver(arrange).observe(root, { attributeFilter: ['data-light','data-rain','data-motion'] })
+  lineup.addEventListener('change', () => {
+    if (map.hidden) return
+    copy.textContent = lineup.first ? '复制客厅和片单' : '复制客厅链接'
+    map.querySelector('input')?.remove()
+    arrange()
+  })
   window.addEventListener('resize', () => { if (!map.hidden) requestAnimationFrame(arrange) })
 }
