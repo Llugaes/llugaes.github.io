@@ -25,7 +25,7 @@ try {
   await page.evaluate(
     async ([firstSize, firstColumns]) => {
       const { model } = await import('./docs/loft/coat.js')
-      const { rig } = await import('./docs/loft/tabby.js?v=7')
+      const { rig } = await import('./docs/loft/tabby.js?v=15')
       const tmp = document.createElement('canvas')
       const paint = tmp.getContext('2d')
       const c = document.createElement('canvas'),

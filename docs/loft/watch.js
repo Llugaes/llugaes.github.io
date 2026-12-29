@@ -1,8 +1,9 @@
 import { escapeHTML as e } from '../content.js'
-import { channels, live, stationId, byStation } from './programs.js?v=14'
-import { enlargeTelevision } from './trailer.js?v=14'
-import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=14'
-import { lookup, presented, station, switchTo, hop, cycling, cycle, print, onWall } from './furniture.js?v=14'
+import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
+import { enlargeTelevision } from './trailer.js?v=15'
+import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=15'
+import { lookup, presented, station, switchTo, hop, cycling, cycle, print, onWall, wallGame, pinned } from './furniture.js?v=15'
+import { cue } from './sound.js?v=15'
 
 function listen(node, f) {
   node.addEventListener('keydown', f)
@@ -12,10 +13,11 @@ export function screening(body, route, ui) {
   let release = null
   let bili = false
   const target = byStation.get(route.id)
-  if (target && target !== channels[station()]) switchTo(channels.indexOf(target))
+  if (target && target !== channels[station()]) switchTo(channels.indexOf(target), false, true)
   const strip = (show, i) => {
-    const kind = show.src ? '实录' : 'PV'
-    return '<button type="button" ' + (show.src ? 'data-personal ' : '') + 'data-film="' + i + '" aria-label="' + kind + ' · ' + e(show.title) + '">' +
+    const kind = show.src ? '实录' : show.scenes ? '片段' : 'PV'
+    const label = (show.edition ? filmLabel(show) : kind) + ' · ' + show.title
+    return '<button type="button" ' + (show.src ? 'data-personal ' : '') + 'data-film="' + i + '" aria-label="' + e(label) + '">' +
       '<img src="' + e(art(show.gameId)) + '" alt="" draggable="false" loading="lazy">' +
       '<i>' + number(i + 1) + '</i><b>' + kind + '</b></button>'
   }
@@ -25,7 +27,7 @@ export function screening(body, route, ui) {
     '<aside class="dial"><div class="dial-top"><button type="button" data-skip="-1" aria-label="上一个频道">‹</button>' +
       '<button type="button" data-cycle></button><button type="button" data-skip="1" aria-label="下一个频道">›</button></div>' +
       '<button class="bili-station" type="button" data-live><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="15" rx="4"/><path d="m7 2 4 4m6-4-4 4M8 12v3m8-3v3"/></svg> B 站直播间</button>' +
-      '<div class="reel-slot">' + channels.map(strip).join('') + '</div></aside></section>'
+      '<div class="reel-slot">' + featured.map(strip).join('') + '</div></aside></section>'
   const room = body.querySelector('.cinema')
   const screen = room.querySelector('.cinema-screen')
   const legal = room.querySelector('.show-links')
@@ -42,6 +44,15 @@ export function screening(body, route, ui) {
     const game = presented()
     const playing = isFilm()
     const show = channels[station()]
+    mode()
+    const reel = room.querySelector('.reel-slot')
+    const extra = reel.querySelector('[data-request]')
+    if (extra && Number(extra.dataset.film) !== station()) extra.remove()
+    if (station() >= featured.length && !reel.querySelector('[data-request]')) {
+      reel.insertAdjacentHTML('afterbegin', strip(show, station()))
+      reel.firstElementChild.dataset.request = ''
+      reel.firstElementChild.querySelector('i').textContent = '点播'
+    }
     for (const btn of room.querySelectorAll('[data-film]')) {
       const active = playing && Number(btn.dataset.film) === station()
       btn.setAttribute('aria-pressed', String(active))
@@ -61,11 +72,13 @@ export function screening(body, route, ui) {
       return
     }
     name.textContent = game.title
-    stamp.textContent = playing ? 'CH ' + number(station() + 1) + '　/　' + (show.src ? '我的实录　·　' + show.scene : 'Steam 官方预告') : '收藏画面'
+    const mark = station() >= featured.length ? '柜中点播' : 'CH ' + number(station() + 1)
+    stamp.textContent = playing ? mark + '　/　' + filmLabel(show) + (show.src ? '　·　' + show.scene : '') : game.shots.length ? '游戏截图' : '封面收藏'
+    const source = show?.officialURL || (!show && publisher(game.id))
     legal.innerHTML = '<a href="' + boxLink(game.id) + '">打开游戏盒</a><a href="#poster">看挂画</a>' +
       (game.written ? '<a href="' + articleLink(game.id) + '">读游历</a>' : '') +
       (game.shots.length ? '<a href="' + photoLink(game.shots[0].id) + '">看截图</a>' : '') +
-      (show?.officialURL ? '<a href="' + e(show.officialURL) + '" target="_blank" rel="noopener noreferrer">Steam ↗</a>' : '')
+      (source ? '<a href="' + e(source) + '" target="_blank" rel="noopener noreferrer">' + (source.includes('steampowered.com') ? 'Steam' : '游戏官网') + ' ↗</a>' : '')
   }
   function mount() {
     if (!isFilm()) {
@@ -78,8 +91,8 @@ export function screening(body, route, ui) {
           '" target="_blank" rel="noopener noreferrer">在 B 站观看 ↗</a><button class="gold" data-retune>返回游戏频道</button></div>'
       } else {
         const game = presented()
-        screen.innerHTML = '<img class="still-program" src="' + e(onWall()?.url || game.shots[0]?.url || game.cover) +
-          '" alt="' + e(game.title) + '"><div class="bili-links"><button class="gold" data-retune>切到游戏频道</button></div>'
+        screen.innerHTML = '<img class="still-program" src="' + e(game.shots[0]?.url || game.cover) +
+          '" alt="' + e(game.title) + '"><div class="bili-links"><span>暂无可播放的片源</span><button class="gold" data-retune>切到游戏频道</button></div>'
       }
     } else if (!release) {
       screen.innerHTML = '<div class="loft-panel-tv-actions"><button type="button" data-tv-play>播放</button>' +
@@ -113,7 +126,10 @@ export function screening(body, route, ui) {
     } else if ('retune' in data) choose(Math.max(0, station()))
     else if ('cycle' in data) { cycle(!cycling()); mode() }
     else if ('film' in data) choose(Number(data.film))
-    else if ('skip' in data) choose(Math.max(0, station()) + Number(data.skip))
+    else if ('skip' in data) {
+      if (isFilm()) hop(Number(data.skip), true)
+      else choose(Math.max(0, station()) + Number(data.skip))
+    }
   }
   const unlisten = listen(body.parentElement, (ev) => {
     if (ev.target.matches('input') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
@@ -140,7 +156,7 @@ export function screening(body, route, ui) {
 
 export function framed(body) {
   function draw() {
-    const game = presented()
+    const game = wallGame()
     const shot = onWall()
     const url = print()
     const src = url === './assets/art-study/sora2-official-portrait.jpg'
@@ -150,16 +166,21 @@ export function framed(body) {
       (shot ? ' 个人截图' : ' 游戏挂画') + '"></a><figcaption><h3>' + e(game.title) + '</h3>' +
       (shot ? '<p>' + e(shot.caption || shot.date) + '</p>' : '') +
       '<div class="book-edges">' +
-      (game.film ? '<a href="#tv">看' + (channels[station()]?.src ? '实录' : '预告片') + '</a>' : '') +
+      (game.film ? '<a href="#tv=' + game.id + '">看' + (game.film.src ? '实录' : game.film.scenes ? '片段' : '预告片') + '</a>' : '') +
       '<a href="' + boxLink(game.id) + '">打开游戏盒</a>' +
       '<a href="#frames">从相册换画</a>' +
-      (shot ? '<button data-take="' + e(game.id) + '">换回封面</button>' : '') +
+      (shot ? '<button data-take="' + e(game.id) + '" data-photo-id="">换回封面</button>' : '') +
+      (pinned() ? '<button data-take="' + presented().id + '" data-follow>跟随电视</button>' : '') +
       (src ? '<a href="' + src + '" target="_blank" rel="noopener noreferrer">© Falcom ↗</a>' : '') +
       '</div></figcaption></figure>'
   }
   draw()
   window.addEventListener('loft:change', draw)
-  return () => window.removeEventListener('loft:change', draw)
+  window.addEventListener('loft:print', draw)
+  return () => {
+    window.removeEventListener('loft:change', draw)
+    window.removeEventListener('loft:print', draw)
+  }
 }
 
 export function inspect(body, {id}, ui) {
@@ -177,6 +198,7 @@ export function inspect(body, {id}, ui) {
     body.parentElement.dataset.arrival = 'error'
   }
   const timer = setTimeout(fail, 16000)
+  let sounds
   function receive(ev) {
     const message = ev.data
     if (ev.source !== frame.contentWindow || ev.origin !== origin || message?.type !== 'loft:case' || message.gameId !== id) return
@@ -184,6 +206,15 @@ export function inspect(body, {id}, ui) {
     if (message.action === 'ready') {
       body.parentElement.dataset.arrival = 'ready'
       frame.focus({ preventScroll: true })
+      const model = frame.contentDocument?.querySelector('[data-holding]')
+      if (model && !sounds) {
+        cue('plastic', .24)
+        sounds = new MutationObserver(() => {
+          const sound = { box: 'catch', open: 'plastic', media: 'slide', leaf: 'sheet' }[model.dataset.holding]
+          if (sound) cue(sound, .29)
+        })
+        sounds.observe(model, { attributeFilter: ['data-holding'] })
+      }
     } else if (message.action === 'close') ui.back()
     else if (message.action === 'insert') ui.insert(id)
     else if (message.action === 'photo') {
@@ -196,6 +227,7 @@ export function inspect(body, {id}, ui) {
   body.append(frame)
   return () => {
     clearTimeout(timer)
+    sounds?.disconnect()
     window.removeEventListener('message', receive)
     frame.remove()
     delete body.parentElement.dataset.arrival

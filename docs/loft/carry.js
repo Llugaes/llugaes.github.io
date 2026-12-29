@@ -1,0 +1,216 @@
+import { presented, exhibit, hang, lookup, hideTag } from './furniture.js?v=15'
+import { cue } from './sound.js?v=15'
+
+// Keep the open shelf / album mounted while an object is in the visitor's hand.
+// Cancelling returns to the same page, search, selected box and focused control.
+export function carry(room, friend, open, putAway) {
+  const root = document.documentElement
+  const view = room.querySelector('.panorama')
+  const box = room.querySelector('.floor-case')
+  const slot = room.querySelector('.console-slot')
+  const picture = room.querySelector('.framed')
+  const television = room.querySelector('.stereo')
+  const pad = room.querySelector('[data-pad]')
+  const big = room.querySelector('[data-pet]')
+  const coffee = room.querySelector('.tea')
+  const album = room.querySelector('.camera-roll')
+  const rack = room.querySelector('.painted-rack')
+  let drag, ignoreClick, overCover = false
+  function tune() {
+    const lifting = drag?.moved
+    const photograph = lifting ? drag.shot?.url || drag.game.shots[0]?.url || drag.game.cover : box.dataset.photo
+    const interested = lifting || overCover || box.matches(':focus-visible')
+    if (interested && root.dataset.motion === 'on' && photograph) view.dataset.edition = photograph
+    else delete view.dataset.edition
+  }
+  for (const type of ['pointerenter', 'pointerleave'])
+    box.addEventListener(type, (event) => {
+      overCover = type === 'pointerenter' && event.pointerType !== 'touch'
+      tune()
+    })
+  for (const type of ['focus', 'blur']) box.addEventListener(type, () => requestAnimationFrame(tune))
+  new MutationObserver(tune).observe(box, { attributes: true, attributeFilter: ['data-photo'] })
+  new MutationObserver(tune).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
+  box.addEventListener('pointermove', (e) => {
+    if (drag) return
+    const r = box.getBoundingClientRect()
+    const reach = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
+    view.style.setProperty('--lift-lid', -18 - 39 * reach + 'deg')
+  })
+  function cancel() {
+    if (!drag) return
+    const { source, id, moved, dialog, ghost, targets } = drag
+    drag = null
+    source.removeAttribute('data-carrying')
+    if (moved) {
+      ignoreClick = source
+      ghost.remove()
+      hideTag()
+      room.removeAttribute('data-lifting')
+      for (const el of targets) {
+        el.classList.remove('waiting')
+        delete el.dataset.destination
+      }
+      if (dialog) root.removeAttribute('data-passing')
+      else friend?.carry(false)
+      overCover = false
+    }
+    if (source.hasPointerCapture(id)) source.releasePointerCapture(id)
+    tune()
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (drag || e.button !== 0 || !e.isPrimary || !e.pointerType || e.ctrlKey || e.metaKey || e.shiftKey) return
+    ignoreClick = null
+    const source = e.target.closest('.floor-case,.painted-rack a,.collection,.case-preview,[data-pick],.print-card:not(.reverse)')
+    if (!source) return
+    const touch = e.pointerType === 'touch'
+    const dialog = source.closest('dialog')
+    if (touch && source.matches('[data-pick]')) return // horizontal paging on the shelf
+    let game, shot
+    if (source === box) game = presented()
+    else if (source.matches('.collection')) {
+      if (!rack.inert) return
+      // At phone scale the six spines share one hit area. The touched spine
+      // can still be pulled out. A tap opens the normal full-size cabinet.
+      const rect = rack.getBoundingClientRect()
+      const i = Math.max(0, Math.min(5, Math.floor(6 * (e.clientX - rect.left) / rect.width)))
+      game = lookup(rack.children[i]?.dataset.game)
+    } else if (source.matches('.print-card')) {
+      const action = dialog.querySelector('[data-photo-id]')
+      game = lookup(action?.dataset.take)
+      shot = game?.shots.find((s) => s.id === action?.dataset.photoId)
+      if (!shot) return
+    } else game = lookup(source.dataset.game || source.dataset.pick || source.hash?.slice(5))
+    if (!game) return
+    drag = { source, dialog, game, shot, touch, id: e.pointerId, x: e.clientX, y: e.clientY }
+    source.setPointerCapture(e.pointerId)
+  })
+  document.addEventListener('click', (e) => {
+    if (ignoreClick && e.detail && (ignoreClick.contains(e.target) || e.target === document.querySelector('dialog[open]'))) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      ignoreClick = null
+    }
+  }, true)
+  for (const type of ['lostpointercapture', 'pointercancel']) document.addEventListener(type, (e) => {
+    if (drag?.id === e.pointerId) cancel()
+  })
+  function begin() {
+    const { shot, source, dialog, game } = drag
+    drag.moved = true
+    source.setAttribute('data-carrying', '')
+    room.setAttribute('data-lifting', '')
+    const ghost = drag.ghost = new Image()
+    ghost.alt = ''
+    ghost.src = shot?.url || game.jacket
+    ghost.className = 'carried-edition' + (shot ? ' photo-print' : '')
+    if (dialog) root.setAttribute('data-passing', '')
+    else friend?.carry(true)
+    const parent = dialog || document.body
+    parent.append(ghost)
+    hideTag()
+    cue(shot ? 'sheet' : 'plastic', .31)
+    const play = game.film ? '放映' : '看画面'
+    const zones = [[picture, '挂画'], [television, play], [slot, '插入'], [pad, '开盒'], [big, '开盒']]
+    if (game.written) zones.push([coffee, '读游历'])
+    if (game.shots.length && !shot) zones.push([album, '看截图'])
+    drag.targets = []
+    for (const [el, label] of zones) {
+      if (el.hidden || !el.offsetWidth) continue
+      drag.targets.push(el)
+      el.dataset.destination = label
+    }
+    tune()
+  }
+  function dropZone(e) {
+    // When a native dialog is open the scene is inert, so hit-test against
+    // the fixed illustrated planes instead of the element over the backdrop.
+    const pad = drag.touch ? 11 : 2
+    let best, distance = Infinity
+    for (const el of drag.targets) {
+      const r = el.getBoundingClientRect()
+      const dx = Math.abs(e.clientX - r.left - r.width / 2)
+      const dy = Math.abs(e.clientY - r.top - r.height / 2)
+      if (dx > r.width / 2 + pad || dy > r.height / 2 + pad) continue
+      const d = (dx / r.width) ** 2 + (dy / r.height) ** 2
+      if (d < distance) {
+        distance = d
+        best = el
+      }
+    }
+    return best
+  }
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const x = e.clientX - drag.x, y = e.clientY - drag.y
+    if (!drag.moved) {
+      if (Math.hypot(x, y) < (drag.touch ? 13 : 7)) return
+      if (drag.touch && drag.shot && Math.abs(x) > Math.abs(y)) return cancel() // swipe through photos
+      begin()
+    }
+    const lean = Math.max(-11, Math.min(11, x / 19))
+    const above = e.clientY > drag.ghost.offsetHeight + 22
+    const lift = !above ? '14%' : drag.touch ? '-113%' : '-102%'
+    drag.ghost.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY +
+      'px,0) translate(-50%,' + lift +
+      ') perspective(460px) rotateY(-21deg) rotateZ(' + lean + 'deg)'
+    const zone = dropZone(e)
+    if (zone !== drag.zone) {
+      drag.zone = zone
+      for (const el of drag.targets) el.classList.toggle('waiting', el === zone)
+      if (zone) cue('key', .14, e.clientX / innerWidth - .5, 0, 1.16)
+    }
+  }, { passive: true })
+  function land(ghost, destination) {
+    if (root.dataset.motion !== 'on') return
+    const r = destination.getBoundingClientRect()
+    const flat = destination === slot
+    const size = flat ? .58 : destination === picture ? Math.min(1.8, r.width / ghost.offsetWidth) : .35
+    const end = 'translate3d(' + (r.left + r.width / 2) + 'px,' +
+      (r.top + r.height / 2) + 'px,0) translate(-50%,-50%) perspective(460px)'
+    const flight = ghost.cloneNode()
+    document.body.append(flight)
+    const a = flight.animate([
+      { transform: ghost.style.transform },
+      { transform: end + (flat ? ' rotateX(74deg)' : '') + ' scale(' + size + ')', opacity: .88, offset: .7 },
+      { transform: end + (flat ? ' rotateX(89deg)' : '') + ' scale(' + size + ')', opacity: 0 },
+    ], { duration: flat ? 395 : 310, easing: 'cubic-bezier(.36,.03,.26,1)', fill: 'both' })
+    a.onfinish = a.oncancel = () => flight.remove()
+  }
+  document.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const { game, shot, moved, source, dialog } = drag
+    const zone = moved && dropZone(e)
+    if (zone === picture || zone === slot || zone === television) land(drag.ghost, zone)
+    if (drag.touch && moved && shot) {
+      source.setAttribute('data-carried', '')
+      setTimeout(() => source.removeAttribute('data-carried'), 180)
+    }
+    cancel()
+    if (!zone) return
+    if (zone === picture || zone === slot || zone === television) {
+      const insert = zone !== picture
+      const photo = insert ? undefined : shot?.id || game.shots[0]?.id || ''
+      if (dialog) return putAway(game.id, photo, insert, false, zone)
+      if (insert) {
+        if (exhibit(game.id, true)) view.dispatchEvent(new CustomEvent('loft:cartridge', { detail: { insert } }))
+      } else if (hang(game.id, photo)) view.dispatchEvent(new Event('loft:hang'))
+    } else if (zone === coffee) open('#written=' + game.id, source)
+    else if (zone === album) open('#frames=' + game.shots[0].id, source)
+    else if (dialog) open('#box=' + game.id, source)
+    else {
+      pad.click()
+      setTimeout(() => {
+        if (!document.querySelector('dialog[open]')) open('#box=' + game.id, source)
+      }, 320)
+    }
+  })
+  for (const ev of ['resize', 'blur', 'pagehide', 'popstate', 'hashchange']) window.addEventListener(ev, cancel)
+  document.addEventListener('visibilitychange', cancel)
+  window.addEventListener('keydown', (e) => {
+    if (drag && e.key === 'Escape') {
+      e.preventDefault()
+      cancel()
+    }
+  })
+}

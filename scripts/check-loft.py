@@ -206,7 +206,8 @@ def room(page,dest=None):
     page.locator('.search-spine input').fill('')
     page.locator('[data-filter=films]').click()
     count=page.locator('.locator').inner_text()
-    assert '20 盒' in count,count
+    count_films = page.evaluate("async () => (await import('./loft/programs.js?v=15')).byId.size")
+    assert count_films >= 457 and str(count_films)+' 盒' in count,count
     page.locator('[data-filter=""]').click()
     page.locator('.search-spine input').fill('!没有这个游戏!')
     expect(page.locator('.empty-shelf')).to_be_visible()
@@ -220,6 +221,18 @@ def room(page,dest=None):
     f.get_by_role('button',name='放进主机').click()
     apartment(page)
     coupled(page,SWITCH)
+    movie(page)
+    assert page.eval_on_selector(FILM,'v=>v.currentSrc').endswith('/switch/aubqa/assets/video/top/movie01.mp4')
+    page.locator('.stereo').click()
+    ready(page,'tv')
+    expect(page.locator('.credits small')).to_contain_text('原 Switch 版')
+    close(page)
+    page.locator('.collection').click()
+    ready(page,'shelf')
+    page.locator('.search-spine input').fill('switch-0100770008dd8000')
+    page.locator('[data-take="switch-0100770008dd8000"]').click()
+    apartment(page)
+    coupled(page,'switch-0100770008dd8000')
     page.locator('[data-program=album]').wait_for()
     page.locator('.stereo').click()
     ready(page,'tv')
@@ -245,7 +258,12 @@ def room(page,dest=None):
     page.locator('.framed').click()
     ready(page,'poster')
     expect(page.locator('.portrait-wall img')).to_have_attribute('src',photo)
-    page.locator('.portrait-wall button[data-take]').click()
+    page.get_by_role('button',name='换回封面').click()
+    apartment(page)
+    coupled(page,SILK)
+    page.locator('.framed').click()
+    ready(page,'poster')
+    page.get_by_role('button',name='跟随电视').click()
     apartment(page)
     coupled(page,SILK)
     log('PASS Switch filter, cartridge, still artwork, booklet, photo reverse, hanging and restoring print')
@@ -320,7 +338,14 @@ def all_channels(page):
         head = movie(page)
         width, height = page.eval_on_selector(FILM,'v=>[v.videoWidth,v.videoHeight]')
         assert width>0 and height>0
-        log('PLAY', i+1,button.get_attribute('aria-label'),width,height,round(head[0],2))
+        show = page.evaluate("""async i => (await import('./loft/programs.js?v=15')).featured[i]""",i)
+        src = show.get('hlsURL')
+        if src:
+            assert src in page.requests, (i,src,track(page))
+        else:
+            src = show['src'][1:]
+            assert page.eval_on_selector(FILM,'v=>v.currentSrc').endswith(src)
+        log('PLAY', i+1,button.get_attribute('aria-label'),width,height,round(head[0],2),src)
         if i==6:
             assert page.url.endswith('#tv='+SILK+'-pv'),page.url
             page.locator('.show-links a[href="#poster"]').click()
@@ -402,10 +427,17 @@ if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('base')
     cli.add_argument('--tune-all',action='store_true')
+    cli.add_argument('--interact',action='store_true',help='Also test drag, touch, ambient audio and CDN fallback')
     cli.add_argument('--evidence',type=Path)
     cfg=cli.parse_args()
     if cfg.evidence:cfg.evidence.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-        try:go(browser,cfg.base.rstrip('/')+'/',cfg.evidence,cfg.tune_all)
+        try:
+            base=cfg.base.rstrip('/')+'/'
+            go(browser,base,cfg.evidence,cfg.tune_all)
+            if cfg.interact:
+                import sys
+                from loft_interactions import exercise
+                exercise(sys.modules[__name__],browser,base,cfg.evidence)
         finally:browser.close()

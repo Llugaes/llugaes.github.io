@@ -145,8 +145,7 @@
   display: contents;
 }
 .welcome h1,
-.welcome p,
-.doors {
+.welcome p {
   position: absolute;
   left: var(--gutter);
   text-shadow: 0 3px 19px #0e102b61;
@@ -190,19 +189,6 @@
   color: #fff3e3;
   letter-spacing: 0.05em;
   text-shadow: 0 2px 7px #080f31;
-}
-.doors {
-  bottom: 5.7%;
-  gap: clamp(20px, 2.1vw, 42px);
-}
-.doors a {
-  font-size: clamp(14px, 1.08vw, 19px);
-  min-height: clamp(42px, 5.7svh, 57px);
-}
-.open-house {
-  text-shadow:
-    0 1px 4px #04091d,
-    0 2px 11px #000;
 }
 .below {
   position: absolute;
@@ -312,11 +298,6 @@
     margin-inline-start: auto;
   }
 }
-@media (max-width: 600px) and (max-aspect-ratio: 7/10) and (height > 640px) {
-  .vista .doors {
-    bottom: max(46px, 6.5%);
-  }
-}
 .below:hover {
   color: var(--gold);
 }
@@ -345,9 +326,6 @@
     text-shadow:
       0 1px 4px #0b1238,
       0 1px 10px #06092c;
-  }
-  .doors {
-    bottom: 5%;
   }
   .vista::after {
     background:
@@ -393,8 +371,7 @@
     object-position: 50% 52%;
   }
   .welcome h1,
-  .welcome p,
-  .doors {
+  .welcome p {
     left: 0;
     width: 100%;
     text-align: center;
@@ -420,11 +397,6 @@
     bottom: auto;
     font-size: clamp(13px, 3.42vw, 19px);
     letter-spacing: 0.025em;
-  }
-  .doors {
-    justify-content: center;
-    gap: 5.5vw;
-    bottom: 6.5%;
   }
   .welcome h1,
   .welcome p {
@@ -456,17 +428,6 @@
   .mast-inner.wrap {
     width: 93%;
   }
-  .doors a {
-    gap: 7px;
-    font-size: 14px;
-    min-height: 40px;
-  }
-  .open-cabinet {
-    padding: 8px 18px;
-  }
-  .open-cabinet .ico {
-    width: 20px;
-  }
 }
 @media (max-width: 680px) {
   .mast.over {
@@ -494,18 +455,8 @@
     left: 68%;
     width: 34px;
   }
-  .doors {
-    gap: 14px;
-  }
-  .doors a {
-    font-size: 13px;
-    min-height: 38px;
-  }
 }
 @media (max-aspect-ratio: 7/10) and (max-height: 680px) {
-  .doors {
-    bottom: 4.4%;
-  }
   .below {
     height: 20px;
     bottom: 0;
@@ -535,14 +486,6 @@
     font-size: 12px;
     bottom: calc(var(--picture-h) * 0.689);
   }
-  .doors {
-    bottom: 4%;
-  }
-  .doors a {
-    font-size: 13px;
-    min-height: 38px;
-    padding-block: 7px;
-  }
   .below {
     height: 23px;
     width: 47px;
@@ -568,29 +511,8 @@
     font-size: clamp(10px, 1.54vw, 12px);
     letter-spacing: 0;
   }
-  .doors {
-    gap: 13px;
-    bottom: 3.6%;
-  }
-  .doors a {
-    font-size: 12px;
-    min-height: 33px;
-    gap: 5px;
-  }
-  .doors a.open-cabinet {
-    padding: 5px 13px;
-  }
-  .open-house .ico {
-    width: 15px;
-  }
 }
 @media (max-width: 600px) and (aspect-ratio > 7/5) {
-  .open-house .ico {
-    display: none;
-  }
-  .doors .open-cabinet {
-    padding-inline: 10px;
-  }
   .welcome p {
     max-width: 40%;
     text-shadow: 0px 1px 4px #090c24;
@@ -697,9 +619,6 @@
   .vista img {
     object-position: 50% 68%;
   }
-  .doors {
-    bottom: 4.1%;
-  }
   .below {
     height: 22px;
     bottom: 0.38%;
@@ -709,20 +628,6 @@
   }
 }
 @media (7/10 < aspect-ratio <= 7/5) and (max-width: 465px) {
-  .doors {
-    bottom: 2.5%;
-    gap: 11px;
-  }
-  .doors a {
-    font-size: 12px;
-    min-height: 34px;
-  }
-  .open-cabinet {
-    padding-inline: 12px;
-  }
-  .open-house .ico {
-    display: none;
-  }
   .below {
     height: 19px;
     bottom: 1.8%;
@@ -742,18 +647,6 @@
   .mast.over {
     --top: 40px;
   }
-  .doors {
-    left: 3%;
-    bottom: 3%;
-  }
-  .doors a {
-    min-height: 29px;
-    font-size: 11px;
-    padding-block: 4px;
-  }
-  .doors .open-cabinet {
-    padding-inline: 9px;
-  }
   .below {
     left: 62%;
     height: 19px;
@@ -762,25 +655,8 @@
 }
 
 /* On short portraits there's only one row beneath the box on the rug.
-   Keep the two links, scroll cue and play button in that row. */
+   Keep the controls away from the painted box. */
 @media (max-width: 465px) and (max-aspect-ratio: 7/10) and (max-height: 640px) {
-  .vista .doors {
-    width: auto;
-    left: 4%;
-    bottom: 8px;
-    gap: 14px;
-  }
-  .vista .doors a {
-    font-size: 13px;
-    min-height: 34px;
-    padding-block: 5px;
-  }
-  .doors .open-cabinet {
-    padding-inline: 10px;
-  }
-  .open-house .ico {
-    display: none;
-  }
   [data-motion='off'] .vista .room-controls {
     left: auto;
     flex-direction: column;
@@ -1088,6 +964,19 @@
 }
 .television-glass[data-ready] {
   opacity: 1;
+}
+.television-glass[data-signal] { opacity: 1 }
+.television-glass[data-signal] video { visibility: hidden }
+.television-glass[data-signal]::before {
+  content: attr(data-signal);
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  padding: 6px 16px;
+  background: #111b32ce;
+  color: #fff0cc;
+  font: 600 24px/1.5 var(--body);
+  border-left: 5px solid #f0c578;
 }
 .television-glass video {
   width: 100%;

@@ -18,6 +18,8 @@ const initialChannel = {
   startSeconds: 32,
 }
 let channel = initialChannel
+let alternate = ''
+let sceneIndex = 0
 let engine, script, panel, owner, observer, screen, initialSeek
 let visible = false,
   paused = false
@@ -38,7 +40,7 @@ const hasDecodedFrame = () => film.readyState >= HTMLMediaElement.HAVE_CURRENT_D
 function describeChannel() {
   if (channel?.poster) film.poster = channel.poster
   else film.removeAttribute('poster')
-  const label = channel?.src ? '本人实录' : 'Steam 官方宣传片'
+  const label = channel?.src ? '本人实录' : channel?.scenes ? '官网片段' : 'Steam 官方宣传片'
   film.setAttribute('aria-label', channel ? channel.title + ' · ' + label : '电视')
 }
 describeChannel()
@@ -51,6 +53,11 @@ function releaseScreen() {
 function show() {
   const onGlass = frame && !!screen && !panel && !edition()
   mount.toggleAttribute('data-ready', onGlass)
+  const waiting = channel && !frame && !panel && !edition() && visible
+  if (waiting && (state === 'loading' || state === 'error' || state === 'blocked')) {
+    mount.dataset.signal = state === 'loading' ? (alternate ? '切换线路' : '读取中') :
+      state === 'blocked' ? '点电视播放' : '点电视重试'
+  } else delete mount.dataset.signal
   if (onGlass) {
     screen.setAttribute('data-video', '')
     screen.dataset.program = 'trailer'
@@ -70,11 +77,11 @@ function show() {
           ? '继续播放'
           : channel?.src
             ? '播放实录'
-            : '播放预告片'
+            : channel?.scenes ? '播放片段' : '播放预告片'
   panel.status.textContent = unsupported
     ? '这个浏览器无法播放这段视频，可以直接前往 Steam 观看。'
     : state === 'error'
-      ? channel?.src
+      ? channel?.src || channel?.scenes
         ? '播放失败，可以重试。'
         : '连接失败，可以重试或去 Steam 看预告片。'
       : state === 'blocked'
@@ -84,7 +91,7 @@ function show() {
           : connecting
             ? channel?.src
               ? '正在加载实录…'
-              : '正在连接 Steam…'
+              : channel?.scenes ? '正在加载片段…' : '正在连接 Steam…'
             : frame
               ? '已暂停'
               : channel
@@ -113,6 +120,18 @@ function resetSource(next) {
 }
 function fail(reason = 'error') {
   const failed = channel
+  const hostname = failed?.hlsURL?.match(/^https:\/\/video\.(akamai|fastly)\.steamstatic\.com\//)?.[1]
+  if (hostname && !alternate && reason === 'error') {
+    // Keep the exact trailer, track, and game even when a CDN loses a segment.
+    // A late failure behind a lifted box must still arm the alternate.
+    // update() defers loading until the television is visible again.
+    const resume = requested
+    alternate = failed.hlsURL.replace('.' + hostname + '.', hostname === 'akamai' ? '.fastly.' : '.akamai.')
+    resetSource('loading')
+    requested = resume
+    update()
+    return
+  }
   const skip = !panel && wanted() && failed?.hlsURL
   resetSource(reason)
   if (skip) window.dispatchEvent(new CustomEvent('loft:no-signal', { detail: failed.gameId }))
@@ -146,15 +165,19 @@ async function start() {
     return
   pending = true
   const id = ++attempt
-  const { src, hlsURL, startSeconds: position = 0 } = channel
+  const { startSeconds: position = 0 } = channel
+  const src = channel.scenes?.[sceneIndex] || channel.src
+  const hlsURL = alternate || channel.hlsURL
   if (!frame) state = 'loading'
   clearTimeout(timeout)
   timeout = setTimeout(() => {
     if (id === attempt && wanted() && !frame) fail()
-  }, 15000)
+  }, hlsURL && !alternate ? 7800 : 15000)
   show()
   try {
     if (!engine && !film.hasAttribute('src')) {
+      if (channel.scenes) film.removeAttribute('crossorigin')
+      else film.crossOrigin = 'anonymous'
       if (src || film.canPlayType('application/vnd.apple.mpegurl')) {
         if (position) {
           initialSeek = () => {
@@ -251,6 +274,14 @@ film.addEventListener('ended', () => {
   const id = attempt
   window.dispatchEvent(new CustomEvent('loft:ended', { detail: String(channel.gameId) }))
   if (id === attempt && wanted()) {
+    if (channel.scenes?.length > 1) {
+      sceneIndex = (sceneIndex + 1) % channel.scenes.length
+      const resume = requested
+      resetSource('idle')
+      requested = resume
+      update()
+      return
+    }
     film.currentTime = 0
     state = 'paused'
     update()
@@ -304,6 +335,8 @@ export function tuneTelevision(config, { play = false } = {}) {
     config?.gameId === channel?.gameId && config?.src === channel?.src && config?.hlsURL === channel?.hlsURL
   channel = config
   if (!sameChannel) {
+    alternate = ''
+    sceneIndex = 0
     paused = false
     previousTime = -1
     resetSource('idle')
@@ -313,10 +346,14 @@ export function tuneTelevision(config, { play = false } = {}) {
     panel.time.max = channel?.durationSeconds ?? 0
     panel.time.value = 0
   }
-  if (panel && channel && play) {
-    requested = true
+  if (channel && play) {
+    requested = !!panel
     paused = false
-    if (state === 'error' || state === 'blocked') state = 'idle'
+    if (film.ended && frame) film.currentTime = 0
+    if (state === 'error' || state === 'blocked') {
+      alternate = ''
+      state = 'idle'
+    }
   }
   update()
 }
@@ -351,7 +388,10 @@ export function enlargeTelevision(body) {
     } else {
       requested = true
       paused = false
-      if (state === 'error' || state === 'blocked') state = 'idle'
+      if (state === 'error' || state === 'blocked') {
+        alternate = ''
+        state = 'idle'
+      }
     }
     update()
   }

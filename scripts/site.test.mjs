@@ -11,10 +11,44 @@ import {
 } from '../docs/content.js'
 import { playerHTML, checkActivity, activityKey, postsHTML } from '../docs/loft/feed.mjs'
 import { habits } from '../docs/loft/habits.js'
+import { readPad } from '../docs/loft/controller.js'
 import { tint } from '../docs/loft/paint.js'
-import { plans, projection, hitBounds, glassMatrix } from '../docs/loft/compositions.js'
+import { plans, projection, hitBounds, glassMatrix, surfaceMatrix } from '../docs/loft/compositions.js'
 
 const documentAt = (name) => new URL('../docs/' + name, import.meta.url)
+
+test('从天空拖到黄昏可停住，放开后向设定方向继续，摸头和连按持续到松手', () => {
+  const cat = habits(0, () => .5)
+  const advance = (frames) => {
+    let pose
+    for (let i = 0; i < frames; i++) pose = cat.step(1/60)
+    return pose
+  }
+  cat.scrub(.42)
+  assert.equal(advance(166).light, .42)
+  cat.scrub()
+  assert.equal(advance(40).light, 0)
+  cat.scrub(.76)
+  cat.switchTo(1)
+  cat.scrub()
+  assert.equal(advance(30).light, 1)
+  cat.hold('pet')
+  assert.ok(advance(193).pleased > .97)
+  cat.hold()
+  assert.equal(advance(130).pleased, 0)
+  cat.hold('play')
+  assert.ok(advance(194).comboAge < 1.06)
+})
+
+test('标准手柄过滤摇杆漂移，方向键和摇杆合并成一次输入', () => {
+  const pad = { axes:[.39,-.26], buttons:Array.from({length:16}, () => ({pressed:false})) }
+  assert.deepEqual([...readPad(pad)], [])
+  pad.axes = [.84,.42]
+  pad.buttons[15].pressed = true
+  assert.deepEqual([...readPad(pad)], ['ArrowRight'])
+  pad.buttons[0].pressed = true
+  assert.deepEqual([...readPad(pad)], ['a','ArrowRight'])
+})
 
 test('列车经过时蛋白望向窗外，优先回应摸头和手柄', () => {
   const cat = habits(0, () => 0.5)
@@ -112,6 +146,13 @@ test('横屏、方屏和手机在裁切后保留电视四角、手柄、猫脸�
         x + cx * scale > 0 && x + cx * scale < w && y + cy * scale > 0 && y + cy * scale < h,
         JSON.stringify([w, h, cx, cy])
       )
+    }
+    const lid = surfaceMatrix(plan.jacket, 120, 159)
+    for (const [i, [u, v]] of [[0, 0], [120, 0], [120, 159], [0, 159]].entries()) {
+      const q = u * lid[3] + v * lid[7] + lid[15]
+      const [px, py] = plan.jacket[i]
+      assert.ok(Math.abs((u * lid[0] + v * lid[4] + lid[12]) / q - px) < 1e-6)
+      assert.ok(Math.abs((u * lid[1] + v * lid[5] + lid[13]) / q - py) < 1e-6)
     }
     const m = glassMatrix({ x, y, scale, plan })
     const corners = [

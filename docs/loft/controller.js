@@ -1,0 +1,224 @@
+// The same buttons, history stack and same-origin 3D viewer are used by all
+// input methods. Nothing is polled before a standard controller connects.
+const home = {
+  '.stereo': '电视', '.console-slot': '主机', '.collection': '游戏柜', '.floor-case': '地毯上的游戏盒',
+  '.camera-roll': '相册', '.framed': '挂画', '.tea': '游历', '.today': '单机日历',
+  '[data-pet]': '摸摸蛋白', '[data-pad]': '帮蛋白连按', '.line-stop': '抽张车票',
+  '[data-weather]': '海湾晴雨', '[data-lamp]': '开关灯', '.stack': '最近在玩', '[data-headphones]': '客厅声音',
+}
+const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
+const commands = ['a','b','x','y','prev','next','','','','menu','','',...directions]
+export function readPad(pad) {
+  const down = (i) => pad.buttons[i]?.pressed
+  const [x = 0, y = 0] = pad.axes
+  const result = new Set()
+  for (const [i, key] of commands.entries()) if (key && down(i)) result.add(key)
+  if (Math.max(Math.abs(x), Math.abs(y)) > .6) {
+    result.add(Math.abs(x) > Math.abs(y) ? x < 0 ? 'ArrowLeft' : 'ArrowRight' : y < 0 ? 'ArrowUp' : 'ArrowDown')
+  }
+  return result
+}
+
+export function controller() {
+  if (!navigator.getGamepads) return
+  const room = document.querySelector('.vista')
+  const scene = document.querySelector('.loft-rooms-panel')
+  const rail = document.createElement('div')
+  rail.className = 'controller-hint'
+  rail.setAttribute('role', 'status')
+  let index, raf, last = new Set(), connected = false, target, expiry, repeat = 0
+  const show = (message) => {
+    const parent = document.querySelector('dialog[open]') || document.body
+    if (rail.parentNode !== parent) parent.append(rail)
+    rail.textContent = message
+    rail.hidden = false
+    clearTimeout(expiry)
+    expiry = setTimeout(() => { rail.hidden = true }, 3650)
+  }
+  const clear = () => {
+    target?.removeAttribute('data-pointed')
+    target = undefined
+    rail.hidden = true
+  }
+  const key = (el, key) => el?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  const click = (el) => { if (el && !el.disabled && !el.hidden) el.click() }
+  function point(next) {
+    clear()
+    target = next
+    if (!target) return
+    target.setAttribute('data-pointed', '')
+    const name = Object.keys(home).find((s) => target.matches(s))
+    show('A　' + home[name] + '　 ·　 Y　游戏柜　 ·　 LB / RB　换台')
+  }
+  function aim(direction) {
+    const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight'
+    const sign = direction === 'ArrowLeft' || direction === 'ArrowUp' ? -1 : 1
+    const center = (el) => {
+      const { left, top, width, height } = el.getBoundingClientRect()
+      return [left + width / 2, top + height / 2]
+    }
+    const from = target?.offsetWidth ? target : room.querySelector('.stereo')
+    const [x, y] = center(from)
+    let winner, score = Infinity
+    for (const el of room.querySelectorAll(Object.keys(home).join(','))) {
+      if (!el.offsetWidth || el === from) continue
+      const [u, v] = center(el)
+      const along = sign * (horizontal ? u - x : v - y)
+      const across = Math.abs(horizontal ? v - y : u - x)
+      const cost = Math.abs(along) + across * 2.4 + (along < 5 ? 2 * innerWidth + 2 * innerHeight : 0)
+      if (cost < score) {
+        winner = el
+        score = cost
+      }
+    }
+    point(winner)
+  }
+  function action(input) {
+    if (input === 'menu') {
+      connected = !connected
+      if (connected) guide()
+      else { clear(); show('已放下手柄') }
+      return
+    }
+    if (!connected || room.hasAttribute('data-lifting')) return
+    const arrow = directions.includes(input)
+    const previous = input === 'prev' || input === 'ArrowLeft'
+    const turn = previous ? '-1' : '1'
+    const shoulder = input === 'prev' || input === 'next'
+    const ticket = document.querySelector('.ticket[open]')
+    if (ticket) {
+      if (input === 'b') ticket.close()
+      if (input === 'a') click(ticket.querySelector('footer a'))
+      if (input === 'x') click(ticket.querySelector('footer button'))
+      return
+    }
+    if (!scene.open) {
+      if (arrow) aim(input)
+      if (input === 'a') click(target?.offsetWidth ? target : room.querySelector('.stereo'))
+      if (input === 'b') {
+        click(room.querySelector('.restore-room:not([hidden]),.room-map:not([hidden]) [data-fold]'))
+        clear()
+      }
+      if (input === 'x') click(room.querySelector('[data-pad]'))
+      if (input === 'y') click(room.querySelector('.collection'))
+      if (shoulder) {
+        click(room.querySelector('[data-channel-step="' + turn + '"]'))
+        point(room.querySelector('.stereo'))
+      }
+      return
+    }
+    const inside = scene.dataset.inside
+    const find = (s) => scene.querySelector(s)
+    const hit = (s) => click(find(s))
+    if (input === 'b') {
+      const back = find('.loft-panel-backstep')
+      click(back.hidden ? find('.loft-panel-close') : back)
+      return
+    }
+    if (inside === 'shelf') {
+      if (arrow) key(find('[data-pick][aria-pressed=true]'), input)
+      if (shoulder) hit('[data-turn="' + turn + '"]')
+      if (input === 'a') hit('.case-preview')
+      if (input === 'x') hit('[data-take]')
+      if (input === 'y') hit('.surprise')
+    } else if (inside === 'box') {
+      const book = find('.case-frame')?.contentDocument
+      const bench = book?.querySelector('.bench')
+      if (!bench || scene.dataset.arrival !== 'ready') return
+      const state = bench.dataset.holding
+      const row = (number) => click(bench.querySelector('.bench-row button:nth-child(' + number + ')'))
+      if (arrow) key(bench.querySelector('.bench-stage'), input)
+      if (input === 'a') row(state === 'media' || state === 'box' ? 1 : 2)
+      if (input === 'x') row(3)
+      if (input === 'y') key(bench.querySelector('.bench-stage'), 'p')
+      if (shoulder) row(state === 'media' || state === 'leaf' ? 2 : 1)
+    } else if (inside === 'tv') {
+      if (input === 'a') hit('[data-tv-play],[data-retune]')
+      if (input === 'x') hit('[data-cycle]')
+      if (input === 'y') hit('.show-links [href^="#box"]')
+      if (shoulder || arrow) hit('[data-skip="' + turn + '"]')
+    } else if (inside === 'frames') {
+      if (arrow || shoulder) hit(previous ? '.turn-prev' : '.turn-next')
+      if (input === 'a') hit('.print-card')
+      if (input === 'x') hit('[data-photo-id]')
+      if (input === 'y') hit('.album-actions [href^="#box"]')
+    } else if (inside === 'written') {
+      if (shoulder || input === 'ArrowLeft' || input === 'ArrowRight') hit('.leaf header [data-index="' + turn + '"]')
+      if (input === 'ArrowUp' || input === 'ArrowDown') {
+        const page = find('.handwritten')
+        if (page) page.scrollBy(0, page.clientHeight * (input === 'ArrowUp' ? -.48 : .48))
+      }
+      if (input === 'a') hit('.bookmark')
+      if (input === 'x') hit('details.spoiler summary')
+    } else if (inside === 'poster') {
+      if (input === 'a') hit('.book-edges [href^="#tv"]')
+      if (input === 'x') hit('.book-edges [href^="#frames"]')
+      if (input === 'y') hit('.book-edges [href^="#box"]')
+    } else if (input === 'a') hit('a[href^="#box"],.book-edges a[href^="#"]')
+  }
+  const guide = () => {
+    if (!connected) return
+    if (document.querySelector('.ticket[open]')) return show('A　读游历　 ·　 X　换一站　 ·　 B　返回')
+    if (!scene.open) return point(target?.offsetWidth ? target : room.querySelector('.stereo'))
+    const line = {
+      shelf: '方向键　挑盒　 ·　 A　开盒　 ·　 X　放映　 ·　 Y　抽一盒',
+      box: '方向键　转动　 ·　 A　取出或插入　 ·　 X　翻面　 ·　 Y　夹页',
+      tv: 'A　播放或暂停　 ·　 LB / RB　换台',
+      frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图',
+      written: '上下　阅读　 ·　 左右　换篇　 ·　 A　开盒',
+      poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒',
+    }[scene.dataset.inside]
+    show((line ? line + '　 ·　 ' : '') + 'B　返回')
+  }
+  const dialogs = new MutationObserver(guide)
+  dialogs.observe(scene, { attributeFilter: ['open','data-inside'] })
+  dialogs.observe(document.querySelector('.ticket'), { attributeFilter: ['open'] })
+  function pads() {
+    try { return [...navigator.getGamepads()] } catch { return [] }
+  }
+  function stop() {
+    cancelAnimationFrame(raf)
+    raf = 0
+    last.clear()
+    connected = false
+    clear()
+  }
+  function poll(now) {
+    raf = 0
+    if (document.hidden || !document.hasFocus()) return stop()
+    const pad = pads()[index]
+    if (!pad?.connected || pad.mapping !== 'standard') return stop()
+    const pressed = readPad(pad)
+    // One action per frame. A simultaneous Back cancels Confirm. Consume the
+    // whole chord so a held face button never fires in the next dialog.
+    const first = ['menu','b','a','x','y','prev','next',...directions].find((k) => pressed.has(k) && !last.has(k))
+    const key = first || (now > repeat && directions.find((k) => pressed.has(k)))
+    if (key) {
+      repeat = now + (first ? 385 : 154)
+      action(key)
+    }
+    last = pressed
+    raf = requestAnimationFrame(poll)
+  }
+  function wake() {
+    if (raf || document.hidden || !document.hasFocus()) return
+    const pad = pads().find((p) => p?.connected && p.mapping === 'standard')
+    if (!pad) return
+    index = pad.index
+    show('按手柄菜单键，接管客厅')
+    raf = requestAnimationFrame(poll)
+  }
+  window.addEventListener('gamepadconnected', wake)
+  window.addEventListener('gamepaddisconnected', (ev) => {
+    if (ev.gamepad.index === index) { stop(); wake() }
+  })
+  window.addEventListener('pageshow', wake)
+  window.addEventListener('focus', wake)
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : wake())
+  for (const event of ['pointerdown','keydown']) document.addEventListener(event, (ev) => {
+    if (!ev.isTrusted || !connected) return
+    connected = false
+    clear()
+  }, { capture: true, passive: true })
+  wake()
+}

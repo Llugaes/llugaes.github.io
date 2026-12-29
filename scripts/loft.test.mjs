@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import { JOURNAL_BASE, normalizeJournal } from '../docs/content.js'
-import { channels, byId, byStation, stationId, live } from '../docs/loft/programs.js?v=14'
+import { channels, featured, byId, byStation, stationId, live } from '../docs/loft/programs.js?v=15'
 import { books, art, routing, photoPath, jacket, selectBooks, gameKey } from '../docs/loft/collection.js'
 import { manuscript, originalArticle } from '../docs/loft/manuscript.js'
 
@@ -17,8 +17,9 @@ test('频道可逆，同一游戏的实录和 PV 分开，书架优先实录', (
   assert.equal(channels[1].gameId, 'steam-4115450')
   assert.equal(channels[1].durationSeconds, 32)
   assert.equal(channels.filter((s) => s.src).length, 5)
-  assert.equal(channels.filter((s) => s.hlsURL).length, 16)
-  assert.equal(byId.size, 20)
+  assert.equal(featured.filter((s) => s.hlsURL).length, 16)
+  assert.equal(new Set(featured.map((s) => s.gameId)).size, 20)
+  assert.ok(byId.size >= 457)
   assert.equal(byId.get('steam-1030300').src, './loft/replays/silk.mp4')
   assert.ok(byStation.get('steam-1030300-pv').hlsURL)
   const games = new Set(backup.games.map((g) => g.id))
@@ -39,18 +40,39 @@ test('实录和封面随站提供，连按时间按剪辑时间排序，外部�
         assert.ok(statSync(local(path)).size > 1000)
       }
       assert.ok(show.inputs.length && show.inputs.every((v, i, a) => v > (a[i-1] ?? 0) && v < show.durationSeconds))
+    } else if (show.scenes) {
+      assert.ok(!show.hlsURL && show.scenes.length)
+      for (const url of show.scenes) assert.match(url, /^https:\/\/(?:www\.nintendo\.com|www\.pokemon\.co\.jp|gmedia\.playstation\.com)\/.+\.mp4$/)
     } else {
       const u = new URL(show.hlsURL)
       assert.equal(u.protocol, 'https:')
       assert.match(u.hostname, /^video\.(?:fastly|akamai)\.steamstatic\.com$/)
       assert.match(u.pathname, /\/hls_264_\d+_video\.m3u8$/)
-      assert.ok(u.pathname.startsWith('/store_trailers/' + show.gameId.slice(6) + '/'))
+      const direct = show.gameId.startsWith('steam-') && u.pathname.startsWith('/store_trailers/' + show.gameId.slice(6) + '/')
+      if (!direct) assert.ok(show.edition, show.gameId)
+      const id = direct ? show.gameId.slice(6) :
+        JSON.parse(readFileSync(new URL('./film-sources.json', import.meta.url))).appIds[show.gameId]
+      assert.ok(u.pathname.startsWith('/store_trailers/' + id + '/'), show.gameId)
     }
   }
   const url = new URL(live.player)
   assert.equal(url.searchParams.get('cid'), new URL(live.room).pathname.slice(1))
   assert.equal(url.searchParams.get('mute'), '1')
   assert.equal(url.searchParams.get('recommend'), '0')
+})
+
+test('取出柜中游戏按编号播放，主机、体验版和无片源的收藏保留各自身份', () => {
+  for (const [id, app] of [['steam-1245620', 1245620], ['psn-cusa31066-00', 1245620], ['steam-5010190', 4225980]]) {
+    assert.equal(byId.get(id).gameId, id)
+    assert.ok(byId.get(id).hlsURL.includes('/store_trailers/' + app + '/'))
+  }
+  assert.equal(byId.get('steam-5010190').edition, '本篇')
+  assert.equal(byId.get('steam-1448440').edition, '完全版')
+  assert.equal(byId.get('steam-2285240').edition, '完全版')
+  assert.equal(byId.get('switch-01006b601380e000').scenes.length, 3)
+  assert.equal(byId.get('switch-0100ff500e34a000').edition, '原 Switch 版')
+  assert.equal(byId.has('switch-0100770008dd8000'), false)
+  assert.ok(!byId.has('steam-70'))
 })
 
 test('单片、整柜和本地快照保留同一编号，筛选不丢平台和选片', () => {

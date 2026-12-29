@@ -1,5 +1,5 @@
 import { JOURNAL_BASE, escapeHTML as e } from '../content.js'
-import { channels, byId } from './programs.js?v=14'
+import { channels, byId } from './programs.js?v=15'
 
 export const original = channels[0].gameId
 export const validId = (id) => typeof id === 'string' && /^[a-z0-9-]{1,110}$/.test(id)
@@ -17,7 +17,7 @@ export const gameKey = (text) => String(text || '').normalize('NFKC').toLowerCas
 
 export function books(snapshot, prints = []) {
   const full = new Map((snapshot?.payload?.games || []).map((s) => [s.id, s]))
-  const list = snapshot?.games || [...byId.values()].reverse().map((s) => ({ id: s.gameId, title: s.title, platform: 'Steam' }))
+  const list = snapshot?.games || [...byId.values()].reverse().map((s) => ({ id: s.gameId, title: s.title }))
   return list.filter((row) => validId(row.id)).map((row) => {
     const game = full.get(row.id) || {}
     const reviews = [...(game.review ? [game.review] : []), ...(Array.isArray(game.reviews) ? game.reviews : [])]

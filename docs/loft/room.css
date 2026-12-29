@@ -38,8 +38,11 @@ html:has(.ticket[open]) {
   overflow: hidden;
 }
 .ticket {
+  --stub-height: 70px;
   width: min(455px, 90vw);
-  max-height: 93dvh;
+  max-height: none;
+  overflow: visible;
+  color-scheme: light;
   border: none;
   border-radius: 13px;
   padding: 0;
@@ -53,12 +56,15 @@ html:has(.ticket[open]) {
   backdrop-filter: blur(5px);
 }
 .ticket .stub {
-  background: #fff0d0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) var(--stub-height);
+  max-height: calc(100dvh - 28px);
+  background: linear-gradient(115deg, #fff2d6, #ffebc3);
   overflow: hidden;
   border-radius: 12px;
   mask-image:
-    radial-gradient(circle at 0 calc(100% - 73px), transparent 9px, #000 9.6px),
-    radial-gradient(circle at 100% calc(100% - 73px), transparent 9px, #000 9.6px);
+    radial-gradient(circle at 0 calc(100% - var(--stub-height)), transparent 9px, #000 9.6px),
+    radial-gradient(circle at 100% calc(100% - var(--stub-height)), transparent 9px, #000 9.6px);
   mask-composite: intersect;
 }
 .ticket header,
@@ -69,23 +75,36 @@ html:has(.ticket[open]) {
   justify-content: space-between;
 }
 .ticket header {
-  background: #923e2e;
+  background: linear-gradient(105deg, #a94830, #833425);
+  justify-content: start;
+  gap: 9px;
   color: #fff0cf;
   height: 49px;
-  padding: 0 15px 0 25px;
+  padding: 0 10px 0 21px;
   font-size: 14px;
   letter-spacing: 0.055em;
 }
+.ticket header svg {
+  width: 22px;
+  color: #ffdc95;
+}
 .ticket header button {
-  width: 35px;
-  height: 37px;
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   font: 24px/1 system-ui;
   color: inherit;
 }
+.ticket header button:is(:hover, :focus-visible) { background: #fff0ca22 }
+.ticket header button:focus-visible { outline: 1.5px solid #ffdf94; outline-offset: -2px }
 .ticket section {
   position: relative;
-  padding: 24px 26px 19px;
-  transform-origin: 50% 0;
+  min-width: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b98460 transparent;
+  padding: 22px 26px 18px;
 }
 .ticket .leaving {
   font: 15px/1.7 var(--body);
@@ -97,8 +116,12 @@ html:has(.ticket[open]) {
 }
 .ticket h2 {
   font: 680 clamp(22px, 4vw, 31px)/1.35 var(--body);
+  min-height: 2.7em;
+  display: grid;
+  align-items: center;
   margin: 4px 0 19px;
-  max-width: 81%;
+  max-width: calc(100% - 61px);
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .ticket .ticket-mark {
@@ -122,7 +145,6 @@ html:has(.ticket[open]) {
   font-variant-numeric: tabular-nums;
 }
 .ticket footer {
-  height: 73px;
   padding: 0 22px;
   border-top: 2px dashed #98594861;
   background: #ffdfa4a1;
@@ -137,18 +159,39 @@ html:has(.ticket[open]) {
   font-weight: 630;
 }
 .ticket footer button {
-  padding: 7px;
+  min-height: 40px;
+  padding: 6px 12px;
+  margin-left: -9px;
+  border-radius: 23px;
+  color: #783725;
+}
+.ticket footer button:is(:hover, :focus-visible) { background: #ad562221 }
+.ticket footer a:is(:hover, :focus-visible) { background: #513966 }
+.ticket :is(button,a):active { transform: translateY(1px) }
+@media (max-width: 410px), (max-height: 420px) {
+  .ticket { --stub-height: 55px }
+  .ticket header { padding-left: 14px; height: 42px; font-size: 12px; gap: 6px }
+  .ticket section { padding: 13px 18px 12px }
+  .ticket h2 { font-size: 22px; margin-bottom: 9px; max-width: calc(100% - 47px) }
+  .ticket p, .ticket .leaving { font-size: 12px }
+  .ticket .ticket-mark { width: 42px; height: 42px; right: 17px; top: 17px }
+  .ticket footer { padding-inline: 17px; font-size: 14px }
+}
+@media (max-height: 335px) {
+  .ticket .leaving { display: none }
+  .ticket h2 { font-size: 19px }
+  .ticket .ticket-mark { width: 31px; height: 31px; top: 8px }
 }
 html[data-motion='on'] .ticket[open] .stub {
   animation: snip 0.52s cubic-bezier(0.17, 0.82, 0.24, 1);
 }
 @keyframes snip {
   0% {
-    transform: perspective(850px) rotateX(-41deg) translateY(-14%) rotateZ(-5deg);
+    transform: perspective(850px) rotateX(-22deg) translateY(-6%) scale(.88) rotateZ(-3deg);
     opacity: 0.45;
   }
   77% {
-    transform: perspective(850px) rotateX(4deg) translateY(0) rotateZ(1deg);
+    transform: perspective(850px) rotateX(3deg) translateY(0) rotateZ(.65deg);
   }
   100% {
     transform: none;
@@ -227,24 +270,123 @@ html[data-motion='off'] .panorama canvas {
   touch-action: pan-y;
   cursor: grab;
 }
-.floor-case[data-carrying]::after {
-  content: '';
-  position: absolute;
-  left: 32%;
-  top: 8%;
-  width: 39%;
-  aspect-ratio: 3/4;
+.carried-edition {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 16;
+  width: clamp(47px, 5vw, 88px);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
   border-radius: 5%;
   border: 2px solid #547fc3;
-  background: #2a4288 url('../assets/art-study/sora2-official-portrait.jpg') center/cover;
+  background: #2a4288;
   box-shadow:
     -4px 3px #102751,
     0 9px 13px #0c0b237a;
-  transform: translate(var(--x), var(--y)) perspective(450px) rotateY(-21deg) rotateZ(-9deg);
   pointer-events: none;
 }
-.vista .waiting {
-  background: radial-gradient(closest-side, #b6efff68, transparent);
+.carried-edition.photo-print {
+  width: clamp(92px,11vw,215px);
+  aspect-ratio: 16 / 10;
+  border: 4px solid #fff0cf;
+  border-bottom-width: 9px;
+  border-radius: 2px;
+  box-shadow: -1px 2px #cbc4aa, 0 8px 22px #100c23ac;
+}
+.loft-rooms-panel :is(.case-preview,.print-card:not(.reverse),[data-pick]) {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.loft-rooms-panel :is(.case-preview,.print-card:not(.reverse)) { touch-action: none }
+.loft-rooms-panel .case-preview:is(:hover,:focus-visible)::after {
+  content: '拖回客厅';
+  position: absolute;
+  bottom: 2%;
+  padding: 4px 11px;
+  color: #ffebc9;
+  font: 550 clamp(11px, 1vw, 15px)/1.5 var(--body);
+  background: #10152bf2;
+  box-shadow: 0 3px 16px #11162d70;
+  border: 1px solid #ffdda768;
+  border-radius: 19px;
+  pointer-events: none;
+  transform: translateZ(64px);
+}
+html[data-passing] .loft-rooms-panel[data-inside]::backdrop {
+  backdrop-filter: none;
+  background: transparent;
+}
+html[data-passing] .loft-rooms-panel :is(.loft-panel-head,.loft-panel-body) {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-passing][data-focus-room] .vista .panorama {
+  transform: none;
+  transition-duration: .24s;
+}
+html[data-passing][data-apartment] .vista > [data-destination] {
+  opacity: 1;
+}
+.vista[data-lifting] [data-destination] {
+  transition: box-shadow .2s, opacity .15s;
+}
+.vista[data-lifting] [data-destination]:not([data-pet])::after {
+  content: attr(data-destination);
+  display: block;
+  position: absolute;
+  top: auto;
+  bottom: -13px;
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  width: max-content;
+  height: auto;
+  aspect-ratio: auto;
+  padding: 3px 10px;
+  background: #16142be0;
+  color: #ffebc4;
+  border: 1px solid #ffdda789;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px #100c2969;
+  white-space: nowrap;
+  pointer-events: none;
+  font: 550 12px/1.45 var(--body);
+  clip-path: none;
+  animation: none;
+  opacity: 1;
+}
+.vista[data-lifting] .waiting[data-destination]::after {
+  color: #201e36;
+  background: #ffe3aa;
+}
+.vista[data-lifting] .waiting {
+  box-shadow: 0 0 21px #ffe6a788, inset 0 0 17px #ffe6a76b;
+}
+.vista[data-lifting] .console-slot.waiting::before {
+  content: '';
+  position: absolute;
+  inset: 60% 13% 33%;
+  border-radius: 50%;
+  opacity: .95;
+  background: #fff6d5;
+  box-shadow: 0 0 9px 3px #ffbc65;
+  transform: rotate(-5deg);
+}
+.vista[data-lifting] .stereo.waiting {
+  box-shadow: none;
+}
+[data-motion=on] .vista:has(.stereo.waiting) .television-glass::after {
+  box-shadow: inset 0 0 17px 4px #ffe6a792;
+}
+.vista[data-lifting] .framed::after { transform: none }
+@media (max-width: 530px) {
+  .vista[data-lifting] [data-destination]:not([data-pet])::after { padding: 2px 6px; font-size: 11px }
+}
+@media (max-height: 480px) {
+  .vista[data-lifting] [data-destination]:not([data-pet])::after { bottom: -4px; padding: 1px 6px; font-size: 10px }
 }
 
 .rug-model,
@@ -322,8 +464,14 @@ html[data-motion='off'] .panorama canvas {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, #feeec634, transparent 52%, #f6e7d736);
+  background: linear-gradient(110deg, #ffefd857, transparent 24%, transparent 58%, #def1ff25 70%, transparent 87%);
+  background-size: 195% 100%;
+  background-position: 25% 0;
+  transition: background-position .54s;
   box-shadow: inset 0 2px #f5e3bd91;
+}
+html[data-motion='on'] .vista:has(.floor-case:is(:hover, :focus-visible)) .paper::after {
+  background-position: 88% 0;
 }
 html[data-motion='on'] .vista:has(.floor-case:is(:hover, :focus-visible):not([data-carrying])) .rug-model {
   visibility: visible;

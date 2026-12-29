@@ -50,6 +50,8 @@ export function habits(initial, random = Math.random) {
     earSide = 1,
     glance = 0
   let shootingStar = initial ? 1.3 : Infinity
+  let holding
+  let scrubbing = false
   let combo = -5,
     nextAttack = 2.37,
     lastLight = -4
@@ -64,11 +66,19 @@ export function habits(initial, random = Math.random) {
     watchUntil = 0
   }
   function play() {
-    if (time - combo < 0.48) return
+    if (holding === 'pet' || time - combo < 0.48) return
     combo = time
     nextAttack = time + between(4.4, 7.8)
     stroke = -10
     move(-0.96, -0.23)
+  }
+  function hold(action, side = 1) {
+    holding = action
+    if (action === 'pet') {
+      combo = -5
+      pet(side)
+    }
+    if (action === 'play') play()
   }
   function switchTo(dark, instant = false) {
     if (goal !== dark) {
@@ -80,11 +90,20 @@ export function habits(initial, random = Math.random) {
       if (!dark) wink = time + between(2.2, 3.6)
       shootingStar = dark ? time + 0.53 : Infinity
     }
-    if (instant) light = goal
+    if (instant) {
+      scrubbing = false
+      light = goal
+    }
+  }
+  function scrub(position) {
+    scrubbing = Number.isFinite(position)
+    if (scrubbing) light = clamp(position)
   }
   function step(dt) {
     time += dt
-    if (light !== goal) light = clamp(light + (goal ? dt / 1.16 : -dt / 1.02))
+    if (holding === 'pet') stroke = Math.max(stroke, time - .55)
+    if (holding === 'play' && time - combo >= 1.06) play()
+    if (!scrubbing && light !== goal) light = clamp(light + (goal ? dt / 1.16 : -dt / 1.02))
     const night = ease(0, 1, light)
     const follow = 1 - exp(-dt * (course ? 5.25 : 2.83))
     bankX += ((course?.[0] || 0) - bankX) * follow
@@ -201,5 +220,5 @@ export function habits(initial, random = Math.random) {
       wake: previous === 1 ? pulse(0.67 - light, 0.67) : 0,
     }
   }
-  return { move, pet, play, steer, switchTo, step }
+  return { move, pet, play, hold, steer, switchTo, scrub, step }
 }

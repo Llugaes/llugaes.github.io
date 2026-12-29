@@ -1,6 +1,6 @@
 import { escapeHTML as e, gameLink } from '../content.js'
-import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=14'
-import { library, lookup, presented } from './furniture.js?v=14'
+import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=15'
+import { library, lookup, presented } from './furniture.js?v=15'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { manuscript, originalArticle } from './manuscript.js?v=14'
 
@@ -31,7 +31,7 @@ export function album(body, route, ui) {
     photoId = item.id
     const g = lookup(item.gameId)
     paper.innerHTML = '<button class="print-card" type="button" aria-label="翻看照片背面">' +
-      '<span class="print-face"><img src="' + e(item.url) + '" alt="' + e(item.title) + '">' +
+      '<span class="print-face"><img draggable="false" src="' + e(item.url) + '" alt="' + e(item.title) + '">' +
       '<span class="print-label"><span>' + e(item.caption || item.title) + '</span><b>' + number(index + 1) + ' / ' + number(photos.length) + '</b></span></span>' +
       '<span class="print-back"><i>游戏相册</i><img src="./loft/bay/danbai-mark.webp" alt="">' +
       '<strong>' + e(item.title) + '</strong><time>' + e(item.date.replaceAll('-', '.')) +
@@ -92,7 +92,7 @@ export function album(body, route, ui) {
   }
   paper.ontouchstart = (ev) => { start = ev.touches.length === 1 ? ev.touches[0] : null }
   paper.ontouchend = (ev) => {
-    if (!start || ev.touches.length) return
+    if (!start || ev.touches.length || paper.querySelector('[data-carried]')) return
     const dx = ev.changedTouches[0].clientX - start.clientX
     if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(ev.changedTouches[0].clientY - start.clientY)) change(index - Math.sign(dx), -Math.sign(dx))
   }

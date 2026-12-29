@@ -107,6 +107,33 @@ def press(page, name, button, impact):
     return sample
 
 
+def burst(page, width, cadence, button="left", origin=820):
+    advance(page, 770)
+    point(page, origin - 57, 252)
+    advance(page, 260)
+    point(page, origin, 252, steps=4)
+    advance(page, 300)
+    frames(page)
+    for index in range(8):
+        x = origin - (width if index % 2 else 0)
+        point(page, x, 252, steps=3)
+        advance(page, 32)
+        click(page, button=button)
+        advance(page, cadence - 32)
+    advance(page, 530)
+    samples = frames(page)
+    contacts = [f for f in samples if f["next"] == button and f["index"] == 8]
+    offset = [f["destX"] for f in samples]
+    return {
+        "width": width, "cadence": cadence, "button": button,
+        "turn": max(angle_distance(2, f["view"]) for f in samples),
+        "travel": max(offset) - min(offset),
+        "shakes": sum(f["next"] in ("purr", "dizzy") for f in samples),
+        "landings": len(contacts),
+        "error": max((impact_error(f) for f in contacts), default=None),
+    }
+
+
 def impact_error(frame):
     pose = frame["visiblePose"]
     if not pose:
@@ -145,25 +172,25 @@ def scenario(browser, args, fallback=False):
     repeated = []
     for index, x in enumerate([800, 798, 800, 798, 800]):
         point(page, x, 252)
-        sample = press(page, "left", "left", 145)
-        strike = next(f for f in sample if f["index"] == 4)
+        sample = press(page, "left", "left", 260)
+        strike = next(f for f in sample if f["index"] == 8)
         repeated.append(
             {"x": x, "view": strike["view"], "look": strike["look"], "error": impact_error(strike)}
         )
         if args.evidence and not fallback and index in (0, 1):
             page.screenshot(path=args.evidence / f"click-{index}.png", clip={"x": 660, "y": 150, "width": 280, "height": 210})
-    sample = press(page, "left", "left", 55)
+    sample = press(page, "left", "left", 256)
     first = next(f for f in press(page, "left", "left", 16) if f["index"] == 0)
     restart_jump = joint_jump(sample[-1], first)
-    advance(page, 448)
+    advance(page, 548)
     point(page, 730, 252, steps=8)
     advance(page, 340)
-    opposite = press(page, "left", "left", 150)
-    intentional = next(f for f in opposite if f["index"] == 4)["view"]
+    opposite = press(page, "left", "left", 260)
+    intentional = next(f for f in opposite if f["index"] == 8)["view"]
     advance(page, 300)
     point(page, 800, 252, steps=8)
     quick_turn = press(page, "left", "left", 390)
-    turn_error = impact_error(next(f for f in quick_turn if f["index"] == 4))
+    turn_error = impact_error(next(f for f in quick_turn if f["index"] == 8))
     max_turn_step = max(angle_distance(a["view"], b["view"]) for a, b in zip(quick_turn, quick_turn[1:]))
     right = press(page, "right", "right", 260)
     both = press(page, "both", "middle", 290)
@@ -202,8 +229,27 @@ def scenario(browser, args, fallback=False):
     boundary = []
     for x in (108, 104, 108, 104):
         point(page, x, 250)
-        strike = next(f for f in press(page, "left", "left", 145) if f["index"] == 4)
+        strike = next(f for f in press(page, "left", "left", 260) if f["index"] == 8)
         boundary.append(strike["view"])
+    bursts = [burst(page, *args_) for args_ in (
+        (6, 260), (15, 260), (38, 475), (80, 80), (175, 260), (80, 140, "right")
+    )]
+    # Holding down across a real drag is separate from alternating clicks.
+    advance(page, 700)
+    point(page, 850, 252)
+    advance(page, 300)
+    page.mouse.down()
+    for i in range(1, 14):
+        point(page, 850 - i * 9, 252)
+        advance(page, 26)
+    page.mouse.up()
+    drag_turn = angle_distance(2, frames(page)[-1]["view"])
+    sizes = {}
+    for selector in ("body", ".floor-case", ".tea", ".today", ".mast nav a:nth-child(2)"):
+        r = page.locator(selector).bounding_box()
+        point(page, r["x"] + r["width"]/2, r["y"] + r["height"]/2)
+        advance(page, 300)
+        sizes[selector] = frames(page)[-1]["size"]
     page.clock.resume()
 
     box = page.locator(".floor-case")
@@ -217,6 +263,8 @@ def scenario(browser, args, fallback=False):
     page.wait_for_function("document.querySelector('[data-companion]').dataset.action === 'push'")
     page.keyboard.press("Escape")
     assert box.get_attribute("data-carrying") is None
+    assert page.locator(CANVAS).is_hidden()
+    page.wait_for_timeout(100)
     assert page.locator(CANVAS).is_hidden()
     page.mouse.up()
 
@@ -235,6 +283,9 @@ def scenario(browser, args, fallback=False):
     assert not errors, errors
     result = {
         "baseline_view": before,
+        "bursts": bursts,
+        "drag_turn": drag_turn,
+        "sizes": sizes,
         "repeated": repeated,
         "max_click_turn_degrees": max(angle_distance(before, f["view"]) for f in repeated),
         "same_click_pose_jump": restart_jump,
@@ -275,6 +326,11 @@ def main():
         return
     assert result["max_click_turn_degrees"] <= 5, result
     assert result["edge_click_turn_degrees"] <= 5, result
+    for trial in result["bursts"]:
+        assert trial["turn"] <= 5 and trial["shakes"] == 0, trial
+        assert trial["travel"] < 14 and trial["landings"] >= 2 and trial["error"] < 1, trial
+    assert result["drag_turn"] >= 130, result
+    assert set(result["sizes"].values()) == {171}, result
     if not args.fallback:
         assert result["same_click_pose_jump"] < 0.005, result
         assert result["max_turn_step_degrees"] <= 30, result

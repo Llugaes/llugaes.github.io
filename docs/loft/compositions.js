@@ -6,6 +6,9 @@ export const plans = {
     h: 941,
     cat: [1148, 362, 0.301],
     lamp: [1617, 304],
+    headphones: [1511, 395, 84, 83],
+    cloud: [1215, 190, 142, 96],
+    glass: 'M534 216L785 0H1283L1340 36V530Q1238 539 1133 623H694V582L714 582 705 557 732 559Q712 518 682 519Q674 472 631 480L640 492Q610 487 589 508V359L534 352Z M1369 54L1413 86 1396 117 1410 147 1394 167 1411 177V346H1369Z',
     tv: [
       [99, 318],
       [583, 363],
@@ -25,8 +28,8 @@ export const plans = {
       [0, 556],
     ],
     cup: [1025, 731, 1],
-    jacket: [724, 751, 128, -5, 69, 108],
-    shelf: [1576, 496, 159, 88],
+    jacket: [[724.5, 751], [851.3, 745], [930, 844.4], [793.4, 857.2]],
+    shelf: [1620, 496, 77, 88],
     calendar: [1521, 242, 89, 99],
     sky: 'M534 216L785 0H1283L1340 36V278L1308 278 1220 308 1189 305 1091 324 1077 320 987 347 935 341 847 365 804 366 716 386 588 377 588 358 534 352Z',
     bounds: [534, 0, 806, 392],
@@ -52,6 +55,9 @@ export const plans = {
     h: 1254,
     cat: [839, 593, 0.26],
     lamp: [1211, 509],
+    headphones: [1161, 602, 70, 72],
+    cloud: [936, 379, 108, 78],
+    glass: 'M389 443L919 67 1052 185V754Q938 779 859 815H554V775L573 785 568 757 589 763Q568 720 521 715Q534 698 505 700L470 704V600L389 585Z M1073 208L1106 241 1085 276 1087 310 1102 346V615H1073Z',
     tv: [
       [75, 569],
       [464, 599],
@@ -70,8 +76,8 @@ export const plans = {
       [0, 552],
     ],
     cup: [743, 953, 0.85],
-    jacket: [509, 977, 104, -5, 57, 83],
-    shelf: [1175, 716, 120, 87],
+    jacket: [[509.3, 977], [612, 971.2], [675.2, 1047.2], [567, 1061]],
+    shelf: [1210, 716, 66, 87],
     calendar: [1140, 450, 77, 85],
     sky: 'M389 443L919 67 1052 185V503L1018 502 954 517 889 544 842 535 739 563 690 560 606 585 499 600 469 594 389 585Z',
     bounds: [389, 65, 663, 537],
@@ -96,6 +102,9 @@ export const plans = {
     h: 1672,
     cat: [502, 910, 0.296],
     lamp: [904, 744],
+    headphones: [866, 844, 74, 70],
+    cloud: [664, 630, 127, 83],
+    glass: 'M57 634L775 399V985H570L545 951Q510 924 465 939V882L57 843Z',
     tv: [
       [55, 850],
       [456, 885],
@@ -116,8 +125,8 @@ export const plans = {
       [0, 551],
     ],
     cup: [432, 1302, 0.93],
-    jacket: [214, 1319, 101, -4, 62, 85],
-    shelf: [868, 970, 118, 82],
+    jacket: [[212.5, 1319.4], [311, 1313], [381, 1393], [274.5, 1405.4]],
+    shelf: [915, 970, 56, 82],
     calendar: [850, 622, 87, 94],
     sky: 'M57 634L775 399V703L743 713 679 719 610 741 547 734 483 753 441 746 370 764 292 774 218 781 95 762 57 762Z',
     bounds: [56, 398, 720, 386],
@@ -153,17 +162,15 @@ export function geometry(view) {
   const focus = getComputedStyle(view.querySelector('img')).objectPosition
   return { plan, ...projection(view.clientWidth, view.clientHeight, focus, plan) }
 }
-const W = 720,
-  H = 405
-// Map a rectangle into the four glass corners with one projective transform.
+// Map the TV glass and game case to their four painted corners.
 // A strip of foreground leaves in the lower left remains in front of the panel.
 export function glassMatrix({ plan, scale, x: offsetX, y: offsetY }) {
   // Apply cropping offsets in viewport space before solving the perspective
   // divide. Adding them to the matrix translation would tilt the far edge.
-  const [[ax, ay], [bx, by], [cx, cy], [dx, dy]] = plan.tv.map(([x, y]) => [
-    x * scale + offsetX,
-    y * scale + offsetY,
-  ])
+  return surfaceMatrix(plan.tv.map(([x, y]) => [x * scale + offsetX, y * scale + offsetY]), 720, 405)
+}
+export function surfaceMatrix(corners, W, H) {
+  const [[ax, ay], [bx, by], [cx, cy], [dx, dy]] = corners
   const x = bx - cx,
     y = by - cy,
     u = dx - cx,
@@ -199,7 +206,7 @@ export function hitBounds(plan) {
     cat: [l, t, scale],
     cup: [cx, cy, q],
     track: [u, v, span],
-    jacket: [x, y, w, , s, h],
+    jacket: [[x, y], [right, far], [end], [hinge, bottom]],
   } = plan
   const kitten = (x, y, w, h) => [l + x * scale, t + y * scale, w * scale, h * scale]
   return {
@@ -207,7 +214,7 @@ export function hitBounds(plan) {
     face: kitten(852, 241, 538, 410),
     controller: kitten(675, 658, 472, 230),
     tea: [cx - 11 * q, cy + 52 * q, 120 * q, 112 * q],
-    box: [x + (w + s) * 0.5, y + h * 0.51, w + s * 0.56, h + 14],
+    box: [(x + end) / 2, (far + bottom) / 2 + 4, right - x + (hinge - x) * .56, bottom - far + 10],
     bridge: [u, v - 9, span, 61],
     screen: [(tv[0][0] + tv[1][0]) / 2, (tv[0][1] + tv[2][1]) / 2, tv[1][0] - tv[0][0], tv[2][1] - tv[0][1]],
   }

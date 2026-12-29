@@ -1,5 +1,5 @@
-import { clips, contactPoint, impactFrame, tumble } from './tabby.js?v=8'
-import { fetchPose, frameAt, renderPose, liveModel, continuous } from './sprites.js?v=12'
+import { clips, contactPoint, impactFrame, tumble } from './tabby.js?v=15'
+import { fetchPose, frameAt, renderPose, liveModel, continuous } from './sprites.js?v=15'
 
 const root = document.documentElement
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -10,7 +10,11 @@ const clicks = ['left', 'both', 'right']
 const warm = ['idle', 'left', 'right', 'both', 'walk', 'run', 'roll']
 const pointerBox = 296
 const eighth = Math.PI / 4
-const angleDistance = (target, now) => ((target - now + 12) % 8) - 4
+const angleDistance = (target, now) => {
+  const delta = target - now
+  // A reversal retraces the arc through the front instead of adding half a spin.
+  return Math.abs(delta) <= 4 ? delta : delta - Math.sign(delta) * 8
+}
 const wrapHeading = (heading) => angleDistance(heading, 0)
 const gaits = ['walk', 'run', 'push']
 const pawViews = [-2, -1, 1, 2]
@@ -24,6 +28,7 @@ export function playmate(canvas, button) {
   const contrast = matchMedia('(forced-colors: active)')
   let enabled = true,
     suspended = false,
+    keyboard = false,
     active = false,
     ready = false,
     reduceMode = reduced.matches
@@ -70,12 +75,19 @@ export function playmate(canvas, button) {
     carryStep = 0,
     rollHeading = 0,
     rolling
+  let anchoredUntil = 0, movingSince = 0, strikeX = 0, strikeY = 0
+  function resetGesture(px, py) {
+    turnX = aimX = px
+    turnY = aimY = py
+    sign = flips = 0
+  }
   const poseState = {}
   const allowed = () => !contrast.matches && fine.matches
   const show = () => enabled && allowed() && !suspended && !document.hidden
   function clear() {
     if (raf) cancelAnimationFrame(raf)
     raf = previous = lastMove = speed = sign = flips = 0
+    anchoredUntil = movingSince = 0
     carrying = active = hot = false
     travel = carryStep = walkCycle = 0
     poseState.last = poseState.start = poseState.kind = null
@@ -145,7 +157,7 @@ export function playmate(canvas, button) {
   function tick() {
     if (ready && active && show() && !raf) raf = requestAnimationFrame(frame)
   }
-  const cursorSize = () => innerWidth < 800 ? (hot ? 99 : 131) : hot ? 124 : 171
+  const cursorSize = () => innerWidth < 800 ? 131 : 171
   function pawFacing(name, direction) {
     const target = cursorSize()
     const pad = target * 0.335
@@ -167,6 +179,25 @@ export function playmate(canvas, button) {
     return selected
   }
   function action(name) {
+    if (clicks.includes(name)) {
+      // During a burst it is the target that moves. The leading paw stays
+      // on the same side, even if an edge forces the body away from the toe.
+      const now = performance.now()
+      if (now > anchoredUntil) face = pawFacing(name, desired)
+      else if (name === 'both') face = Math.sign(face)
+      desired = face
+      anchoredUntil = now + 520
+      movingSince = 0
+      strikeX = x
+      strikeY = y
+      resetGesture(x, y)
+      speed = 0
+      // A faster click than the wind-up redirects this swat; restarting it
+      // here would keep the paw in the air indefinitely.
+      if (task === name && frameAt(task, clock - start) < impactFrame[task]) return false
+    } else {
+      anchoredUntil = 0
+    }
     task = name
     actionId++
     rising = false
@@ -174,21 +205,13 @@ export function playmate(canvas, button) {
       lastMove = performance.now()
       speed = 0
     }
-    if (clicks.includes(name)) {
-      face = pawFacing(name, desired)
-      desired = face
-      // Tiny movements between clicks accumulate from the last press.
-      aimX = x
-      aimY = y
-      speed = 0
-    }
     start = clock
     painted = ''
     tick()
+    return true
   }
   function respond(name) {
-    action(name)
-    if (!raf || !ready) return
+    if (!action(name) || !raf || !ready) return
     // Start on the actual input event, even if a slow frame preceded it.
     cancelAnimationFrame(raf)
     previous = 0
@@ -224,6 +247,10 @@ export function playmate(canvas, button) {
     return true
   }
   function move(e) {
+    // A released pointer capture can synthesize pointerover at the exact
+    // same coordinates after Escape. Wait for actual mouse input.
+    if (keyboard && e.type === 'pointerover') return
+    if (e.pointerType === 'mouse') keyboard = false
     if (!notice(e)) return
     waitForPage = false
     const now = performance.now(),
@@ -237,9 +264,22 @@ export function playmate(canvas, button) {
       else if (task === 'wake') rising = true
       const fast = d / dt
       speed = clamp(speed * 0.38 + fast * 0.62, 0, 4)
+      let anchored = now <= anchoredUntil && !carrying
+      if (anchored) {
+        if (!movingSince || now - lastMove > 85) movingSince = now
+        const distance = Math.hypot(e.clientX - strikeX, e.clientY - strikeY)
+        const held = e.buttons && e.type !== 'pointerdown'
+        // A sustained drag or stride can take over before the click window ends.
+        if (distance > (held ? 30 : 82) && now - movingSince >= (held ? 70 : 175)) {
+          anchoredUntil = 0
+          anchored = false
+          if (clicks.includes(task)) task = ''
+        } else resetGesture(e.clientX, e.clientY)
+      }
       const ax = e.clientX - aimX,
         ay = e.clientY - aimY
-      if (Math.hypot(ax, ay) >= 6) {
+      const reversing = ax * Math.sin(desired * eighth) + ay * Math.cos(desired * eighth) < 0
+      if (Math.hypot(ax, ay) >= (reversing ? 16 : 6)) {
         desired = Math.atan2(ax, ay) / eighth
         aimX = e.clientX
         aimY = e.clientY
@@ -249,7 +289,7 @@ export function playmate(canvas, button) {
       const vx = e.clientX - turnX,
         vy = e.clientY - turnY
       const delta = Math.abs(vx) > Math.abs(vy) ? vx : vy
-      if (Math.abs(delta) > 33) {
+      if (!anchored && Math.abs(delta) > 33) {
         if (clock - changed > 0.298) flips = 0
         if (sign && sign !== Math.sign(delta) && !e.buttons && speed > 0.48) {
           flips++
@@ -265,7 +305,7 @@ export function playmate(canvas, button) {
         turnX = e.clientX
         turnY = e.clientY
       }
-      if (clicks.includes(task) && d > 4 && frameAt(task, clock - start) > impactFrame[task]) task = ''
+      if (!anchored && clicks.includes(task) && d > 4 && frameAt(task, clock - start) > impactFrame[task]) task = ''
     }
     x = e.clientX
     y = e.clientY
@@ -363,7 +403,10 @@ export function playmate(canvas, button) {
       bodyY = -size * aim[1]
     const pad = size * 0.335
     const cx = clamp(bodyX, pad - x, innerWidth - pad - x)
-    const cy = clamp(y < 72 && hot ? target * 0.419 : bodyY, pad - y, innerHeight - pad - y)
+    // Ease underneath the top navigation across its full width, including
+    // gaps between links. A change in hit testing must never move the cat.
+    const below = clamp((112 - y) / 53, 0, 1)
+    const cy = clamp(bodyY + (target * 0.419 - bodyY) * below, pad - y, innerHeight - pad - y)
     if (initialSize) {
       destX = cx
       destY = cy
@@ -522,7 +565,7 @@ export function playmate(canvas, button) {
   window.addEventListener(
     'wheel',
     (e) => {
-      if (!active || e.ctrlKey || carrying || !e.deltaY || e.target.closest?.(systemZones)) return
+      if (!active || e.defaultPrevented || e.ctrlKey || carrying || !e.deltaY || e.target.closest?.(systemZones)) return
       if (task === 'roll') {
         rolling.input(e.deltaY)
         if (!continuous()) fetchPose('roll-loop')
@@ -551,7 +594,10 @@ export function playmate(canvas, button) {
   window.addEventListener('pageshow', restore)
   root.addEventListener('pointerleave', clear)
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab' || e.key === 'Escape') clear()
+    if (e.key === 'Tab' || e.key === 'Escape') {
+      keyboard = true
+      clear()
+    }
     if (active && !e.repeat && ['AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute'].includes(e.key))
       action('call')
   })
@@ -589,6 +635,7 @@ export function playmate(canvas, button) {
   return {
     carry(value) {
       carrying = value
+      anchoredUntil = 0
       if (!value) task = ''
       tick()
     },

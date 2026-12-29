@@ -116,6 +116,16 @@ function sky(ctx, m, plan) {
     alpha(dusk, () => {
       ctx.fillStyle = light
       ctx.fillRect(x, y, w, h)
+      ctx.save()
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.lineJoin = 'round'
+      ctx.strokeStyle = '#000'
+      ctx.globalAlpha = .155
+      for (let j = 0; j < 16; j++) {
+        ctx.lineWidth = 4 + j * 5
+        ctx.stroke(shape(plan.sky))
+      }
+      ctx.restore()
     })
   }
   // Two long, narrow cirrus layers move at different speeds.

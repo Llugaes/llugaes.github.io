@@ -106,7 +106,10 @@ test('冷启动只拿到首图也能走跑、拖盒、滚动，在出爪的准�
   assert.doesNotMatch(page, /rel="preload"[^>]+poses\//)
 })
 
-test('不同按键有各自的发力和落点，掉头后左右爪不会互换', () => {
+test('左右键同节奏高抬下拍，支撑爪留在地上，掉头后左右爪不会互换', () => {
+  assert.equal(impactFrame.left, 8)
+  assert.equal(impactFrame.right, 8)
+  assert.deepEqual(clips.left.slice(1), clips.right.slice(1))
   for (const dir of directions) {
     for (const [key, frame] of Object.entries(impactFrame)) {
       const { points } = rig(key, frame, dir)
@@ -117,10 +120,25 @@ test('不同按键有各自的发力和落点，掉头后左右爪不会互换',
         assert.ok(Math.abs(paws.reduce((s, p) => s + p[i], 0) / paws.length - anchor[i] - 0.5) < 1e-8)
       for (const id of ids) assert.ok(points[id][1] < 0.16)
     }
-    const left = rig('left', 4, dir).points
-    const right = rig('right', 4, dir).points
+    for (let i = 0; i < clips.left[2]; i++) {
+      const left = rig('left', i, dir).points
+      const right = rig('right', i, -dir).points
+      assert.ok(left[11][1] < 0.2 && right[7][1] < 0.2)
+      for (const [a, b] of [[0, 0], [4, 8], [5, 9], [6, 10], [7, 11]]) {
+        const [x, y, z] = left[a]
+        assert.ok(Math.hypot(x + right[b][0], y - right[b][1], z - right[b][2]) < 1e-8)
+      }
+    }
+    for (const [name, paw] of [['left', 7], ['right', 11]]) {
+      const raised = rig(name, 4, dir).points[paw]
+      const impact = rig(name, impactFrame[name], dir).points[paw]
+      assert.ok(raised[1] > 1.3 && raised[1] - impact[1] > 1.2)
+      // Side and three-quarter views are used for strikes. A rear-facing
+      // camera in the action book foreshortens the same vertical movement.
+      if (Math.abs(dir) <= 2) assert.ok(project(impact)[1] - project(raised)[1] > 0.24)
+      assert.ok(project(impact)[1] - project(raised)[1] > 0.21)
+    }
     const both = rig('both', 5, dir).points
-    assert.ok(left[7][1] < 0.16 && right[11][1] > 1.2 && right[7][1] < 0.25)
     assert.ok(both[7][1] > 1.39 && both[11][1] > 1.39 && both[7][1] > both[0][1])
   }
 })
@@ -221,8 +239,8 @@ test('滚到快落地时反向或续滚，输入本身不会改动已经画出�
   }
 })
 
-test('高举右爪或双爪时，连续朝向跨过正负半圈仍是同一姿势', () => {
-  for (const key of ['right', 'both']) {
+test('高举左爪、右爪或双爪时，连续朝向跨过正负半圈仍是同一姿势', () => {
+  for (const key of ['left', 'right', 'both']) {
     const before = rig(key, 5, 3.9999, { periodic: true })
     const after = rig(key, 5, -3.9999, { periodic: true })
     const end = [...after.points, ...after.axes]

@@ -1,6 +1,6 @@
 import { escapeHTML as e } from '../content.js'
-import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './collection.js?v=14'
-import { library, presented, lookup } from './furniture.js?v=14'
+import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './collection.js?v=15'
+import { library, presented, lookup } from './furniture.js?v=15'
 
 const session = 'loft-cabinet-v1'
 const read = () => {
@@ -62,13 +62,14 @@ export function shelf(body, route, ui) {
       a.setAttribute('aria-pressed', String(focus))
       a.tabIndex = focus ? 0 : -1
     }
-    const media = g.film?.src ? '我的实录' : g.film ? '游戏预告' : g.shots.length ? g.shots.length + ' 张实拍' : ''
+    const media = g.film?.src ? '我的实录' : g.film?.scenes ? '官网片段' : g.film ? (g.film.edition || '游戏') + '预告' : ''
     const item = [g.platform, g.year, g.playtime].filter(Boolean).join('　·　')
-    selected.innerHTML = '<a class="case-preview" href="' + boxLink(g.id) + '" aria-label="打开《' + e(g.title) +
+    selected.innerHTML = '<a class="case-preview" draggable="false" aria-description="拖回客厅，放到主机、画框或蛋白身上" href="' + boxLink(g.id) + '" aria-label="打开《' + e(g.title) +
       '》立体游戏盒">' + jacket(g, 'big-sleeve') + '</a>' +
       '<div class="book-name"><small>' + e(item) + '</small><h3>' + e(g.title) + '</h3>' +
       (g.excerpt ? '<p>' + e(g.excerpt) + '</p>' : '') + '</div>' +
-      '<div class="book-actions"><button type="button" class="gold" data-take="' + g.id + '">放进客厅</button>' +
+      '<div class="book-actions"><button type="button" class="gold" ' + (g.film ? 'data-insert ' : '') +
+      'data-take="' + g.id + '">' + (g.film ? '放进主机' : '放进客厅') + '</button>' +
       '<a class="outline" href="' + boxLink(g.id) + '">打开游戏盒</a></div>' +
       '<div class="book-edges">' +
       (g.film ? '<a href="#tv=' + g.id + '">' + media + '</a>' : '') +

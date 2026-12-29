@@ -38,25 +38,25 @@
   <link rel="icon" type="image/webp" href="./loft/bay/danbai-mark.webp">
   <link rel="preload" href="./loft/Brush.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./loft/shared.css?v=13">
-  <link rel="stylesheet" href="./loft/welcome.css?v=13">
-  <link rel="stylesheet" href="./loft/room.css?v=13">
-  <link rel="stylesheet" href="./loft/full-room.css?v=14">
+  <link rel="stylesheet" href="./loft/welcome.css?v=15">
+  <link rel="stylesheet" href="./loft/room.css?v=15">
+  <link rel="stylesheet" href="./loft/full-room.css?v=15">
   <link rel="preload" href="./loft/bay/danbai-shades.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="./loft/rooms-panel.css?v=14">
   <link rel="stylesheet" href="./loft/paws.css?v=4">
-  <link rel="stylesheet" href="./loft/objects.css?v=14">
+  <link rel="stylesheet" href="./loft/objects.css?v=15">
   <link rel="stylesheet" href="./loft/inside.css?v=14">
   <link rel="stylesheet" href="./loft/screening.css?v=14">
   <link rel="stylesheet" href="./loft/memories.css?v=14">
-  <link rel="modulepreload" href="./loft/player.js?v=14">
-  <link rel="modulepreload" href="./loft/sprites.js?v=12">
-  <link rel="modulepreload" href="./loft/arrival.js?v=7">
-  <link rel="modulepreload" href="./loft/coat.js?v=12" media="(any-pointer:fine) and (forced-colors:none)">
-  <script type="module" src="./loft/rooms-panel.js?v=14"></script>
-  <script src="./loft/light.js?v=13"></script>
+  <link rel="modulepreload" href="./loft/player.js?v=15">
+  <link rel="modulepreload" href="./loft/sprites.js?v=15">
+  <link rel="modulepreload" href="./loft/arrival.js?v=15">
+  <link rel="modulepreload" href="./loft/coat.js?v=15" media="(any-pointer:fine) and (forced-colors:none)">
+  <script type="module" src="./loft/rooms-panel.js?v=15"></script>
+  <script src="./loft/light.js?v=15"></script>
   <script type="module" src="./loft/welcome.js?v=14"></script>
-  <script type="module" src="./loft/window.js?v=14"></script>
-  <script type="module" src="./loft/room.js?v=14"></script>
+  <script type="module" src="./loft/window.js?v=15"></script>
+  <script type="module" src="./loft/room.js?v=15"></script>
 </head>
 <body>
   <header class="mast over">
@@ -154,16 +154,14 @@
         <div class="welcome">
           <h1><span>蛋白的<i class="star" aria-hidden="true"></i></span><span>游戏<span class="scribble">快乐屋</span></span></h1>
           <p>代码不一定自己写，游戏一定得自己打！</p>
-          <div class="doors">
-            <a class="open-cabinet" href="./game-journal/"><svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#game"/></svg> 逛游戏柜</a>
-            <a class="open-house" href="./game-journal/#journey">翻翻游历 <svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#arrow"/></svg></a>
-          </div>
         </div>
       </div>
       <a class="below" href="#playing" aria-label="查看最近在玩"><span>最近在玩</span><svg viewBox="0 0 30 12" aria-hidden="true"><path d="m2 2 13 7 13-7"/></svg></a>
       <button type="button" class="scene-touch" data-lamp hidden aria-label="关灯，切换至深色"></button>
+      <button type="button" class="scene-touch" data-weather hidden aria-label="让海湾下雨" data-tag="让海湾下雨"></button>
+      <button type="button" class="scene-touch" data-headphones hidden aria-label="打开客厅声音"></button>
       <button type="button" class="scene-touch" data-pet hidden aria-label="摸摸蛋白"></button>
-      <button type="button" class="scene-touch" data-pad hidden aria-label="帮蛋白按一下手柄"></button>
+      <button type="button" class="scene-touch" data-pad hidden aria-label="帮蛋白按一下手柄，按住连按"></button>
       <button type="button" class="line-stop" hidden aria-label="点窗外的列车，抽一张游历车票" title="下一站，去哪儿？"><span>下一站？</span></button>
       <a class="piece floor-case" data-photo="./loft/frames/steam-3814504880.webp" href="./game-journal/#game=steam-4225980&amp;inspect=open" hidden aria-label="打开地上的《空之轨迹 the 2nd》游戏盒" draggable="false"></a>
       <a class="piece collection" href="./game-journal/" hidden aria-label="去书架上挑一盒游戏"></a>
@@ -176,6 +174,16 @@
       </a>
       <a class="piece tea" href="#written" hidden aria-label="喝杯咖啡，翻最近写的游历"></a>
       <div class="room-controls">
+        <div class="speaker" hidden>
+          <button type="button" data-sound aria-label="打开客厅声音" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+              <path class="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+              <path class="silent" d="m16 10 5 5m0-5-5 5"/>
+            </svg>
+          </button>
+          <label data-native-cursor>客厅音量<input type="range" min="0" max="100" value="58" data-volume></label>
+        </div>
         <button type="button" data-player-switch hidden aria-label="切换到普通鼠标" aria-pressed="true">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 12 C2 10 2 4 3 3 Q6 4 9 7 Q12 6 15 7 L21 3 Q23 7 21 12 C24 23 0 23 3 12Z"/>
@@ -337,10 +345,14 @@
   <canvas data-companion aria-hidden="true" hidden></canvas>
   <dialog class="ticket" aria-label="海湾线游历车票">
     <div class="stub">
-      <header><span>海湾慢车　✦　游戏游历</span><button type="button" aria-label="收起车票">×</button></header>
+      <header>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 12h14M12 6v6M5 6h14M8 15h1m6 0h1M8 18l-3 4m11-4 3 4M7 21h10"/></svg>
+        <span>海湾慢车　✦　游戏游历</span>
+        <button type="button" aria-label="收起车票">×</button>
+      </header>
       <section>
         <div class="leaving">蛋白的游戏快乐屋</div>
-        <h2></h2>
+        <h2 aria-live="polite"></h2>
         <p><time></time><span>单程　·　靠窗</span></p>
         <img class="ticket-mark" src="./loft/bay/danbai-mark.webp" alt="">
       </section>

@@ -22,7 +22,11 @@
 
 ## 电视与播放器
 
-电视提供 21 个游戏频道。16 条 Steam 预告均直接读取独立视频轨。首台沿用 [Steam《空之轨迹 the 2nd》](https://store.steampowered.com/app/4225980/) 的官方预告，配置位于 `docs/art-study-video-config.js`。其余条目、商店链接与播放时间见 `docs/loft/programs.js`。本仓库不保存 Steam 视频流分片。
+电视有 21 个精选频道，游戏柜可以按游戏编号点播。当前 471 条收藏里有 457 条可放映。计入同一款游戏的实录和预告后共 458 个节目，包含 5 段本人实录、446 条 Steam 视频和 7 组发行方官网片段。不同平台和试玩版有时共用片源，节目数不等于独立作品数。
+
+Steam 预告直接读取 `_video.m3u8` 独立视频轨。首台沿用 [Steam《空之轨迹 the 2nd》](https://store.steampowered.com/app/4225980/) 的官方预告，配置位于 `docs/art-study-video-config.js`。选片、起播时间和商店链接见 `docs/loft/programs.js` 与 `docs/loft/screenings.js`。目录由 `scripts/steam-films.py` 根据 Steam 公开商店资料和播放列表生成，编号对应表见 `scripts/film-sources.json`。体验版使用本篇、主机记录使用同款 Steam 版、合集、国际版和完全版片源时，在节目里标明。
+
+PlayStation、Nintendo 和 Pokémon 官网的 12 段无声 MP4 由浏览器直接播放。原始地址见 `programs.js` 的 `originals`，其中《异度神剑：终极版》的 Switch 2 记录使用原 Switch 版官网片段。外部预告和官网片段不随本站分发。没有确认片源的收藏保留对应截图、封面和可用的来源链接。
 
 以下片段来自站主自己的游戏录屏和直播回放。`docs/loft/replays/` 仅保存无声的 960×540、30 帧每秒的剪辑和对应封面。游戏图像及商标归各自权利人所有。
 
@@ -39,5 +43,9 @@
 HLS.js 1.6.13 的代码与许可位于 `docs/assets/art-study/vendor/`，许可文件为 `HLS-LICENSE.txt`。
 
 画内与 `#tv` 共用同一个播放器。悬停地上的游戏盒时，电视临时显示对应游戏的截图或封面，移开后接着播放。默认画面为本人公开截图 `docs/loft/frames/steam-3814504880.webp`。画框和书架从游戏柜按编号取图。缺少可用图片时保留 `television.js` 绘制的飞行动画。
+
+## 客厅声音
+
+海湾、夜虫、雨窗、猫叫与呼噜、列车、手柄、光盘与盒扣、纸张、印章、杯子和水花等声音由 Sound 生成并剪辑混音。`docs/loft/sound/` 包含三条循环环境声和一条分段取用的拟音素材。网页以 Web Audio 播放，电视预告保持静音。未使用游戏配乐或抓取预告音轨。
 
 本记录不声称取得额外的官方美术再授权，也不授予第三方素材的额外使用许可。

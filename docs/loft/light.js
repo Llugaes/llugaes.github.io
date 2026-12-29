@@ -29,6 +29,11 @@
   // cabinet) is not permission to ignore a newly enabled OS preference.
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const keys = ['loft-light', 'loft-motion', 'loft-motion-reduced']
+  // A visitor can step into a shared evening without changing the light
+  // setting of their other pages or enabling motion or sound for them.
+  const bay = new URL(location.href).searchParams.get('bay')
+  let visit = /^(day|night)(-rain)?$/.test(bay) ? bay : ''
+  if (visit.endsWith('-rain')) root.setAttribute('data-rain', '')
   const memory = new Map()
   function read(key) {
     if (memory.has(key)) return memory.get(key)
@@ -47,7 +52,7 @@
     }
   }
   function restore() {
-    const dark = read('loft-light') === 'off'
+    const dark = visit ? visit.startsWith('night') : read('loft-light') === 'off'
     const paused = read('loft-motion') === 'off'
     const followSystem = reduced.matches && read('loft-motion-reduced') !== 'on'
     const playing = !paused && !followSystem
@@ -99,7 +104,10 @@
     const button = event.target.closest?.('[data-switch-light], [data-lamp], [data-pause-scene]')
     if (!button) return
     if (button.hasAttribute('data-pause-scene')) chooseMotion(root.dataset.motion === 'off')
-    else save('loft-light', root.dataset.light === 'off' ? 'on' : 'off')
+    else {
+      visit = ''
+      save('loft-light', root.dataset.light === 'off' ? 'on' : 'off')
+    }
     restore()
   })
 })()

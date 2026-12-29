@@ -1,0 +1,176 @@
+import { geometry } from './compositions.js?v=15'
+import { roomLink, hideTag } from './furniture.js?v=15'
+import { cue } from './sound.js?v=15'
+
+// The little star in the title is the key to the room. All of the marks
+// point to the real objects. No duplicate navigation or click-through layer.
+export function explore(room, view) {
+  const root = document.documentElement
+  const title = room.querySelector('h1')
+  const star = document.createElement('button')
+  star.type = 'button'
+  star.dataset.explore = ''
+  star.setAttribute('aria-label', '看看客厅里能做什么')
+  star.setAttribute('aria-keyshortcuts', '?')
+  star.setAttribute('aria-controls', 'room-map')
+  star.setAttribute('aria-expanded', 'false')
+  title.append(star)
+  const map = document.createElement('div')
+  map.id = 'room-map'
+  map.className = 'room-map'
+  map.hidden = true
+  map.innerHTML = '<ul></ul><div class="map-tools">' +
+    '<button type="button" data-view aria-keyshortcuts="H">只看风景</button>' +
+    '<button type="button" data-link aria-live="polite">复制客厅链接</button>' +
+    '<button type="button" data-fold aria-label="收起提示">×</button></div>'
+  const back = document.createElement('button')
+  back.type = 'button'
+  back.className = 'restore-room'
+  back.textContent = '点这里恢复文字'
+  back.hidden = true
+  room.append(map, back)
+  const list = map.querySelector('ul')
+  const tools = map.querySelector('.map-tools')
+  const copy = map.querySelector('[data-link]')
+  let timer
+  function arrange() {
+    if (map.hidden) return
+    list.replaceChildren()
+    const { plan, x, y, scale } = geometry(view)
+    const width = room.clientWidth, height = room.clientHeight
+    const compact = width < 660 || height < 510
+    const small = width < 510 || height < 415
+    const rain = root.hasAttribute('data-rain')
+    const night = root.dataset.light === 'off'
+    const moving = root.dataset.motion === 'on'
+    const sky = [plan.bounds[0] + plan.bounds[2] * .42, plan.cloud[1] + 30]
+    const water = [plan.boat[0] + plan.boat[2] * .32, plan.boat[1]]
+    const marks = [
+      ['.floor-case', '拖到主机里', -1, -.8],
+      moving && [sky, rain ? '划开水汽' : '横拖天空换昼夜', -.6, -1],
+      ['[data-weather]', rain ? '点云放晴' : '点云下雨', .8, -.85],
+      ['[data-pet]', '按住摸摸头', -1, -.86],
+      ['.painted-rack', '抽一盒', .7, 1],
+      ['.line-stop', '抽张车票', .9, .88],
+      ['.stereo', matchMedia('(pointer:coarse)').matches ? '横滑换台' : '滚轮换台', -.7, .55],
+      ['.framed', '把相片挂在这', .92, -.86],
+      ['[data-pad]', '按住连打', -.8, 1],
+      ['[data-headphones]', '听听客厅', -.8, -.84],
+      !small && ['.tea', '翻游历', .84, -.86],
+      !compact && moving && !rain && [water, '点出水花', -.8, -.9],
+      !compact && ['.camera-roll', '看截图', -.8, 1],
+      !compact && moving && !rain && [[sky[0] + 80, sky[1] + 94], night ? '点出流星' : '惊起飞鸟', 1, .93],
+    ].filter(Boolean)
+    const occupied = [title, room.querySelector('.welcome p'), room.querySelector('[data-pet]'), tools, document.querySelector('.mast.over'),
+      ...room.querySelectorAll('.room-controls button')].map((el) => el.getBoundingClientRect())
+    const collides = (left, top, w, h) => occupied.some((r) =>
+      left < r.right + 5 && left + w > r.left - 5 && top < r.bottom + 5 && top + h > r.top - 5)
+    const span = compact ? 23 : Math.min(60, width * .035)
+    const limit = small ? 8 : compact ? 10 : 14
+    for (const [target, label, dx, dy] of marks) {
+      if (list.childElementCount >= limit) break
+      const rect = typeof target === 'string' ? room.querySelector(target)?.getBoundingClientRect() : null
+      if (typeof target === 'string' && !rect?.width) continue
+      const cx = rect ? rect.left + rect.width / 2 : view.offsetLeft + x + target[0] * scale
+      const cy = rect ? rect.top + rect.height / 2 : view.offsetTop + y + target[1] * scale
+      if (cx < 0 || cy < 0 || cx > width || cy > height) continue
+      const tag = document.createElement('li')
+      tag.textContent = label
+      list.append(tag)
+      const w = tag.offsetWidth, h = tag.offsetHeight
+      const space = Math.min(span * 1.52, span * .79 + (rect?.height || 0) * .28)
+      let ok = false
+      for (const [a, b] of [[dx,dy],[-dx,dy],[dx,-dy],[-dx,-dy],[0,-1.65],[0,1.65]]) {
+        const left = Math.min(width - w - 8, Math.max(8, cx + a * (span + w / 2) - w / 2))
+        const top = cy + b * space - h / 2
+        if (top < 6 || top + h > height - 8 || collides(left,top,w,h)) continue
+        const u = Math.min(left + w - 9, Math.max(left + 9, cx))
+        const v = top + h / 2
+        const line = document.createElement('i')
+        line.style.left = cx - left + 'px'
+        line.style.top = cy - top + 'px'
+        line.style.width = Math.hypot(u - cx, v - cy) + 'px'
+        line.style.rotate = Math.atan2(v - cy, u - cx) + 'rad'
+        tag.style.left = left + 'px'
+        tag.style.top = top + 'px'
+        tag.style.animationDelay = list.childElementCount * 28 + 'ms'
+        tag.append(line)
+        occupied.push({left, top, right: left + w, bottom: top + h})
+        ok = true
+        break
+      }
+      if (!ok) tag.remove()
+    }
+  }
+  function unfold(on) {
+    if (on === !map.hidden) return
+    hideTag()
+    root.toggleAttribute('data-exploring', on)
+    map.hidden = !on
+    star.setAttribute('aria-expanded', String(on))
+    copy.textContent = '复制客厅链接'
+    map.querySelector('input')?.remove()
+    if (on) {
+      arrange()
+      cue('sheet', .16)
+    }
+  }
+  function scenery(on) {
+    unfold(false)
+    clearTimeout(timer)
+    back.hidden = !on
+    root.toggleAttribute('data-scenery', on)
+    root.removeAttribute('data-resting')
+    if (on) {
+      back.focus({preventScroll: true})
+      timer = setTimeout(() => root.setAttribute('data-resting',''), 2400)
+    } else star.focus({preventScroll: true})
+  }
+  function dismiss() {
+    unfold(false)
+    star.focus({ preventScroll: true })
+  }
+  star.onclick = () => unfold(map.hidden)
+  map.querySelector('[data-fold]').onclick = dismiss
+  map.querySelector('[data-view]').onclick = () => scenery(true)
+  back.onclick = () => scenery(false)
+  copy.onclick = async () => {
+    const link = roomLink()
+    try {
+      await navigator.clipboard.writeText(link)
+      copy.textContent = '客厅链接已复制'
+      cue('stamp', .23)
+    } catch {
+      if (map.hidden) return
+      const field = map.querySelector('input') || document.createElement('input')
+      field.setAttribute('aria-label','客厅链接，可直接复制')
+      field.readOnly = true
+      field.value = link
+      tools.append(field)
+      field.select()
+    }
+  }
+  document.addEventListener('pointerdown', (ev) => {
+    if (!map.hidden && !map.contains(ev.target) && ev.target !== star) unfold(false)
+  }, true)
+  document.addEventListener('keydown', (ev) => {
+    if (ev.defaultPrevented || ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey ||
+        room.hasAttribute('data-lifting') || document.querySelector('dialog[open]')) return
+    if (ev.key === 'Escape') {
+      if (!map.hidden) dismiss()
+      else if (!back.hidden) scenery(false)
+      return
+    }
+    if (ev.target.matches('input, textarea, select, [contenteditable]')) return
+    if (ev.key === '?' || ev.key === '？') {
+      if (!back.hidden) scenery(false)
+      unfold(map.hidden)
+    } else if (ev.key.toLowerCase() === 'h') scenery(back.hidden)
+    else if (ev.key === 'Tab' && !back.hidden) scenery(false)
+  })
+  new MutationObserver(() => {
+    if (document.querySelector('dialog[open]')) unfold(false)
+  }).observe(document.body, { subtree: true, attributeFilter: ['open'] })
+  new MutationObserver(arrange).observe(root, { attributeFilter: ['data-light','data-rain','data-motion'] })
+  window.addEventListener('resize', () => { if (!map.hidden) requestAnimationFrame(arrange) })
+}

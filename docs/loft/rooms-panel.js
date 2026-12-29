@@ -7,11 +7,11 @@ import {
   latestAuthoredEntries,
   JOURNAL_BASE,
 } from '../content.js'
-import { routing, art } from './collection.js?v=14'
-import { exhibit, lookup } from './furniture.js?v=14'
-import { shelf } from './shelf.js?v=14'
-import { screening, framed, inspect } from './watch.js?v=14'
-import { journal as notebook, album, desk } from './memories.js?v=14'
+import { routing, art } from './collection.js?v=15'
+import { exhibit, hang, lookup } from './furniture.js?v=15'
+import { shelf } from './shelf.js?v=15'
+import { screening, framed, inspect } from './watch.js?v=15'
+import { journal as notebook, album, desk } from './memories.js?v=15'
 
 const interiors = {
   shelf: ['游戏柜', shelf, '.collection'],
@@ -154,7 +154,7 @@ function back() {
 }
 const motion = () => document.documentElement.dataset.motion === 'on'
 const ui = {
-  motion, open: navigate, back, close, insert: (id) => place(id, '', true),
+  motion, open: navigate, back, close, insert: (id) => place(id, undefined, true),
   replace(hash) {
     history.replaceState(history.state, '', hash)
     current = hash
@@ -263,7 +263,7 @@ function sync() {
     returnTargets.clear()
   }
 }
-function navigate(hash, source) {
+export function navigate(hash, source) {
   if (hash === location.hash) return
   const prior = history.state?.[marker]
   if (!root.open) opener = source || document.activeElement
@@ -315,21 +315,27 @@ window.addEventListener('popstate', sync)
 window.addEventListener('hashchange', sync)
 
 root.querySelector('.loft-panel-backstep').onclick = back
-const place = (id, photo, insert = false) => {
+export const place = (id, photo, insert = false, follow = false, dropped) => {
   const selected = lookup(id)
   if (!selected) return
   const start = body.querySelector('.case-preview, .print-card, .bookmark')?.getBoundingClientRect()
-  if (!exhibit(id, photo || '')) return
+  const picture = follow || photo !== undefined
+  if (!(picture ? hang(follow ? '' : id, photo) : exhibit(id, insert))) return
+  // Going back in history is asynchronous. Keep the shelf out of view
+  // between the pointer release and the close event, even on a slow frame.
+  if (dropped) document.documentElement.setAttribute('data-passing', '')
   root.addEventListener('close', () => {
+    if (dropped) document.documentElement.removeAttribute('data-passing')
     const landscape = document.querySelector('.panorama')
-    landscape.dispatchEvent(new Event('loft:cartridge'))
-    if (!motion()) return
-    const end = document.querySelector(insert ? '.console-slot' : photo ? '.framed' : '.floor-case').getBoundingClientRect()
+    if (picture) landscape.dispatchEvent(new Event('loft:hang'))
+    else landscape.dispatchEvent(new CustomEvent('loft:cartridge', { detail: { insert } }))
+    if (!motion() || dropped) return
+    const end = document.querySelector(insert ? '.console-slot' : picture ? '.framed' : '.floor-case').getBoundingClientRect()
     const flight = document.createElement('img')
     flight.className = 'carry-home'
     if (insert) flight.classList.add(selected.platform.startsWith('Switch') ? 'loaded-card' : 'loaded-disc')
     if (photo) flight.classList.add('loaded-shot')
-    flight.src = photo ? document.querySelector('.framed img').src : art(id)
+    flight.src = picture ? document.querySelector('.framed img').src : art(id)
     const sx = start ? start.left + start.width / 2 : innerWidth / 2
     const sy = start ? start.top + start.height / 2 : innerHeight / 2
     const dx = end.left + end.width / 2, dy = end.top + end.height / 2
@@ -338,7 +344,7 @@ const place = (id, photo, insert = false) => {
       { left: sx + 'px', top: sy + 'px', transform: 'translate(-50%,-50%) rotateY(-31deg) rotate(-5deg) scale(1)' },
       { left: (dx + sx)/2 + 'px', top: ((dy + sy)/2 - innerHeight * .13) + 'px',
         transform: 'translate(-50%,-50%) rotateY(17deg) rotate(7deg) scale(.82)', offset: .44 },
-      { left: dx + 'px', top: dy + 'px', transform: 'translate(-50%,-50%) rotateX(' + (insert ? 81 : photo ? 0 : 48) + 'deg) scale(' + Math.max(.18, end.width / flight.offsetWidth) + ')', opacity: 0 },
+      { left: dx + 'px', top: dy + 'px', transform: 'translate(-50%,-50%) rotateX(' + (insert ? 81 : picture ? 0 : 48) + 'deg) scale(' + Math.max(.18, end.width / flight.offsetWidth) + ')', opacity: 0 },
     ], { duration: 720, easing: 'cubic-bezier(.2,.6,.33,1)', fill: 'both' })
     a.onfinish = a.oncancel = () => flight.remove()
   }, {once:true})
@@ -346,10 +352,10 @@ const place = (id, photo, insert = false) => {
 }
 root.addEventListener('click', (event) => {
   const action = event.target.closest('button[data-take]')
-  if (action) place(action.dataset.take, action.dataset.photoId)
+  if (action) place(action.dataset.take, action.dataset.photoId, action.hasAttribute('data-insert'), action.hasAttribute('data-follow'))
 })
 const aliases = { './game-journal/':'#shelf', './game-journal/#journey':'#written', './game-journal/#album':'#frames' }
-for (const link of document.querySelectorAll('.mast.over nav a, .vista .doors a, .vista .collection')) {
+for (const link of document.querySelectorAll('.mast.over nav a, .vista .collection')) {
   const hash = aliases[link.getAttribute('href')]
   if (hash) link.setAttribute('href', hash)
 }

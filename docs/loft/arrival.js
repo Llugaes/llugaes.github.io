@@ -5,12 +5,13 @@ export const firstSize = 120
 export const firstColumns = 12
 const compass = [0, 1, 2, 3, 4]
 const paws = [1, 2, -1, -2]
+const swat = [paws, [0, 2, 4, 6, 7, 8, 10, 12, 14]]
 const preview = {
   idle: [compass, [0, 9, 19, 26]],
   walk: [compass, [0, 2, 4, 6, 8, 10, 12, 14]],
   run: [compass, [0, 2, 4, 6, 8, 10]],
-  left: [paws, [0, 2, 3, 4, 6, 9, 12, 14]],
-  right: [paws, [0, 2, 4, 6, 7, 8, 10, 12, 14]],
+  left: swat,
+  right: swat,
   both: [[1], [0, 2, 4, 6, 8, 9, 10, 12, 15, 17, 19]],
   roll: [compass, [0, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]],
   'roll-loop': [compass, [0, 2, 4, 19, 21, 23]],

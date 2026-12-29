@@ -1,4 +1,4 @@
-import { elevation, center, span } from './tabby.js?v=8'
+import { elevation, center, span } from './tabby.js?v=15'
 
 // Curves are stepped in 3D, then projected. All drawing distances are
 // hundredths of a rig unit. No bitmap rotation or facing quantisation.

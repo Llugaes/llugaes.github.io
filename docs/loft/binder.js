@@ -1,5 +1,5 @@
-import { clips as actions } from './tabby.js?v=8'
-import { renderPose, fetchPose, slot, frameAt, liveModel, continuous } from './sprites.js?v=12'
+import { clips as actions } from './tabby.js?v=15'
+import { renderPose, fetchPose, slot, frameAt, liveModel, continuous } from './sprites.js?v=15'
 
 const tips = {
   idle: '停下鼠标，蛋白的耳朵和尾巴还在动。',
@@ -10,7 +10,7 @@ const tips = {
   lie: '鼠标歇久了，小蛋白会就地趴下。',
   sleep: '小蛋白打个盹，沙发上的蛋白还在通宵打游戏。',
   wake: '轻轻挪一下鼠标，把小蛋白叫醒。',
-  left: '按左键，左前爪拍向落点。',
+  left: '按左键，蛋白抬高左爪再拍下。',
   right: '按右键，蛋白抬高右爪再拍下。按住 Shift 可打开右键菜单。',
   both: '按下鼠标中键，蛋白张开两只前爪，再一起扑下。',
   dizzy: '快速左右晃动鼠标，蛋白会转晕。',
@@ -193,7 +193,7 @@ if (ctx && typeof Path2D === 'function') {
       roll: 0.37,
       stretch: 0.48,
       both: 0.24,
-      left: 0.32,
+      left: 0.24,
       right: 0.24,
       walk: 0.04,
       run: 0.78,

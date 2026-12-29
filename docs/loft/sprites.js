@@ -1,12 +1,12 @@
-import { clips, rig, bones, project, span, elevation, center, viewsFor, rotateYaw, headAxes } from './tabby.js?v=8'
-import { firstFrames, firstFrame, firstSize, firstColumns } from './arrival.js?v=7'
+import { clips, rig, bones, project, span, elevation, center, viewsFor, rotateYaw, headAxes } from './tabby.js?v=15'
+import { firstFrames, firstFrame, firstSize, firstColumns } from './arrival.js?v=15'
 // Render at the current display time and angle. If this renderer is not
 // available (e.g. a stale offline mirror) the same poses have a WebP path.
 let stroke = null
 export const liveModel =
   typeof window === 'undefined'
     ? Promise.resolve(false)
-    : import('./coat.js?v=12')
+    : import('./coat.js?v=15')
         .then(({ model }) => {
           stroke = model
           return true
@@ -28,7 +28,7 @@ export function fetchPose(key) {
   if (performance.now() < (retry.get(key) || 0)) return Promise.resolve(null)
   const image = new Image()
   image.decoding = 'async'
-  image.src = new URL('./poses/' + key + '.webp?v=11', import.meta.url).href
+  image.src = new URL('./poses/' + key + '.webp?v=15', import.meta.url).href
   const job = image
     .decode()
     .then(() => {

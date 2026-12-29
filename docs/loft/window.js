@@ -1,11 +1,13 @@
 import { ease } from './paint.js'
-import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
-import { television } from './television.js?v=14'
-import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=14'
+import { geometry as dimensions, hitBounds } from './compositions.js?v=15'
+import { television } from './television.js?v=15'
+import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=15'
 import { recliner } from './lounge.js?v=11'
-import { habits } from './habits.js?v=11'
+import { habits } from './habits.js?v=15'
 import { tide } from './tide.js?v=11'
-import { outdoors } from './outdoors.js?v=7'
+import { outdoors } from './outdoors.js?v=15'
+import { roomSounds } from './sound.js?v=15'
+import { windowPlay } from './weather.js?v=15'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -17,6 +19,11 @@ const touch = room.querySelector('[data-pet]')
 const tv = room.querySelector('.stereo')
 const pad = room.querySelector('[data-pad]')
 const lamp = room.querySelector('[data-lamp]')
+const cloud = room.querySelector('[data-weather]')
+const outside = windowPlay(room, view, alive, (position) => {
+  cat.scrub(position)
+  until = performance.now() + 1200
+})
 const pause = room.querySelector('[data-pause-scene]')
 const targeted = () => Number(root.dataset.light === 'off')
 const alt = sunset.alt
@@ -50,7 +57,7 @@ function positionLight({ plan, scale, x, y }) {
 let unreadable = false
 document.addEventListener('timeupdate', (ev) => {
   const film = ev.target
-  if (!swatch || unreadable || !alive() || film.id !== 'tv-video' || film.paused || film.readyState < 2) return
+  if (!swatch || unreadable || !alive() || film.id !== 'tv-video' || !film.crossOrigin || film.paused || film.readyState < 2) return
   try {
     swatch.drawImage(film, 0, 0, 4, 2)
     const values = swatch.getImageData(0, 0, 4, 2).data
@@ -73,6 +80,7 @@ window.addEventListener('loft:change', () => {
   spill.style.removeProperty('color')
 })
 let modal = !!document.querySelector('dialog[open]')
+let explicitPlay = false
 let scene,
   visible = true,
   paused = false,
@@ -124,6 +132,8 @@ function drawing(frame) {
   }
   outdoors(layer, plan, [sunset, moon])
   tide(layer, plan)
+  outside.layout(frame)
+  painters.push(outside.draw)
   painters.push(television(content, frame, () => scene?.render(cat.step(0), true)))
   painters.push(pose)
   let previous,
@@ -165,11 +175,14 @@ function hideLayers() {
   scene = null
   touch.hidden = true
   pad.hidden = true
+  cloud.hidden = true
   pause.hidden = true
 }
 function stop() {
   if (frame) cancelAnimationFrame(frame)
   frame = prev = 0
+  release()
+  outside.reset()
 }
 function alive() {
   return scene && visible && !document.hidden && !paused && !room.inert && !modal
@@ -178,18 +191,20 @@ function animate(now) {
   frame = 0
   if (!alive()) return
   const elapsed = now - prev
-  if (!prev || elapsed >= 1000 / (now < until ? 60 : 30) - 1.8) {
+  if (!prev || elapsed >= 1000 / (now < until || held ? 60 : 30) - 1.8) {
     if (televisionBeat() && character.dataset.pose !== 'purr') {
       cat.play()
       until = now + 1080
     }
-    scene.render(cat.step(prev ? Math.min(elapsed / 1000, 0.082) : 0))
+    const state = cat.step(prev ? Math.min(elapsed / 1000, 0.082) : 0)
+    scene.render(state)
+    roomSounds(state)
     prev = now
   }
   frame = requestAnimationFrame(animate)
 }
 function resume() {
-  liveTelevision(alive())
+  liveTelevision(alive() || (explicitPlay && scene && visible && !room.inert && !modal))
   if (!alive()) {
     stop()
     return
@@ -200,17 +215,19 @@ function sync() {
   const dark = targeted()
   const still = root.dataset.motion !== 'on'
   const changed = still !== paused
+  if (changed) explicitPlay = false
   paused = still
   const animateLight = alive() && !changed
   cat.switchTo(dark, !animateLight)
   if (animateLight) until = performance.now() + 1450
-  else if (scene) scene.render(cat.step(0))
+  else if (scene) scene.render(cat.step(0), true)
   const onlyMoon = Boolean(!sunset.naturalWidth && moon.naturalWidth)
   view.setAttribute('role', 'img')
   view.setAttribute('aria-label', onlyMoon || (dark && moon.naturalWidth) ? nightAlt : alt)
   touch.setAttribute('aria-label', dark ? '摸摸通宵打游戏的蛋白' : '摸摸蛋白')
   touch.hidden = paused || !scene || !focus?.visible
   pad.hidden = paused || !scene || !controller?.visible
+  cloud.hidden = paused || !scene
   pause.hidden = !scene
   resume()
 }
@@ -268,6 +285,7 @@ function layout() {
   }
   const hit = hitBounds(plan)
   position(lamp, hit.lamp, area)
+  position(cloud, plan.cloud, area)
   focus = position(touch, hit.face, area)
   controller = position(pad, hit.controller, area)
   if (!useSunset || !useMoon || typeof Path2D !== 'function') {
@@ -313,7 +331,6 @@ function follow(ev) {
   const relativeX = (ev.clientX - r.left - focus.cx) / focus.w
   const relativeY = (ev.clientY - r.top - focus.cy) / focus.h
   cat.move(relativeX * 2.45, relativeY * 2.8)
-  if (ev.target === touch && ev.buttons === 1 && Math.abs(relativeX) < 0.5) cat.pet(relativeX)
   // Pointer feedback stays on the input clock. The head follows the room clock.
 }
 new MutationObserver(() => {
@@ -327,7 +344,29 @@ function pat(e) {
   cat.pet(e.detail ? e.clientX - rect.x - rect.width / 2 : 1)
   until = performance.now() + 1660
 }
-touch.addEventListener('click', pat)
+let held
+function release() {
+  if (!held) return
+  const { el, id } = held
+  held = null
+  cat.hold()
+  if (el.hasPointerCapture(id)) el.releasePointerCapture(id)
+}
+for (const el of [touch, pad]) {
+  el.addEventListener('pointerdown', (e) => {
+    if (held || !alive() || e.button !== 0 || !e.isPrimary) return
+    held = { el, id: e.pointerId }
+    el.setPointerCapture(e.pointerId)
+    const rect = el.getBoundingClientRect()
+    cat.hold(el === touch ? 'pet' : 'play', e.clientX - rect.left - rect.width / 2)
+    until = performance.now() + 1650
+  })
+  for (const name of ['lostpointercapture', 'pointerup', 'pointercancel']) el.addEventListener(name, (e) => {
+    if (held?.id === e.pointerId) release()
+  })
+}
+window.addEventListener('blur', release)
+touch.addEventListener('click', (e) => { if (!e.detail) pat(e) })
 pad.addEventListener('click', () => {
   if (!alive()) return
   cat.play()
@@ -356,9 +395,16 @@ geometry.observe(view)
 geometry.observe(room)
 new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-motion', 'data-light'] })
 view.addEventListener('loft:repaint', () => scene?.render(cat.step(0), true))
-view.addEventListener('loft:cartridge', () => {
+view.addEventListener('loft:cartridge', (ev) => {
+  // In a still room, an explicit insert plays just the requested film once.
+  explicitPlay = paused && !!ev.detail?.insert
   cat.play()
   until = performance.now() + 1250
+  resume()
+})
+window.addEventListener('loft:ended', () => {
+  if (!explicitPlay) return
+  explicitPlay = false
   resume()
 })
 new IntersectionObserver(([entry]) => {

@@ -12,12 +12,72 @@ html[data-apartment], [data-apartment] body {
   height: 100vh;
   height: 100dvh;
   min-height: 0;
+  touch-action: pinch-zoom;
 }
 [data-apartment] .mast.over { -webkit-user-select: none; user-select: none }
 [data-apartment] .mast.over img { -webkit-user-drag: none }
+.room-controls .speaker {
+  position: relative;
+  pointer-events: auto;
+}
+.speaker button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #ffe9c1;
+  background: #090d26a3;
+  border: 1px solid #ffe6b838;
+  border-radius: 50%;
+}
+.speaker button:is(:hover,:focus-visible) { background: #111732 }
+.speaker button[aria-pressed=true] { background: #392c28df; border-color: #ffce8597; color: #ffd699 }
+.speaker svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.speaker [aria-pressed=true] .silent, .speaker [aria-pressed=false] .audible { display: none }
+.speaker label {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  right: -7px;
+  width: 138px;
+  border-radius: 12px;
+  border: 1px solid #ffdf9859;
+  font: 500 12px/1.3 var(--body);
+  color: #ffedcf;
+  padding: 11px 14px 6px;
+  background: #0e1631ed;
+  box-shadow: 0 6px 23px #0c072844;
+  opacity: 0;
+  transform: translateY(5px);
+  pointer-events: none;
+}
+.speaker label::after { content: ''; position:absolute; inset: 100% 0 -12px }
+.speaker input { width: 100%; height: 24px; margin: 2px 0 0; accent-color: #ffd290; cursor: pointer }
+[data-motion=on] .speaker label { transition: opacity .14s, transform .21s }
+.speaker:has(:focus-visible) label, .speaker[data-volume-up] label { opacity: 1; transform: none; pointer-events: auto }
+@media (hover: hover) {
+  .speaker:hover label { opacity: 1; transform: none; pointer-events: auto }
+}
+@media (max-width: 640px) {
+  .speaker button { width: 32px; height: 32px }
+}
+@media (max-width: 740px) {
+  [data-apartment] .vista .below { left: 42%; width: 74px; letter-spacing: .06em }
+  [data-apartment][data-motion=off] .vista .room-controls { left: auto }
+  .speaker label { right: -36px }
+}
+@media (max-width: 520px) and (aspect-ratio > 7/10) {
+  [data-motion=off] .speaker label { right: -4px }
+}
 .vista .stack, .vista .camera-roll { border-radius: 10px }
 .vista .floor-case { touch-action: none; }
 .vista .stereo { touch-action: pan-y pinch-zoom; }
+.vista .framed { touch-action: pan-y pinch-zoom; }
+.vista [data-weather] { border-radius: 50%; touch-action: manipulation }
+.vista [data-weather]:hover { background: radial-gradient(closest-side,#fff0c330,transparent) }
+.vista [data-headphones]:is(:hover,:focus-visible) { background: radial-gradient(closest-side,#fff0c34f,transparent) }
+.vista [data-headphones][aria-pressed=true]::after { opacity: .89 }
+.vista [data-weather][aria-pressed=true]::after { opacity: .94; background: #ddf4ff }
+.vista :is(.collection,.painted-rack a,[data-pet],[data-pad]) { touch-action: none; -webkit-touch-callout: none }
 .lounger #reflection rect { transition: fill .32s linear }
 .screen-light {
   position:absolute;
@@ -56,6 +116,7 @@ html[data-apartment], [data-apartment] body {
 }
 .vista .room-sign.show { opacity: 1; transform: translate(-50%, -100%) }
 .vista .painted-rack { display: flex; position: absolute; perspective: 270px; transform-origin: bottom left; }
+.vista .painted-rack[inert] { pointer-events: none }
 .painted-rack a {
   position: relative;
   flex: 1;
@@ -81,16 +142,22 @@ html[data-apartment], [data-apartment] body {
 .painted-rack a:nth-child(2n) { align-self: end; height: 96%; }
 .painted-rack a[data-on] { transform: translateY(-6%); box-shadow: inset 0 1px 1px #f8d194, 0 0 8px #ffb34d96 }
 .painted-rack a:is(:hover, :focus-visible) { transform: translate(-32%, -10%) rotateY(-21deg) scaleX(1.55); z-index: 2; filter: brightness(1.24) }
-[data-light="off"] .painted-rack, [data-light="off"] .rug-model[data-title] { filter: brightness(.7) saturate(.86) hue-rotate(7deg) }
+[data-light="off"] .painted-rack { filter: brightness(.7) saturate(.86) hue-rotate(7deg) }
+[data-light="off"] .rug-model[data-title] .paper { filter: brightness(.88) saturate(.94) hue-rotate(6deg) }
 .vista .rug-model[data-title] { visibility: visible; transition: none }
 .rug-model[data-title] .paper b { display: none }
 .rug-model[data-title] .paper {
-  background: var(--jacket) center/100% 100% no-repeat, #263f71;
-  border: 3.2px solid #324e81;
-  border-bottom: 4px solid #172952;
-  box-shadow: inset 4px 0 1px #08133273, inset 5px 1px 1px #a6cee871, 2px 4px 1px #0d143a9e;
+  background: var(--jacket) center/cover no-repeat, #263f71;
+  outline: none;
+  border: 3px solid #2d4c97;
+  border-top-color: #97b9ed;
+  border-right-color: #839fe2;
+  border-left-width: 5px;
+  box-shadow: inset 1px 1px 3px #031331c2, inset 2px 0 0 #cbddff9e, 0 1px 1px #0f225077;
+  transition: filter 1.2s;
 }
-.vista .floor-case[data-carrying]::after { background-image: var(--jacket); z-index: 3 }
+.painted-rack [data-carrying] { opacity: .32 }
+.vista[data-lifting] .tuning { visibility: hidden; opacity: 0 }
 .vista .framed.landscape-print {
   aspect-ratio: 16/10;
   width: min(calc(var(--picture-w) * .087), 18vw);
@@ -188,7 +255,7 @@ html[data-apartment], [data-apartment] body {
 .vista .collection::after { right: 16% !important }
 .vista .scene-touch:hover::after, .vista .piece:not(.floor-case,.today,.stack):hover::after { opacity: .92 }
 @keyframes glimmer { 0%,78%,100% {opacity:0;scale:.3} 87% {opacity:.92;scale:1.22} }
-[data-motion=on] .vista :is(.stereo,.collection,.tea,.camera-roll,[data-pad])::after { animation: glimmer 8s ease-out infinite }
+[data-motion=on] .vista:not([data-lifting]) :is(.stereo,.collection,.tea,.camera-roll,[data-pad])::after { animation: glimmer 8s ease-out infinite }
 .vista .stereo::after { animation-delay: -.8s !important }
 .vista .tea::after { animation-delay: -4s !important }
 .vista .camera-roll::after { animation-delay: -5.7s !important }
@@ -226,4 +293,178 @@ html[data-apartment], [data-apartment] body {
 .carry-home.loaded-shot { width: min(34vw,440px); border:5px solid #ffeacf }
 @media (forced-colors: active) {
   .tuning, .room-sign, .painted-rack { forced-color-adjust: none }
+}
+.vista [data-pointed] {
+  outline: 2px solid #ffe19e;
+  outline-offset: 4px;
+  box-shadow: inset 0 0 16px #fff1af5e,0 0 17px #ffdb8852;
+}
+.controller-hint {
+  position: fixed;
+  inset: auto 0 max(46px,6svh) 0;
+  margin: auto;
+  width: fit-content;
+  max-width: 92vw;
+  border-radius: 25px;
+  z-index: 15;
+  background: #0c1026f0;
+  border: 1px solid #fbd7906b;
+  color: #ffe2a6;
+  font: 580 clamp(12px,1vw,16px)/1.5 var(--body);
+  padding: 8px 19px;
+  text-align: center;
+  pointer-events: none;
+}
+.loft-rooms-panel .controller-hint { inset: auto 0 8px }
+
+/* A temporary constellation over the painting. The dots and annotations
+   don't intercept a tap, a drag, or a stroke on the glass. */
+.welcome [data-explore] {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.welcome [data-explore]::before {
+  position: absolute;
+  content: '看看怎么玩　?';
+  font: 550 12px/1.5 var(--body);
+  padding: 3px 11px;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  translate: -50% 0;
+  border-radius: 15px;
+  background: #121730e6;
+  border: 1px solid #ffe7b75c;
+  color: #ffdf9f;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.welcome [data-explore]:focus-visible {
+  outline: 1px solid #ffdc94;
+  outline-offset: -1px;
+}
+.welcome [data-explore][aria-expanded=true]:focus-visible { outline: none }
+@media (min-height:550px) and (hover:hover) {
+  .welcome [data-explore][aria-expanded=false]:is(:hover,:focus-visible)::before { opacity: 1 }
+}
+.welcome h1:has([data-explore]:hover) .star, [data-exploring] .welcome .star { scale: 1.6 }
+.room-map {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: #04062018;
+  pointer-events: none;
+}
+.room-map ul { list-style: none; padding: 0 }
+.room-map li {
+  position: absolute;
+  isolation: isolate;
+  padding: .34em .98em;
+  font: 550 clamp(12px,1.02vw,19px)/1.45 var(--body);
+  color: #fff4d3;
+  text-shadow: 0 1px 4px #0b0d2d;
+  white-space: nowrap;
+  width: max-content;
+}
+.room-map li::before, .map-tools, .restore-room, .map-tools input {
+  color: #ffe8b3;
+  background: linear-gradient(110deg,#131831f7,#201e37ec 80%,#332234ef);
+  border: 1px solid #ffdb897a;
+  box-shadow: 0 4px 17px #09062041, inset 0 1px #ffecbd19;
+  border-radius: 4px 22px 22px;
+}
+.room-map li::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.room-map li i {
+  position: absolute;
+  height: 1px;
+  z-index: -2;
+  background: #ffe8ad;
+  box-shadow: 0 1px 3px #271740b0;
+  transform-origin: 0 50%;
+}
+.room-map li i::before {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff9d2;
+  border: 1px solid #ffbb55;
+  translate: -50% -45%;
+  box-shadow: 0 0 0 4px #ffdb8054, 0 0 13px 4px #ffa23897;
+}
+[data-exploring] .vista :is(.room-sign,.tuning,.line-stop span,.below),
+[data-scenery] :is(.mast.over, .room-controls, .below, .room-sign, .tuning, .welcome > *) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+:is([data-scenery],[data-exploring]) .vista:not([data-lifting]) :is(.scene-touch,.piece)::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
+.map-tools, .restore-room {
+  pointer-events: auto;
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  bottom: max(10px, 1.5svh);
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 30px;
+  font: 550 clamp(13px,.98vw,17px)/1.5 var(--body);
+  white-space: nowrap;
+}
+.map-tools button { padding: 6px 14px; min-height: 35px; border-radius: 28px }
+.map-tools [data-link] { background: #ffe0a3; color: #161532 }
+.map-tools [data-fold] { font: 22px/1 var(--body); padding-inline: 10px }
+.map-tools button:is(:hover,:focus-visible) { background: #fff1c9; color: #1a1430 }
+.map-tools input {
+  position: absolute;
+  bottom: 120%;
+  width: 100%;
+  padding: 9px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.vista .restore-room {
+  top: max(14px,env(safe-area-inset-top));
+  bottom: auto;
+  padding: 9px 16px;
+  z-index: 9;
+  outline: none;
+}
+html[data-resting] .vista .restore-room:not(:hover) { opacity: 0 }
+@media (any-pointer:coarse), (hover:none) {
+  html[data-resting] .vista .restore-room {
+    opacity: .76;
+    font-size: 0;
+    padding: 10px;
+    min-width: 42px;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+  }
+  html[data-resting] .vista .restore-room:not(:hover) { opacity: .65 }
+  html[data-resting] .restore-room::before { content: 'Aa'; font: 600 15px/1 var(--display) }
+}
+[data-motion=on] .room-map li { animation: unfold-star .28s ease-out backwards }
+@keyframes unfold-star { from { opacity: 0; translate: 0 5px } }
+@media (max-width: 660px), (max-height: 510px) {
+  .room-map li { font-size: 11px; padding: 3px 8px }
+  .map-tools button { padding: 4px 10px }
+  [data-exploring] .vista .room-controls { visibility: hidden }
+}
+@media (max-height: 415px) {
+  .map-tools { bottom: 5px }
+  .map-tools button { min-height: 28px }
 }

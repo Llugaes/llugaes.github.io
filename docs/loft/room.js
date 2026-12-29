@@ -1,9 +1,13 @@
-import { fitCase } from './carpet.js?v=7'
-import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
-import { playmate } from './player.js?v=14'
+import { fitCase } from './carpet.js?v=15'
+import { geometry as dimensions, hitBounds } from './compositions.js?v=15'
+import { playmate } from './player.js?v=15'
 import { journalForGame } from './welcome.js?v=14'
 import { drawPrize } from './ticket.js'
-import { placeFurniture } from './furniture.js?v=14'
+import { placeFurniture } from './furniture.js?v=15'
+import { carry } from './carry.js?v=15'
+import { navigate, place } from './rooms-panel.js?v=15'
+import { controller } from './controller.js?v=15'
+import { explore } from './explore.js?v=15'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -12,7 +16,6 @@ const sunset = view.querySelector('img')
 const box = room.querySelector('.floor-case')
 const toggle = room.querySelector('[data-player-switch]')
 const big = room.querySelector('[data-pet]')
-const pad = room.querySelector('[data-pad]')
 const canvas = document.querySelector('[data-companion]')
 const stop = room.querySelector('.line-stop')
 const ticket = document.querySelector('.ticket')
@@ -60,20 +63,23 @@ function ready() {
       ? '写于 ' + destination.date.replaceAll('-', '.')
       : '游戏游历'
     ticket.querySelector('a').href = destination.id ? '#written=' + destination.id : '#written'
-    if (root.dataset.motion === 'on')
-      ticket.querySelector('section').animate(
-        [
-          { transform: 'perspective(800px) rotateX(-28deg) translateY(-10px)', opacity: 0.28 },
-          { transform: 'perspective(800px) rotateX(0) translateY(0)', opacity: 1 },
-        ],
-        { duration: 380, easing: 'cubic-bezier(.2,.75,.3,1)' }
-      )
+    ticket.querySelector('section').scrollTop = 0
+    if (root.dataset.motion !== 'on') return
+    for (const part of ticket.querySelectorAll('h2, .ticket-mark')) {
+      part.getAnimations().forEach((a) => a.cancel())
+      const stamp = part.matches('.ticket-mark')
+      part.animate(stamp
+        ? [{ opacity: 0, transform: 'scale(1.58) rotate(-12deg)' },
+           { opacity: 1, transform: 'scale(.93)', offset: .76 }, { transform: 'none' }]
+        : [{ opacity: .12, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }],
+        { duration: stamp ? 200 : 275, delay: stamp ? 165 : 0, fill: 'backwards', easing: 'ease-out' })
+    }
   }
   stop.onclick = () => {
     friend?.suspend(true)
+    reprint()
     ticket.showModal()
     room.inert = true
-    reprint()
   }
   ticket.querySelector('header button').onclick = () => ticket.close()
   ticket.querySelector('footer button').onclick = reprint
@@ -126,6 +132,7 @@ function ready() {
     fit('.floor-case', ...hit.box)
     if (typeof DOMMatrix !== 'undefined') fitCase(view, area, plan)
     fit('.tea', ...hit.tea)
+    if (!room.querySelector('.speaker').hidden) fit('[data-headphones]', ...plan.headphones)
     fit('.collection', ...plan.shelf)
     fit('.today', ...plan.calendar)
     calendar.style.setProperty('--unit', Math.max(31, area.scale * plan.calendar[2]) + 'px')
@@ -135,7 +142,7 @@ function ready() {
   const geometry = new ResizeObserver(position)
   geometry.observe(view)
   geometry.observe(room)
-  geometry.observe(room.querySelector('.doors'))
+  geometry.observe(room.querySelector('.welcome p'))
   window.addEventListener('resize', position)
   sunset.addEventListener('load', position)
   sunset.addEventListener('error', position)
@@ -143,89 +150,18 @@ function ready() {
   document.fonts.ready.then(position)
   position()
 
-  // Pick up the illustrated box on the rug. Dropping it on the controller
-  // opens the same physical edition as clicking the cover.
-  let drag,
-    ignoreClick = false
-  // Opening the cover changes the channel to the owner's matching Steam
-  // photograph. It stays on the glass during a drag, then the trailer resumes.
-  let overCover = false
-  function tune() {
-    const photograph = box.dataset.photo
-    const interested = drag?.moved || overCover || box.matches(':focus-visible')
-    if (interested && root.dataset.motion === 'on' && photograph)
-      view.dataset.edition = photograph
-    else delete view.dataset.edition
-  }
-  // Gecko can dispatch pointerenter before it has updated :hover.
-  for (const type of ['pointerenter', 'pointerleave'])
-    box.addEventListener(type, (event) => {
-      overCover = type === 'pointerenter' && event.pointerType !== 'touch'
-      tune()
-    })
-  for (const type of ['focus', 'blur']) box.addEventListener(type, () => requestAnimationFrame(tune))
-  new MutationObserver(tune).observe(box, { attributes: true, attributeFilter: ['data-photo'] })
-  new MutationObserver(tune).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
-  const cancel = () => {
-    if (!drag) return
-    box.removeAttribute('data-carrying')
-    for (const e of [pad, big]) e.classList.remove('waiting')
-    friend?.carry(false)
-    drag = null
-    tune()
-  }
-  box.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !e.isPrimary || !e.pointerType) return
-    ignoreClick = false
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
-    box.setPointerCapture(e.pointerId)
-  })
-  box.addEventListener('pointermove', (e) => {
-    if (!drag || drag.id !== e.pointerId) {
-      const r = box.getBoundingClientRect()
-      const reach = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
-      view.style.setProperty('--lift-lid', -18 - 39 * reach + 'deg')
-      return
-    }
-    const x = e.clientX - drag.x,
-      y = e.clientY - drag.y
-    if (!drag.moved && Math.hypot(x, y) < 7) return
-    if (!drag.moved) {
-      drag.moved = true
-      tune()
-    }
-    box.setAttribute('data-carrying', '')
-    box.style.setProperty('--x', x + 'px')
-    box.style.setProperty('--y', y + 'px')
-    friend?.carry(true)
-    const on = [pad, big].includes(document.elementFromPoint(e.clientX, e.clientY))
-    for (const el of [pad, big]) el.classList.toggle('waiting', on)
-  })
-  box.addEventListener('pointerup', (e) => {
-    if (!drag || drag.id !== e.pointerId) return
-    ignoreClick = !!drag.moved
-    const deliver = ignoreClick && [pad, big].includes(document.elementFromPoint(e.clientX, e.clientY))
-    cancel()
-    if (deliver) {
-      pad.click()
-      setTimeout(() => {
-        if (!document.querySelector('dialog[open]')) box.click()
-      }, 320)
-    }
-  })
-  box.addEventListener('click', (e) => {
-    if (ignoreClick && e.detail) {
-      e.preventDefault()
-      ignoreClick = false
-    }
-  })
-  for (const type of ['lostpointercapture', 'pointercancel']) box.addEventListener(type, cancel)
-  window.addEventListener('blur', cancel)
-  window.addEventListener('keydown', (e) => {
-    if (drag && e.key === 'Escape') {
-      ignoreClick = true
-      cancel()
-    }
+  carry(room, friend, navigate, place)
+  explore(room, view)
+  controller()
+  const slot = room.querySelector('.console-slot')
+  view.addEventListener('loft:cartridge', (ev) => {
+    if (!ev.detail?.insert || root.dataset.motion !== 'on') return
+    slot.getAnimations().filter((a) => a.id === 'load-game').forEach((a) => a.cancel())
+    slot.animate([
+      { boxShadow: '0 0 0 0 #61dfff00', background: 'transparent' },
+      { boxShadow: '0 0 20px 2px #6bc9f8a8', background: '#6bc9f838', offset: .3 },
+      { boxShadow: '0 0 0 1px #def8ff00', background: 'transparent' },
+    ], { id: 'load-game', duration: 910, delay: 300, easing: 'ease-out' })
   })
 }
 ready()

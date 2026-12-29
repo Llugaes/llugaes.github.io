@@ -1,5 +1,5 @@
-import { glassMatrix } from './compositions.js?v=11'
-import { fitTelevision } from './trailer.js?v=14'
+import { glassMatrix } from './compositions.js?v=15'
+import { fitTelevision } from './trailer.js?v=15'
 import { fly } from './seaplane.js?v=7'
 import { brush, ease, clamp } from './paint.js'
 const { sin, cos, PI } = Math
@@ -208,6 +208,7 @@ export function television(fragment, frame, repaint) {
       preview = new Image()
       preview.decoding = 'async'
       preview.onload = repaint
+      preview.onerror = repaint
       preview.src = edition
     }
     if (edition && preview?.complete && preview.naturalWidth) {
@@ -230,9 +231,25 @@ export function television(fragment, frame, repaint) {
       prev = state.time
       return
     }
+    if (edition) {
+      // Never flash the previous game's image or the old demo while a
+      // jacket is decoding. The same cover remains usable if video fails.
+      const signal = preview.complete ? 'unavailable' : 'loading'
+      if (screen.dataset.program !== signal) {
+        ctx.fillStyle = '#0c1328'
+        ctx.fillRect(0, 0, W, H)
+        ctx.fillStyle = '#bbcae0'
+        ctx.textAlign = 'center'
+        ctx.font = '20px sans-serif'
+        ctx.fillText(preview.complete ? '画面暂时不可用' : '正在调台…', W / 2, H / 2)
+        screen.dataset.program = signal
+      }
+      onScreen = ''
+      prev = state.time
+      return
+    }
     if (!scenery.naturalWidth) return
     if (onScreen || screen.dataset.program !== 'flight') screen.dataset.program = 'flight'
-    if (edition && onScreen && !preview.complete) return
     onScreen = ''
     track ??= state.time
     track += (state.time - (prev ?? state.time)) * (1 + state.leap * 2.65 + state.rally * 0.58)

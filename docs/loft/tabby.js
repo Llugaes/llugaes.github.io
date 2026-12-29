@@ -46,10 +46,9 @@ export function headAxes([yaw, arc, tiltBody, nod, tilt, twist]) {
     rotateYaw(rotateZ(rotateX(turnHead(axis, nod, tilt, twist), -arc), tiltBody), yaw)
   )
 }
-// A left jab and a high right swat have different timing. Render those from
-// both sides to keep the same paw active even when the cat turns around.
+// Render each high swat from both sides so the paw doesn't swap on a turn.
 export const viewsFor = (name) => (name === 'left' || name === 'right' ? 8 : 5)
-export const impactFrame = { left: 4, right: 8, both: 10 }
+export const impactFrame = { left: 8, right: 8, both: 10 }
 export const bones = [
   [0, 1, 2, 3],
   [1, 4, 5, 6, 7],
@@ -120,7 +119,7 @@ export function rig(name, frame, dir = 0, phase = {}) {
   const both = +(name === 'both')
   const contact = hit ? impactFrame[name] / (n - 1) : 0
   const swat = hit ? gate(t, contact - 0.221, contact, contact + 0.105, 1) : 0
-  const high = hit && name !== 'left' ? gate(t, 0, 0.188, 0.292, contact) : 0
+  const high = hit ? gate(t, 0, 0.188, 0.292, contact) : 0
   const reach = hit ? gate(t, contact - 0.23, contact, contact + 0.101, 0.95) : 0
   const roll = +(name === 'roll'),
     dizzy = +(name === 'dizzy')
@@ -213,13 +212,8 @@ export function rig(name, frame, dir = 0, phase = {}) {
       paw = blend(paw, [sign * 0.238, 0.118, 1.115], max(stretch, push * 0.8))
       const active = both || (name === 'left') === (sign === 1)
       if (hit && active) {
-        if (name === 'left') {
-          const cock = gate(t, 0, 0.091, 0.114, contact)
-          paw = blend(paw, [0.329, 0.49, 0.565], cock)
-        } else {
-          const apex = both ? [sign * 0.893, 1.6, 0.616] : [-0.898, 1.375, 0.813]
-          paw = blend(paw, apex, high)
-        }
+        const apex = both ? [sign * 0.893, 1.6, 0.616] : [sign * 0.898, 1.375, 0.813]
+        paw = blend(paw, apex, high)
         paw = blend(paw, [sign * (both ? 0.192 : 0.269), 0.135, 1.426], reach)
         paw[1] += 0.076 * gate(t, contact + 0.15, contact + 0.228, 0.785, 0.95)
       } else if (hit) {
