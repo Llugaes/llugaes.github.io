@@ -1,7 +1,7 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, number, original, validId } from './collection.js?v=15'
 import { tuneTelevision } from './trailer.js?v=15'
-import { journalForGame } from './welcome.js?v=14'
+import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=16'
 
 const scene = document.querySelector('.vista')
@@ -16,19 +16,19 @@ const settings = (() => {
   try { return { ...JSON.parse(sessionStorage.getItem(key)) } } catch { return {} }
 })()
 const url = new URL(location.href)
-const requested = byStation.get(url.searchParams.get('play'))
+const selection = url.searchParams.get('play')
+const requested = byStation.get(selection)
+const gameLink = validId(selection) && /^(steam|psn|switch)-/.test(selection)
 const visiting = /^(day|night)(-rain)?$/.test(url.searchParams.get('bay'))
-if (visiting) {
+if (visiting || gameLink) {
   // Only known catalog IDs may resolve to an image or movie. These fields
   // are never interpreted as external resource URLs or arbitrary selectors.
   const read = (name) => validId(url.searchParams.get(name)) ? url.searchParams.get(name) : ''
   Object.assign(settings, {
-    current: requested?.gameId || read('play') || original, inserted: true, rotation: true,
-    program: channels.indexOf(requested), wall: read('wall'), photo: read('photo'),
+    current: requested?.gameId || (gameLink ? selection : original), inserted: true, rotation: true,
+    program: channels.indexOf(requested), wall: visiting ? read('wall') : '', photo: visiting ? read('photo') : '',
   })
-  for (const param of ['bay','wall','photo']) url.searchParams.delete(param)
-}
-if (requested || visiting) {
+  if (visiting) for (const param of ['bay','wall','photo']) url.searchParams.delete(param)
   url.searchParams.delete('play')
   try { history.replaceState(history.state, '', url.href) } catch {}
 }
@@ -40,7 +40,8 @@ const prints = [...document.querySelectorAll('.reel figure')].map((row) => ({
   date: row.querySelector('figcaption span').textContent,
   caption: row.querySelector('p')?.textContent || '',
 }))
-let catalog = books(journalForGame(), prints)
+const programs = books(null, prints)
+let catalog = programs
 let current = original, photo = '', wall = '', program = 0
 let rotation = settings.rotation !== false
 let inserted = false
@@ -153,6 +154,8 @@ export function hang(id = '', shot = '') {
 function label() {
   const g = presented()
   if (!g) return
+  box.inert = false
+  view.removeAttribute('data-looking-up')
   const film = channels[program]
   const mark = film ? program >= featured.length ? '点播' : (film.src ? '实录' : 'PV') + ' ' + number(program + 1) : '收藏'
   tuning.querySelector('b').textContent = mark
@@ -214,17 +217,35 @@ export function switchTo(i, play = false, pin = false) {
   const index = next(i, channels.length)
   return air(channels[index].gameId, index, play, pin)
 }
-export function hop(step, play = false) {
+export function dialIndex(step) {
   // The requested game occupies the extra slot before the first preset.
   const outside = program < 0 || program >= featured.length
-  return switchTo(outside ? (step > 0 ? 0 : featured.length - 1) : next(program + step, featured.length), play)
+  return outside ? (step > 0 ? 0 : featured.length - 1) : next(program + step, featured.length)
 }
+const hop = (step, play = false) => switchTo(dialIndex(step), play)
 function refresh() {
-  const fresh = books(journalForGame(), prints)
-  if (fresh.length) catalog = fresh
-  if (!lookup(current) && lookup(original)) air(original, 0, false)
+  const snapshot = journalForGame()
+  const fresh = snapshot ? books(snapshot, prints) : programs
+  const pending = loadingLibrary() && snapshot?.mode !== 'live'
+  if (fresh.length) {
+    // The site's recordings and dial work even when an older cached shelf
+    // predates a game and the live journal fails. Live data is authoritative.
+    if (snapshot && snapshot.mode !== 'live') {
+      const seen = new Set(fresh.map((g) => g.id))
+      for (const disc of programs) if (!seen.has(disc.id)) fresh.push(disc)
+    }
+    catalog = fresh
+  }
   const saved = lookup(settings.current)
-  if (!restored && (saved || !validId(settings.current) || journalForGame())) {
+  if (!restored) {
+    if (!saved && validId(settings.current) && pending) {
+      // A still-only game has no station in the initial, video-only list.
+      // Don't start a different film while its jacket is on the way.
+      box.inert = true
+      view.setAttribute('data-looking-up', '')
+      tuneTelevision(null)
+      return
+    }
     restored = true
     if (saved) {
       const index = channels[settings.program]?.gameId === saved.id ? settings.program : channels.indexOf(saved.film)
@@ -233,11 +254,18 @@ function refresh() {
       air(saved.id, index, false, settings.inserted === true, !visiting)
       return
     }
+    if (validId(settings.current)) {
+      tuneTelevision(channels[program])
+      if (gameLink) {
+        showTag(tv, '柜里暂时找不到这一盒')
+        setTimeout(() => hideTag(), 3200)
+      }
+    }
   }
+  if (!lookup(current) && lookup(original)) return air(original, 0, false)
   label()
 }
 let restored = false
-if (requested && !visiting) switchTo(channels.indexOf(requested), false, true)
 refresh()
 window.addEventListener('loft:library', refresh)
 window.addEventListener('loft:no-signal', (ev) => {
@@ -260,6 +288,7 @@ tv.addEventListener('wheel', (ev) => {
   hop(Math.sign(ev.deltaY))
 }, { passive: false })
 tv.addEventListener('keydown', (ev) => {
+  if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return
   if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
     ev.preventDefault()
     hop(ev.key === 'ArrowRight' ? 1 : -1)
@@ -389,6 +418,7 @@ picture.addEventListener('wheel', (ev) => {
   turnPrint(Math.sign(ev.deltaY))
 }, { passive: false })
 picture.addEventListener('keydown', (ev) => {
+  if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return
   if (['ArrowRight', 'ArrowLeft'].includes(ev.key) && turnPrint(ev.key === 'ArrowRight' ? 1 : -1))
     ev.preventDefault()
 })

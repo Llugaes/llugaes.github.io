@@ -1,13 +1,13 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=15'
-import { television } from './television.js?v=15'
+import { television } from './television.js?v=17'
 import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=15'
 import { recliner } from './lounge.js?v=11'
 import { habits } from './habits.js?v=15'
 import { tide } from './tide.js?v=11'
 import { outdoors } from './outdoors.js?v=15'
 import { roomSounds } from './sound.js?v=16'
-import { windowPlay } from './weather.js?v=16'
+import { windowPlay } from './weather.js?v=17'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')

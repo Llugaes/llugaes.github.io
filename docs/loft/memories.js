@@ -1,6 +1,6 @@
 import { escapeHTML as e, gameLink } from '../content.js'
 import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=15'
-import { library, lookup, presented } from './furniture.js?v=16'
+import { library, lookup, presented } from './furniture.js?v=17'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { manuscript, originalArticle } from './manuscript.js?v=14'
 
@@ -171,6 +171,22 @@ export function journal(body, route, ui) {
       manuscript(g) +
       (!g.review ? '<p><a href="' + gameLink(g.id) + '">去游戏柜读原文 ↗</a></p>' : '') +
       '<div class="seal">Llugaes</div>'
+    // Retry the exact illustration once. The original link and reserved
+    // dimensions stay in place even when the image host is unavailable.
+    for (const img of paper.querySelectorAll('.plate img')) {
+      const plate = img.parentElement
+      img.addEventListener('error', () => {
+        setTimeout(() => {
+          if (!img.isConnected) return
+          img.addEventListener('error', () => {
+            img.alt = (img.alt || '配图') + ' · 加载失败，点此打开原图'
+          }, { once: true })
+          const retry = new URL(plate.href)
+          retry.searchParams.set('retry', '1')
+          img.src = retry.href
+        }, 480)
+      }, { once: true })
+    }
     reading = g.id
     const marked = bookmarks.get(reading)
     if (marked) paper.querySelectorAll('details').forEach((d,i) => { d.open = !!marked.revealed[i] })

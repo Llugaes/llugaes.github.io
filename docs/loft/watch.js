@@ -2,7 +2,7 @@ import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
 import { enlargeTelevision } from './trailer.js?v=15'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=15'
-import { lookup, presented, station, switchTo, hop, cycling, cycle, print, onWall, wallGame, pinned } from './furniture.js?v=16'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned } from './furniture.js?v=17'
 import { cue } from './sound.js?v=16'
 
 function listen(node, f) {
@@ -104,10 +104,8 @@ export function screening(body, route, ui) {
   }
   function choose(i) {
     bili = false
-    if (!release) {
-      if (station() < 0) switchTo(i)
-      mount()
-    }
+    if (station() < 0) switchTo(i)
+    if (!release) mount()
     switchTo(i, true)
   }
   mode()
@@ -126,24 +124,20 @@ export function screening(body, route, ui) {
     } else if ('retune' in data) choose(Math.max(0, station()))
     else if ('cycle' in data) { cycle(!cycling()); mode() }
     else if ('film' in data) choose(Number(data.film))
-    else if ('skip' in data) {
-      if (isFilm()) hop(Number(data.skip), true)
-      else choose(Math.max(0, station()) + Number(data.skip))
-    }
+    else if ('skip' in data) choose(dialIndex(Number(data.skip)))
   }
   const unlisten = listen(body.parentElement, (ev) => {
     if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey ||
         ev.target.matches('input') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
     ev.preventDefault()
-    if (isFilm()) hop(ev.key === 'ArrowLeft' ? -1 : 1, true)
-    else choose(Math.max(0, station()))
+    choose(dialIndex(ev.key === 'ArrowLeft' ? -1 : 1))
   })
   const update = () => {
     if (isFilm()) {
       const hash = '#tv=' + stationId(channels[station()])
       if (location.hash !== hash) ui.replace(hash)
     }
-    if (isFilm() && !release) mount()
+    if (!bili && (!release || !isFilm())) mount()
     else paint()
   }
   window.addEventListener('loft:change', update)

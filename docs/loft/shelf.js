@@ -1,6 +1,6 @@
 import { escapeHTML as e } from '../content.js'
 import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './collection.js?v=15'
-import { library, presented, lookup } from './furniture.js?v=16'
+import { library, presented, lookup } from './furniture.js?v=17'
 
 const session = 'loft-cabinet-v1'
 const read = () => {

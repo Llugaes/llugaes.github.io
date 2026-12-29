@@ -95,6 +95,41 @@ function meteor(ctx, m, item, age) {
   }
 }
 
+// A tap clears just the pads in the mist. Let a bead collect on the lower
+// edge, then slip down the pane under gravity as the glass fogs over again.
+const pad = 'M-19 14C-20 9 -16 6 -12 2C-8 -3 -7 -9 0 -9C7 -9 9 -3 12 2C16 6 21 9 19 15C17 22 10 21 5 19Q0 17 -5 19C-11 21 -17 22 -19 14Z'
+const toes = [[-22,-7,5.7,8.6,-.47],[-9,-21,6.8,9.7,-.18],[7,-22,6.8,9.8,.18],[21,-9,5.9,8.7,.48]]
+function paw(ctx, b, print, time) {
+  const age = time - print.at
+  const clear = 1 - ease(1.8, 5.4, age)
+  const size = print.size * (.87 + .13 * ease(0, .1, age))
+  const { at, draw, oval, alpha, grad } = b
+  at(print.x, print.y, print.side * .22, size * print.side, size, () => {
+    const shapePads = (fill, line, width) => {
+      draw(pad, fill, line, width)
+      for (const [x,y,w,h,r] of toes) oval(x, y, w, h, fill, line, width, r)
+    }
+    ctx.globalCompositeOperation = 'destination-out'
+    alpha(clear, () => shapePads('#000', '#0004', 3))
+    ctx.globalCompositeOperation = 'source-over'
+    alpha(clear, () => {
+      shapePads(null, grad(0, -29, 0, 22, '#bfe9ff8c', '#d1eaff54', '#edffffce'), 1.15)
+      oval(-11, 18.8, 3.5, 1.1, '#eeffffce')
+      oval(20, -2, 1.7, .9, '#fff9')
+    })
+  })
+  const drop = ease(.58, 2.6, age) ** 2
+  const x = print.x + print.side * size * 6
+  const y = print.y + size * (21 + 55 * drop)
+  ctx.globalCompositeOperation = 'source-over'
+  alpha(ease(.13, .53, age) * (1 - ease(1.9, 2.6, age)), () => {
+    ctx.fillStyle = grad(x, y - 38 * size, x, y, '#aae4ff00', '#e5ffffaa')
+    ctx.fillRect(x - size * .5, y - 36 * size * drop, size, 36 * size * drop)
+    oval(x, y, 2.3 * size, (2.25 + drop) * size, '#23537980', '#c4efffa6', .75)
+    oval(x - size * .54, y - size, size, size * .6, '#fff')
+  })
+}
+
 // Streaks are beyond the glass. Slower beads and the clear trail left by
 // a finger are on its near surface. No full-page filter / image readback.
 function rain(ctx, m, box, marks) {
@@ -161,7 +196,7 @@ export function windowPlay(room, view, active, scrub) {
   const cloud = room.querySelector('[data-weather]')
   const probe = document.createElement('canvas').getContext('2d')
   let last = 0, storm = 0, turn = 0, light = 0, touch, hold, area, box, glass, ctx, mask
-  let events = [], marks = []
+  let events = [], marks = [], prints = [], side = 1
   function label() {
     cloud.setAttribute('aria-pressed', String(wet()))
     const text = wet() ? '让雨停下来' : '让海湾下雨'
@@ -199,6 +234,7 @@ export function windowPlay(room, view, active, scrub) {
     reset()
     events = []
     marks = []
+    prints = []
     ctx = null
     area = frame
     const { plan } = frame
@@ -303,7 +339,15 @@ export function windowPlay(room, view, active, scrub) {
   }, { passive: true })
   room.addEventListener('pointerup', (ev) => {
     if (!touch || ev.pointerId !== touch.id) return
-    if (active() && touch.target && !touch.held && !touch.moved) react(touch, touch.target)
+    if (active() && !touch.held && !touch.moved) {
+      if (wet()) {
+        side *= -1
+        prints.push({ x: touch.x, y: touch.y, at: last, side, size: Math.min(1.62, .97 / area.scale) })
+        if (prints.length > 12) prints.shift()
+        if (ev.pointerType !== 'mouse' || root.dataset.player !== 'active')
+          cue(side < 0 ? 'left' : 'right', .16, (ev.clientX / innerWidth - .5) * 1.32)
+      } else if (touch.target) react(touch, touch.target)
+    }
     if (active() && touch.scrub !== undefined && (touch.scrub >= .5) !== (root.dataset.light === 'off'))
       room.querySelector('[data-lamp]').click()
     reset()
@@ -327,6 +371,7 @@ export function windowPlay(room, view, active, scrub) {
     if (!storm && !events.length && !ctx) return
     events = events.filter((e) => m.time - e.at < 2.88)
     marks = marks.filter((e) => storm && m.time - e.at < 4.6)
+    prints = prints.filter((e) => storm && m.time - e.at < 5.4)
     if (!storm && !events.length) {
       ctx.canvas.remove()
       ctx = null
@@ -337,7 +382,10 @@ export function windowPlay(room, view, active, scrub) {
     const b = brush(ctx, m.night)
     if (storm) {
       ctx.save()
-      b.alpha(ease(0, 1, storm), () => rain(ctx, m, box, marks))
+      b.alpha(ease(0, 1, storm), () => {
+        rain(ctx, m, box, marks)
+        for (const print of prints) paw(ctx, b, print, m.time)
+      })
       ctx.globalCompositeOperation = 'destination-in'
       ctx.drawImage(edge(), box[0], box[1])
       ctx.restore()

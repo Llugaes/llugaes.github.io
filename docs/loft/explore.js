@@ -1,5 +1,5 @@
 import { geometry } from './compositions.js?v=15'
-import { roomLink, hideTag } from './furniture.js?v=16'
+import { roomLink, hideTag } from './furniture.js?v=17'
 import { cue } from './sound.js?v=16'
 
 // The little star in the title is the key to the room. All of the marks
@@ -47,7 +47,7 @@ export function explore(room, view) {
     const water = [plan.boat[0] + plan.boat[2] * .32, plan.boat[1]]
     const marks = [
       ['.floor-case', '拖到主机里', -1, -.8],
-      moving && [sky, rain ? '划开水汽' : '横拖天空换昼夜', -.6, -1],
+      moving && [sky, rain ? '轻点留爪印 · 划开水汽' : '横拖天空换昼夜', -.6, -1],
       ['[data-weather]', rain ? '点云放晴' : '点云下雨', .8, -.85],
       ['[data-pet]', '按住摸摸头', -1, -.86],
       ['.painted-rack', '抽一盒', .7, 1],

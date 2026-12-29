@@ -87,7 +87,8 @@ def exercise(qa, browser, home, dest=None, only=''):
         p = qa.visit(browser,home,390 if touch else 1440,844 if touch else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE)
-        p.wait_for_function("async()=> (await import('./loft/furniture.js?v=16')).lookup('steam-1030300')?.shots.length > 0")
+        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=17')}")
+        p.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length > 0")
         return p
 
     def audio(page):
@@ -418,6 +419,19 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.wait_for_selector('[data-sky=rain]')
         page.mouse.up()
         page.wait_for_timeout(1200)
+        # Read canvas alpha at the actual tap, independent of pixel density.
+        mist="""()=>{
+          const c=document.querySelector('[data-sky=rain]'),r=c.getBoundingClientRect()
+          const x=c.width/r.width, y=c.height/r.height
+          const pixels=c.getContext('2d').getImageData((769-r.x)*x,(252-r.y)*y,32*x,32*y).data
+          return pixels.filter((v,i)=>i%4===3 && v<18).length*4/pixels.length
+        }"""
+        assert page.evaluate(mist)<.04
+        page.mouse.click(785,267)
+        page.wait_for_function("("+mist+")()>.26")
+        page.wait_for_function("("+mist+")()<.04",timeout=16000)
+        page.mouse.move(740,242)
+        page.wait_for_function("("+mist+")()===0")
         alpha="document.querySelector('[data-sky=rain]').getContext('2d').getImageData(0,0,700,400).data.filter((x,i)=>i%4===3&&x>25).length"
         old=page.evaluate(alpha)
         page.mouse.down()
@@ -431,7 +445,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.wait_for_selector('[data-sky=rain]')
         page.locator('[data-weather]').click()
         page.wait_for_selector('[data-detail=weather]',state='detached')
-        qa.log('PASS water, birds, live reversible twilight, meteor, rain, real wipe alpha and pause')
+        qa.log('PASS water, birds, reversible twilight, meteor, rain, paw print, refog, wipe and pause')
 
     def share(page):
         # Capture the outgoing value without ever altering the system clipboard.
@@ -510,7 +524,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Get a real short row from the current collection. In the original
         # five-column layout the two steam-384… matches triggered a -1 index.
         query = page.evaluate("""async()=>{
-          const {library}=await import('./loft/furniture.js?v=16')
+          const {library}=await import('./loft/furniture.js?v=17')
           const {selectBooks}=await import('./loft/collection.js?v=15')
           const books=library(), cols=Number(document.querySelector('.woodwork').style.getPropertyValue('--columns'))
           for(const b of books)for(let n=8;n<=11;n++){
@@ -563,7 +577,61 @@ def exercise(qa, browser, home, dest=None, only=''):
         expect(page.locator('.handwritten h3')).not_to_have_text(name)
         qa.log('PASS one-row shelf, repeated photo and journal turns, modifiers, stale photo and last-to-first wrap')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,keys]:
+    def direct(page):
+        # The first snapshot might predate a game. Delay the live journal and
+        # make sure neither the stale copy nor the last disc wins over the link.
+        missing = 'switch-0100770008dd8000'
+        page.add_init_script("""const originalFetch=fetch
+          const gate=new Promise(resolve=>window.finishJournal=resolve)
+          window.fetch=async (uri,...params)=>{
+            if (String(uri).includes('journal-data.json')) await gate
+            const res=await originalFetch(uri,...params)
+            if (!String(uri).includes('journal-fallback.json')) return res
+            const data=await res.json()
+            data.games=data.games.filter(g=>g.id!=='switch-0100770008dd8000')
+            return Response.json(data)
+          }""")
+        page.evaluate("async()=>{const {CACHE_KEY}=await import('./content.js');localStorage.removeItem(CACHE_KEY)}")
+        page.emulate_media(reduced_motion='reduce')
+        page.goto(home+'?play='+missing,wait_until='domcontentloaded')
+        page.evaluate("async()=>{window.hub=await import('./loft/welcome.js?v=14')}")
+        page.wait_for_function("hub.journalForGame()?.mode==='bundled'")
+        assert page.url==home
+        page.evaluate("finishJournal()")
+        page.wait_for_function("hub.journalForGame()?.mode==='live'")
+        qa.coupled(page,missing)
+        page.locator('.stereo').click()
+        qa.ready(page,'tv')
+        expect(page.locator('.credits h3')).to_have_text('怪物猎人 GU')
+        page.locator('[data-skip="-1"]').click()
+        expect(page.locator('.panorama')).to_have_attribute('data-channel','20')
+        page.keyboard.press('ArrowRight')
+        expect(page.locator('.panorama')).to_have_attribute('data-channel','0')
+        qa.log('PASS still-only direct link over old session and stale snapshot, dial wraps within presets')
+
+    def backup(page):
+        # A cached snapshot can be older than a newly released recording.
+        page.add_init_script("""const networkFetch=fetch
+          window.fetch=async (uri,...params)=>{
+            if (String(uri).includes('journal-data.json')) throw TypeError('journal offline')
+            const res=await networkFetch(uri,...params)
+            if (!String(uri).includes('journal-fallback.json')) return res
+            const data=await res.json()
+            data.games=data.games.filter(g=>g.id!=='steam-4115450')
+            return Response.json(data)
+          }""")
+        page.evaluate("async()=>{const {CACHE_KEY}=await import('./content.js');localStorage.removeItem(CACHE_KEY)}")
+        page.goto(home+'?motion=on&play='+qa.BLADE,wait_until='domcontentloaded')
+        page.evaluate("async()=>{window.hub=await import('./loft/welcome.js?v=14')}")
+        page.wait_for_function("!hub.loadingLibrary() && hub.journalForGame()?.mode==='bundled'")
+        qa.movie(page,'blade')
+        qa.coupled(page,qa.BLADE)
+        for step,key in [('ArrowRight','silk'),('ArrowLeft','blade')]:
+            page.locator('.stereo').press(step)
+            qa.movie(page,key)
+        qa.log('PASS station missing from stale snapshot, live journal offline, two personal recordings and return')
+
+    for action in [audio,move,touch,still,network,pad,sky,share,keys,direct,backup]:
         if only and only!=action.__name__:
             continue
         p = new(action==touch, action==still)

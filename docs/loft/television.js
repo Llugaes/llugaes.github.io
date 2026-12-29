@@ -231,17 +231,17 @@ export function television(fragment, frame, repaint) {
       prev = state.time
       return
     }
-    if (edition) {
+    if (edition || view.hasAttribute('data-looking-up')) {
       // Never flash the previous game's image or the old demo while a
       // jacket is decoding. The same cover remains usable if video fails.
-      const signal = preview.complete ? 'unavailable' : 'loading'
+      const signal = edition && preview.complete ? 'unavailable' : 'loading'
       if (screen.dataset.program !== signal) {
         ctx.fillStyle = '#0c1328'
         ctx.fillRect(0, 0, W, H)
         ctx.fillStyle = '#bbcae0'
         ctx.textAlign = 'center'
         ctx.font = '20px sans-serif'
-        ctx.fillText(preview.complete ? '画面暂时不可用' : '正在调台…', W / 2, H / 2)
+        ctx.fillText(signal === 'unavailable' ? '画面暂时不可用' : '正在调台…', W / 2, H / 2)
         screen.dataset.program = signal
       }
       onScreen = ''
