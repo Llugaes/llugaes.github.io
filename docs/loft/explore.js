@@ -1,6 +1,6 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup } from './furniture.js?v=30'
-import { cue } from './sound.js?v=30'
+import { hideTag, lineup } from './furniture.js?v=31'
+import { cue } from './sound.js?v=31'
 
 // The little star in the title is the key to the room. All of the marks
 // point to the real objects. No duplicate navigation or click-through layer.
@@ -63,6 +63,7 @@ export function explore(room, view, roomLink) {
       ['[data-weather]', rain ? '点云放晴' : '点云下雨', .8, -.85],
       ['[data-pet]', '按住来回摸头', -1, -.86],
       ['.stereo', slide ? moving ? '横拖胶片 · 点中间连放' : '横拖胶片 · 点中间挂画' : print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
+      !rain && !projecting && ['.mail-boat', compact ? '拖船挑照片' : '拖船挑照片 · M 做明信片', .73, -1],
       !small && ['.today', '翻看评测和截图的日期', -.8, -.85],
       ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' :
         room.querySelector('.framed.landscape-print') ? '把相片拖到铜环' : '把相片挂在这', .92, -.86],
@@ -79,7 +80,7 @@ export function explore(room, view, roomLink) {
     const collides = (left, top, w, h) => occupied.some((r) =>
       left < r.right + 5 && left + w > r.left - 5 && top < r.bottom + 5 && top + h > r.top - 5)
     const span = compact ? 23 : Math.min(60, width * .035)
-    const limit = small ? 9 : compact ? 11 : 14
+    const limit = small ? 10 : compact ? 12 : 15
     for (const [target, label, dx, dy] of marks) {
       if (list.childElementCount >= limit) break
       const rect = typeof target === 'string' ? room.querySelector(target)?.getBoundingClientRect() : null

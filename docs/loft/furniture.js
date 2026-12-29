@@ -1,8 +1,8 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
-import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=30'
+import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=31'
 import { tuneTelevision, continuousPlayback } from './trailer.js?v=21'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
-import { cue } from './sound.js?v=30'
+import { cue } from './sound.js?v=31'
 import { Lineup } from './lineup.js?v=19'
 import { surfaceMatrix } from './compositions.js?v=25'
 import { readStill, develop } from './stills.js?v=21'
@@ -23,6 +23,12 @@ const url = new URL(location.href)
 const selection = url.searchParams.get('play')
 const requested = byStation.get(selection)
 const gameLink = validId(selection) && /^(steam|psn|switch)-/.test(selection)
+// A posted picture can recall the weather without replacing the receiver's
+// ongoing film, queue, wall print or their pause choice.
+if (url.hash.startsWith('#post=') && !gameLink && url.searchParams.has('bay')) {
+  url.searchParams.delete('bay')
+  try { history.replaceState(history.state, '', url.href) } catch {}
+}
 const visiting = /^(day|night)(-rain)?$/.test(url.searchParams.get('bay'))
 if (visiting || gameLink) {
   // Only known catalog IDs may resolve to an image or movie. These fields
@@ -45,7 +51,7 @@ const prints = [...document.querySelectorAll('.reel figure')].map((row) => ({
   gameId: row.querySelector('h3 a').hash.slice(6),
   title: row.querySelector('h3').textContent,
   url: row.querySelector('img').getAttribute('src'),
-  date: row.querySelector('figcaption span').textContent,
+  date: row.querySelector('figcaption span').textContent.replaceAll('.','-'),
   caption: row.querySelector('p')?.textContent || '',
 }))
 const programs = books(null, prints)

@@ -90,7 +90,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         p = qa.visit(browser,home,390 if touch or portrait else 1440,844 if touch or portrait else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE)
-        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
+        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=31')}")
         p.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length > 0")
         return p
 
@@ -750,6 +750,22 @@ def exercise(qa, browser, home, dest=None, only=''):
         press(0)
         qa.ready(page,'frames')
         expect(page.locator('[data-photo-id]')).to_have_attribute('data-photo-id','steam-3814504880')
+        press(7)
+        mailed(page,'steam-3814504880')
+        original=page.url
+        press(14)
+        assert original!=page.url and page.url.endswith('-1514-221')
+        press(0)
+        style=(int(original.split('-ink-')[1][0])+1)%3
+        assert '-ink-'+str(style)+'-' in page.url
+        press(6)
+        expect(page.locator('.post-office[data-back]')).to_be_visible()
+        expect(page.locator('[data-return=cloud]')).to_have_text(['让海湾放晴','让海湾入夜','让海湾下雨'][style])
+        press(6)
+        expect(page.locator('.post-office[data-back]')).to_have_count(0)
+        press(1)
+        qa.ready(page,'frames')
+        expect(page.locator('[data-photo-id]')).to_have_attribute('data-photo-id','steam-3814504880')
         press(1)
         qa.ready(page,'calendar')
         press(4)
@@ -904,8 +920,8 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Get a real short row from the current collection. In the original
         # five-column layout the two steam-384… matches triggered a -1 index.
         query = page.evaluate("""async()=>{
-          const {library}=await import('./loft/furniture.js?v=30')
-          const {selectBooks}=await import('./loft/collection.js?v=30')
+          const {library}=await import('./loft/furniture.js?v=31')
+          const {selectBooks}=await import('./loft/collection.js?v=31')
           const books=library(), cols=Number(document.querySelector('.woodwork').style.getPropertyValue('--columns'))
           for(const b of books)for(let n=8;n<=11;n++){
             const query=b.id.slice(0,n)
@@ -2259,7 +2275,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         row=[qa.BLADE,qa.SILK,still,sora,sword,initial[-1]]
         page.goto(home+'?motion=on&play='+qa.BLADE+'&next='+sword+'.'+qa.SILK+'&hold=1&rack='+'.'.join(row)+'#rack',wait_until='domcontentloaded')
         qa.movie(page,'blade')
-        page.evaluate("async()=>{window.lib=await import('./loft/furniture.js?v=30');window.film=document.querySelector('#tv-video')}")
+        page.evaluate("async()=>{window.lib=await import('./loft/furniture.js?v=31');window.film=document.querySelector('#tv-video')}")
         page.wait_for_function("lib.lookup('switch-0100770008dd8000') && lib.lookup('steam-1030300')?.shots.length")
         assert shelf_row(page)==row
         assert page.evaluate('lib.lineup.paused && !lib.lookup("switch-0100770008dd8000").film')
@@ -2316,7 +2332,7 @@ def exercise(qa, browser, home, dest=None, only=''):
     def slides(page):
         qa.movie(page,'blade')
         page.evaluate("""async()=>{
-          const mod=await import('./loft/filmstrip.js?v=30')
+          const mod=await import('./loft/filmstrip.js?v=31')
           window.ids=mod.photographs(libraryCheck.library()).map(x=>x.id)
           window.original=document.querySelector('#tv-video')
           libraryCheck.lineup.add('steam-1030300')
@@ -2411,7 +2427,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         qa.ready(page,'frames')
         page.locator('[data-shot]').first.wait_for()
         page.evaluate("""async key=>{
-          const {photographs}=await import('./loft/filmstrip.js?v=30')
+          const {photographs}=await import('./loft/filmstrip.js?v=31')
           const i=photographs(libraryCheck.library()).findIndex(s=>s.id===key)
           document.querySelector('[data-shot="'+i+'"]').click()
           // Simulate a rotate/resize before history.go has closed the album.
@@ -2541,8 +2557,8 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.goto(home+'?motion=on&play='+qa.BLADE+'&screen=down&slide='+key,wait_until='domcontentloaded')
         page.wait_for_function("async()=>(await import('./loft/welcome.js?v=14')).journalForGame()?.mode==='live'",timeout=18000)
         ids=page.evaluate("""async()=>{
-          const {photographs}=await import('./loft/filmstrip.js?v=30')
-          const {library}=await import('./loft/furniture.js?v=30')
+          const {photographs}=await import('./loft/filmstrip.js?v=31')
+          const {library}=await import('./loft/furniture.js?v=31')
           return photographs(library()).map(photo=>photo.id)
         }""")
         n=ids.index(key)
@@ -2982,7 +2998,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         base=home+'?motion=on&bay=night-rain&play='+qa.BLADE+'&next='+qa.SILK+'&wall='+qa.SILK
         page.goto(base,wait_until='domcontentloaded')
         qa.movie(page,'blade')
-        page.evaluate("async()=>{window.program=await import('./loft/furniture.js?v=30')}")
+        page.evaluate("async()=>{window.program=await import('./loft/furniture.js?v=31')}")
         page.wait_for_function("program.lookup('steam-1030300')?.review")
         page.locator('.stereo').click()
         qa.ready(page,'tv')
@@ -3296,7 +3312,7 @@ def exercise(qa, browser, home, dest=None, only=''):
     def media(page):
         page.add_init_script(probe)
         page.reload(wait_until='domcontentloaded')
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=31')}")
         qa.movie(page,'blade')
         assert not [u for u in page.requests if '/loft/sound/' in u]
         page.locator('[data-headphones]').click()
@@ -3426,7 +3442,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Data, neither inspecting nor cancelling a handoff starts a stream.
         page.add_init_script("Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true})")
         page.goto(home+'?motion=on&play='+qa.BLADE+'&next=steam-3974650#media='+qa.SILK,wait_until='domcontentloaded')
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=31')}")
         f=inspector(page,qa.SILK,'media')
         expect(page.locator('.waiting-cases')).to_have_attribute('data-top','steam-3974650')
         assert page.eval_on_selector('video','v=>v.paused&&!v.currentSrc')
@@ -3479,7 +3495,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.add_init_script("""const native=HTMLCanvasElement.prototype.getContext;
             HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:native.call(this,type,...args)}""")
         page.reload(wait_until='domcontentloaded')
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=31')}")
         page.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length>0")
         expect(page.locator('html')).to_have_attribute('data-motion','off')
         f=cabinet(page,qa.SILK,'media')
@@ -3499,12 +3515,389 @@ def exercise(qa, browser, home, dest=None, only=''):
         qa.log('PASS reduced motion, WebGL fallback paper lens, back during handoff, Escape, explicit replay')
 
 
-    for action in [media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
+    def mailed(page,key=None):
+        qa.ready(page,'post')
+        expect(page.locator('.mail-paper')).to_be_visible(timeout=22000)
+        page.wait_for_function("!document.querySelector('.mail-paper').getAnimations().length && !document.querySelector('.loft-panel-body').getAnimations().length")
+        value=page.locator('.post-office').get_attribute('data-picture')
+        assert value and (not key or value==key),(key,value)
+        assert page.url.split('#')[1].startswith('post='+value+'-ink-')
+        assert not page.locator('.harbor-line:visible,[data-sorting],[data-dock],[data-lifting],[data-passing],[data-picking],.in-hand,.waiting').count()
+        assert page.locator('.mail-paper>canvas').evaluate("c=>c.width===1800 && c.height===1260 && c.getContext('2d').getImageData(444,487,1,1).data[3]===255")
+        return value
+
+    def to_boat(page,source,touch=False,cancel=False,tag=None):
+        x,y=center(page,source)
+        if touch:
+            session=page.context.new_cdp_session(page)
+            def finger(e,x=0,y=0):
+                points=[] if e in ('End','Cancel') else [dict(x=x,y=y,id=1)]
+                session.send('Input.dispatchTouchEvent',dict(type='touch'+e,touchPoints=points))
+            finger('Start',x,y)
+            page.wait_for_timeout(390)
+            finger('Move',x,y-34)
+        else:
+            page.mouse.move(x,y)
+            page.mouse.down()
+            page.mouse.move(x,y-30,steps=5)
+        expect(page.locator('.mail-boat[data-dock][data-destination]')).to_be_visible()
+        u,v=center(page,'.mail-boat')
+        if touch:
+            for i in range(1,12): finger('Move',x+(u-x)*i/11,(y-34)+(v-y+34)*i/11)
+        else:page.mouse.move(u,v,steps=12)
+        expect(page.locator('.mail-boat.waiting')).to_be_visible()
+        if tag:qa.take_image(page,dest,tag)
+        if touch:
+            finger('Cancel' if cancel else 'End')
+            session.detach()
+        else:
+            if cancel:page.keyboard.press('Escape')
+            page.mouse.up()
+        page.wait_for_function("!document.querySelector('[data-picking],[data-dock],[data-lifting],.waiting,.carried-edition')")
+
+    def post(page):
+        page.add_init_script(probe+"""Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>window.mailURL=t}})""")
+        page.goto(home+'?motion=on&bay=night&play='+qa.BLADE+'&wall='+qa.SILK+'&photo=steam-3567847603&next=steam-3974650&hold=1',wait_until='domcontentloaded')
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=31')}")
+        qa.movie(page,'blade')
+        page.wait_for_function("libraryCheck.onWall()?.id==='steam-3567847603'")
+        assert not any('harbor.mp3' in url or 'qrcode-2' in url for url in page.requests)
+        page.locator('[data-headphones]').click()
+        page.wait_for_function("mix.samples.some(v=>v>.002)")
+        boat=page.locator('.mail-boat')
+        expect(boat).to_be_visible()
+        x,y=center(page,'.mail-boat')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        expect(page.locator('.harbor-line')).to_be_visible()
+        expect(page.locator('.harbor-line')).to_have_attribute('data-shot','steam-3567847603')
+        page.mouse.move(x+126,y-4,steps=9)
+        picked=page.locator('.harbor-line').get_attribute('data-shot')
+        assert picked!='steam-3567847603'
+        qa.take_image(page,dest,'harbor-pick')
+        page.keyboard.press('Escape')
+        page.mouse.up()
+        qa.apartment(page)
+        assert not page.locator('[data-sorting]').count()
+        boat.focus()
+        page.keyboard.press('ArrowRight')
+        picked=page.locator('.harbor-line').get_attribute('data-shot')
+        page.keyboard.press('Enter')
+        mailed(page,picked)
+        page.locator('[data-change-ink]').click()
+        stamp=page.locator('[data-postmark]')
+        expect(stamp).to_have_attribute('aria-label',re.compile('雨港'))
+        before=page.url
+        x,y=center(page,'[data-postmark]')
+        u,v=center(page,'.mail-paper')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(u-250,v-140,steps=15)
+        page.keyboard.press('f')
+        expect(page.locator('.post-office[data-back]')).to_have_count(0)
+        page.keyboard.press('Escape')
+        page.mouse.up()
+        assert page.url==before and center(page,'[data-postmark]')==(x,y)
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(u-210,v-114,steps=12)
+        expect(page.locator('[data-save-post]')).to_be_disabled()
+        page.mouse.up()
+        expect(page.locator('[data-save-post]')).to_be_enabled()
+        assert page.url!=before
+        stamp.focus()
+        page.keyboard.press('ArrowDown')
+        assert abs(center(page,'[data-postmark]')[0]-u+210)<1
+        page.locator('[data-copy-post]').click()
+        page.wait_for_function('window.mailURL?.endsWith(location.hash)')
+        link=page.evaluate('mailURL')
+        assert link==home+'#'+urlsplit(page.url).fragment
+        assert '-ink-2-' in link and 'hold=' not in link and 'next=' not in link
+        with page.expect_download() as download:
+            page.locator('[data-save-post]').click()
+        file=download.value.path()
+        payload=Path(file).read_bytes()
+        assert payload[:8]==b'\x89PNG\r\n\x1a\n' and int.from_bytes(payload[16:20],'big')==1800 and int.from_bytes(payload[20:24],'big')==1260
+        qa.take_image(page,dest,'harbor-print')
+        page.wait_for_function("""[[0,1.85],[1.95,.85],[2.9,.45],[3.45,.9]].every(pair=>mix.starts.some(a=>a[1]===pair[0]&&a[2]===pair[1]&&a[3]>4.2))""")
+        qa.close(page)
+        qa.movie(page,'blade')
+        assert page.evaluate('libraryCheck.lineup.ids')==['steam-3974650']
+        assert page.evaluate('libraryCheck.onWall().id')=='steam-3567847603'
+        to_boat(page,'.framed',cancel=True)
+        qa.apartment(page)
+        to_boat(page,'.framed')
+        mailed(page,'steam-3567847603')
+        page.locator('[data-source-post]').click()
+        qa.ready(page,'frames')
+        expect(page.locator('[data-project-shot]')).to_have_attribute('data-project-shot','steam-3567847603')
+        qa.close(page)
+        qa.movie(page,'blade')
+        to_boat(page,'.stereo',tag='harbor-lift')
+        held=mailed(page)
+        assert held.startswith(qa.BLADE+'-at-blade-'),held
+        direction=1 if int(held.split('-')[-1])<959 else -1
+        page.locator('[data-mail-step="'+str(direction)+'"]').click()
+        second=held.rsplit('-',1)[0]+'-'+str(int(held.rsplit('-',1)[1])+direction)
+        expect(page.locator('.post-office')).to_have_attribute('data-picture',second,timeout=18000)
+        mailed(page,second)
+        page.locator('[data-source-post]').click()
+        qa.ready(page,'tv')
+        qa.movie(page,'blade')
+        qa.close(page)
+        page.keyboard.press('m')
+        assert mailed(page).startswith(qa.BLADE+'-at-blade-')
+        qa.close(page)
+        # Visiting a card on the same page should preserve today's light.
+        # Check a fresh navigation too, with a different light from the sender.
+        expect(page.locator('html')).to_have_attribute('data-light','off')
+        page.locator('[data-lamp]').click()
+        expect(page.locator('html')).to_have_attribute('data-light','on')
+        page.goto(link,wait_until='domcontentloaded')
+        mailed(page,picked)
+        expect(page.locator('html')).to_have_attribute('data-light','on')
+        expect(page.locator('html[data-rain]')).to_have_count(0)
+        page.reload(wait_until='domcontentloaded')
+        mailed(page,picked)
+        expect(page.locator('html')).to_have_attribute('data-light','on')
+        expect(page.locator('html[data-rain]')).to_have_count(0)
+        assert urlsplit(link).fragment==urlsplit(page.url).fragment
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=31')}")
+        assert page.evaluate('libraryCheck.lineup.ids')==['steam-3974650']
+        assert page.evaluate('libraryCheck.onWall().id')=='steam-3567847603'
+        qa.log('PASS ferry cancellation, keyboard, 4 sounds, PNG, stamp drag + cancel, wall, TV frame, keyboard shot, verified queue and wall')
+
+    def post_paths(page):
+        qa.movie(page,'blade')
+        page.wait_for_function("libraryCheck.lookup('steam-1030300').review")
+        first=page.evaluate("libraryCheck.lookup('steam-1030300').shots[0].id")
+        f=cabinet(page,qa.SILK,'leaf')
+        transfer(page,f,'leaf','.mail-boat',cancel='Escape')
+        transfer(page,f,'leaf','.mail-boat',tag='mail-leaf')
+        mailed(page,first)
+        page.locator('.loft-panel-backstep').click()
+        inspector(page,qa.SILK,'leaf').locator('.bench-close').click()
+        qa.apartment(page)
+        photo='steam-3567847603'
+        page.goto(home+'?motion=on&bay=night-rain&play='+qa.BLADE+'&ticket='+qa.SILK+'&face=note&snap='+photo,wait_until='domcontentloaded')
+        expect(page.locator('.ticket[open] .coupon')).to_have_attribute('data-snap-id',photo,timeout=21000)
+        page.wait_for_timeout(550)
+        expect(page.locator('.mail-boat')).to_be_hidden()
+        to_boat(page,'.coupon',tag='mail-ticket')
+        mailed(page,photo)
+        expect(page.locator('[data-postmark]')).to_have_attribute('aria-label',re.compile('雨港'))
+        qa.close(page)
+        qa.movie(page,'blade')
+        page.evaluate("location.hash='frames=steam-3567847603'")
+        qa.ready(page,'frames')
+        page.wait_for_timeout(600)
+        to_boat(page,'.print-card')
+        mailed(page,photo)
+        page.locator('.loft-panel-backstep').click()
+        qa.ready(page,'frames')
+        page.locator('.album-actions a[href^="#post="]').click()
+        mailed(page,photo)
+        qa.close(page)
+        page.evaluate("location.hash='calendar=2025-09-13-steam-3567847603'")
+        qa.ready(page,'calendar')
+        page.wait_for_timeout(600)
+        to_boat(page,'.daybook [data-keepsake]')
+        mailed(page,photo)
+        qa.close(page)
+        qa.movie(page,'blade')
+        page.keyboard.press('c')
+        page.wait_for_function("document.querySelector('.panorama').style.getPropertyValue('--unrolled')==='1'")
+        to_boat(page,'.screen-face',tag='mail-projection')
+        assert mailed(page).startswith(qa.BLADE+'-at-blade-')
+        qa.close(page)
+        qa.movie(page,'blade')
+        qa.log('PASS original insert, ticket back through rain, album print, calendar day and projected replay all yield their own cards')
+
+    def post_return(page):
+        qa.movie(page,'blade')
+        page.wait_for_function("libraryCheck.lookup('steam-1030300')?.review")
+        lamp=page.evaluate("localStorage.getItem('loft-light')")
+        first='steam-3567847603'
+        def mail(key,n=1):
+            page.evaluate("h=>location.hash=h",'post='+key+'-ink-'+str(n)+'-1586-221')
+            mailed(page,key)
+        def drag(where,cancel=False,tag=None):
+            x,y=center(page,'.mail-paper>canvas')
+            page.mouse.move(x,y)
+            page.mouse.down()
+            expect(page.locator('.posted-sheet')).to_be_visible()
+            u,v=where if isinstance(where,tuple) else center(page,where)
+            page.mouse.move(u,v,steps=18)
+            zone='[data-weather]' if isinstance(where,tuple) else where
+            expect(page.locator(zone+'.waiting')).to_be_visible()
+            if tag:qa.take_image(page,dest,tag)
+            if cancel:page.keyboard.press('Escape')
+            page.mouse.up()
+            page.wait_for_function("!document.querySelector('.waiting,[data-passing],[data-picking],.posted-sheet')")
+            if not cancel:qa.apartment(page)
+        mail(first)
+        page.locator('.mail-paper>canvas').click()
+        expect(page.locator('.post-office[data-back]')).to_be_visible()
+        expect(page.locator('[data-letter-date]')).to_have_attribute('href','#calendar=2025-09-13-'+first)
+        expect(page.locator('[data-letter-article]')).to_have_attribute('href','#written='+qa.SILK)
+        expect(page.locator('[data-letter-box]')).to_have_attribute('href','#box='+qa.SILK)
+        qa.take_image(page,dest,'mail-back')
+        page.locator('[data-letter-date]').click()
+        qa.ready(page,'calendar')
+        expect(page.locator('.day-picture')).to_have_attribute('data-snap-id',first)
+        page.locator('.loft-panel-backstep').click()
+        mailed(page,first)
+        expect(page.locator('.post-office[data-back]')).to_be_visible()
+        expect(page.locator('[data-letter-date]')).to_be_focused()
+        page.keyboard.press('f')
+        expect(page.locator('.post-office[data-back]')).to_have_count(0)
+        mailed(page,first)
+        drag('.framed',True)
+        mailed(page,first)
+        assert not page.evaluate('libraryCheck.pinned()')
+        drag('.framed')
+        assert page.evaluate('libraryCheck.onWall()?.id')==first
+        qa.movie(page,'blade')
+        mail('steam-3567356758')
+        drag((835,209),tag='mail-night')
+        expect(page.locator('html')).to_have_attribute('data-light','off')
+        mail('steam-1030300-at-silk-280',2)
+        page.locator('[data-flip-post]').click()
+        page.locator('[data-return=cloud]').click()
+        qa.apartment(page)
+        expect(page.locator('html')).to_have_attribute('data-rain','')
+        assert page.evaluate("localStorage.getItem('loft-light')")==lamp
+        mail('steam-1030300-at-silk-280')
+        drag('.stereo')
+        assert qa.movie(page,'silk')[0]>=9
+        assert page.evaluate('libraryCheck.onWall()?.id')==first
+        mail('steam-4115450-at-blade-571')
+        drag('.framed')
+        assert page.evaluate('libraryCheck.wallStill()?.token')=='blade-571'
+        qa.movie(page,'silk')
+        qa.log('PASS two sides, linked calendar, return, abort, hang print, apply two skies, seek from card, independent film and still')
+
+    def post_touch(page):
+        session=page.context.new_cdp_session(page)
+        def finger(kind,x=0,y=0):
+            points=[] if kind in ('End','Cancel') else [dict(x=x,y=y,id=1)]
+            session.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=points))
+        for w,h in [(390,844),(320,568),(568,320)]:
+            page.set_viewport_size(dict(width=w,height=h))
+            page.wait_for_timeout(560)
+            qa.movie(page,'blade')
+            expect(page.locator('.mail-boat')).to_be_visible(timeout=12500)
+            x,y=center(page,'.mail-boat')
+            finger('Start',x,y)
+            expect(page.locator('.harbor-line')).to_be_visible()
+            finger('Move',x+49,y)
+            finger('Cancel')
+            qa.apartment(page)
+            page.wait_for_timeout(190)
+            x,y=center(page,'.mail-boat')
+            finger('Start',x,y)
+            expect(page.locator('.harbor-line')).to_be_visible()
+            dx=74 if x<w*.62 else -74
+            for i in range(1,10):finger('Move',x+dx*i/9,y-7)
+            # Chromium can deliver the last touchmove on the next paint.
+            # Verify the exact detent against the held preview before release.
+            page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))')
+            picked=page.locator('.harbor-line [data-place="0"]').get_attribute('data-print')
+            expect(page.locator('.harbor-line')).to_have_attribute('data-shot',picked)
+            qa.take_image(page,dest,'mail-pick-'+str(w))
+            finger('End')
+            mailed(page,picked)
+            assert page.evaluate('history.state.loftRoomsPanel.depth')==1
+            x,y=center(page,'[data-postmark]')
+            finger('Start',x,y)
+            finger('End')
+            expect(page.locator('[data-postmark]')).to_have_attribute('aria-label',re.compile('月夜'))
+            x,y=center(page,'[data-postmark]')
+            u,v=center(page,'.mail-paper')
+            finger('Start',x,y)
+            for i in range(1,11):finger('Move',x+(u-x)*i/10,y+(v-y)*i/10)
+            finger('End')
+            assert max(abs(a-b) for a,b in zip(center(page,'[data-postmark]'),(u,v)))<2
+            qa.take_image(page,dest,'mail-seal-'+str(w))
+            page.locator('[data-source-post]').tap()
+            qa.ready(page,'frames')
+            page.wait_for_timeout(600)
+            to_boat(page,'.print-card',touch=True,tag='mail-dock-'+str(w))
+            mailed(page,picked)
+            face='.mail-paper>canvas'
+            page.locator(face).tap()
+            expect(page.locator('.post-office[data-back]')).to_be_visible()
+            qa.take_image(page,dest,'mail-other-side-'+str(w))
+            page.locator('[data-flip-post]').tap()
+            mailed(page,picked)
+            x,y=center(page,face)
+            finger('Start',x+47,y)
+            for i in range(1,8):finger('Move',x+47-13*i,y+2)
+            finger('End')
+            page.wait_for_function('k=>document.querySelector(".post-office")?.dataset.picture!==k',arg=picked)
+            next_shot=mailed(page)
+            assert next_shot!=picked
+            for cancel in (True,False):
+                x,y=center(page,face)
+                finger('Start',x,y)
+                expect(page.locator('.posted-sheet')).to_be_visible()
+                u,v=center(page,'.framed')
+                for i in range(1,13):finger('Move',x+(u-x)*i/12,y+(v-y)*i/12)
+                expect(page.locator('.framed.waiting')).to_be_visible()
+                finger('Cancel' if cancel else 'End')
+                page.wait_for_function("!document.querySelector('.waiting,[data-passing],[data-picking],.posted-sheet')")
+                if cancel:mailed(page,next_shot)
+            qa.apartment(page)
+            assert page.evaluate('libraryCheck.onWall()?.id')==next_shot
+            qa.log('PASS true touch ferry, stamp, album handoff, turn, swipe, cancel and hang',w,h)
+        session.detach()
+
+    def post_data(page):
+        page.add_init_script("""Object.defineProperty(navigator,'connection',{configurable:true,value:{saveData:true}})
+        Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}})""")
+        n=len(page.requests)
+        frame=qa.BLADE+'-at-blade-372'
+        page.goto(home+'?bay=night#post='+frame+'-ink-2-420-610',wait_until='domcontentloaded')
+        expect(page.locator('[data-read-mail]')).to_have_text('读取定格')
+        assert not any(s.endswith(('.mp4','.m3u8','.mp3')) or 'qrcode-2' in s for s in page.requests[n:])
+        page.locator('[data-read-mail]').click()
+        mailed(page,frame)
+        assert any(u.endswith('/blade.mp4') for u in page.requests[n:])
+        assert not page.locator('.mail-paper').evaluate('el=>el.getAnimations({subtree:true}).length')
+        page.locator('[data-copy-post]').click()
+        field=page.locator('.mail-tray input')
+        expect(field).to_be_visible()
+        assert field.input_value()==home+'#post='+frame+'-ink-2-420-610'
+        assert field.evaluate('el=>el.selectionEnd===el.value.length&&el.selectionStart===0')
+        page.locator('[data-change-ink]').click()
+        expect(field).to_be_hidden()
+        page.locator('[data-flip-post]').click()
+        page.locator('[data-return=tv]').click()
+        qa.ready(page,'tv')
+        qa.movie(page,'blade')
+        assert page.evaluate('document.querySelector("#tv-video").currentTime>=12')
+        qa.close(page)
+        n=len(page.requests)
+        for key in ['steam-1030300-at-blade-372','steam-1030300-ink-7-420-610','steam-10000000000000001']:
+            page.evaluate("k=>location.hash='post='+k",key)
+            qa.ready(page,'post')
+            expect(page.locator('.recover,.mail-wait')).to_contain_text(re.compile('不完整|暂时找不到'),timeout=16000)
+            expect(page.locator('.mail-paper:visible')).to_have_count(0)
+            qa.close(page)
+        assert not any(s.endswith(('.mp4','.m3u8','.mp3')) for s in page.requests[n:])
+        expect(page.locator('.mail-boat')).to_be_visible()
+        page.locator('.mail-boat').click()
+        mailed(page)
+        page.locator('[data-change-ink]').click()
+        assert not page.locator('.mail-paper').evaluate('el=>el.getAnimations({subtree:true}).length')
+        qa.log('PASS static ferry, deferred video fetch, bad photos, forged clip and stamp rejected, denied clipboard')
+
+    for action in [post,post_paths,post_touch,post_data,post_return,media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
         if only and only!=action.__name__:
             continue
         # Firefox suppresses mouse PointerEvents in touch-only emulation.
         hybrid = action==turn_bay and browser.browser_type.name=='chromium'
-        p = new(hybrid or action in (media_touch,touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (media_paper,still,reel_modes,slide_modes), action==turn_bay)
+        p = new(hybrid or action in (post_touch,media_touch,touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (post_data,media_paper,still,reel_modes,slide_modes), action==turn_bay)
         try:
             action(p)
             qa.track(p)

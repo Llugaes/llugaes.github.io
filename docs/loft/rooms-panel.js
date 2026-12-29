@@ -7,12 +7,13 @@ import {
   latestAuthoredEntries,
   JOURNAL_BASE,
 } from '../content.js'
-import { routing, art, medium } from './collection.js?v=30'
-import { exhibit, hang, lookup, discFilm } from './furniture.js?v=30'
+import { routing, art, medium } from './collection.js?v=31'
+import { exhibit, hang, lookup, discFilm } from './furniture.js?v=31'
 import { stationId } from './programs.js?v=15'
-import { shelf } from './shelf.js?v=30'
-import { screening, framed, inspect } from './watch.js?v=30'
-import { journal as notebook, album, desk } from './memories.js?v=30'
+import { shelf } from './shelf.js?v=31'
+import { screening, framed, inspect } from './watch.js?v=31'
+import { journal as notebook, album, desk } from './memories.js?v=31'
+import { postcard } from './postcard.js?v=31'
 
 const interiors = {
   shelf: ['游戏柜', shelf, '.collection'],
@@ -24,6 +25,7 @@ const interiors = {
   about: ['关于我', desk, '.welcome h1'],
   tv: ['客厅电视', screening, '.stereo'],
   poster: ['墙上的画', framed, '.framed'],
+  post: ['海湾明信片', postcard, '.mail-boat'],
 }
 export function panelRoute(hash) {
   const room = routing(hash)
@@ -163,7 +165,7 @@ const ui = {
 }
 function focusRoom(kind) {
   const anchor = document.querySelector(interiors[kind][2])
-  const frame = anchor.getBoundingClientRect()
+  const frame = (anchor.offsetWidth ? anchor : document.querySelector('.framed')).getBoundingClientRect()
   const x = frame.left + frame.width / 2
   const y = frame.top + frame.height / 2
   const scene = document.querySelector('.panorama')
@@ -198,6 +200,8 @@ function render() {
   dispose()
   const kind = route.kind
   const interior = interiors[kind]
+  const incoming = history.state?.[marker]?.depth || 1
+  const returning = incoming < depth && returnTargets.get(incoming)
   if (interior) {
     root.dataset.inside = kind
     title.textContent = interior[0]
@@ -207,7 +211,7 @@ function render() {
     closeButton.setAttribute('aria-label', '回到客厅')
     body.replaceChildren()
     try {
-      leave = interior[1](body, route, ui)
+      leave = interior[1](body, route, ui, returning)
     } catch (error) {
       console.error(error)
       body.innerHTML = '<div class="recover"><p>这一页暂时没能打开。</p><a href="./game-journal/">去完整游戏柜 ↗</a></div>'
@@ -225,11 +229,13 @@ function render() {
     renderNav(route)
   }
   root.scrollTop = body.scrollTop = 0
-  const incoming = history.state?.[marker]?.depth || 1
-  const restore = incoming < depth && restoreTarget(returnTargets.get(incoming))
+  const restore = returning && restoreTarget(returning)
   depth = incoming
   if (restore) restore.focus({ preventScroll: true })
-  else if ((oldFocus && !oldFocus.isConnected) || document.activeElement === document.body)
+  // A nested view can hide its own Back button or defer the opener until
+  // a photo decodes. Keep keyboard input inside the dialog in either case.
+  if (!root.contains(document.activeElement) || document.activeElement.closest('[hidden],[inert]') ||
+      (!restore && oldFocus && !oldFocus.isConnected))
     closeButton.focus({ preventScroll: true })
 }
 function sync() {
@@ -272,6 +278,7 @@ export function navigate(hash, source) {
     const el = source || document.activeElement
     returnTargets.set(prior.depth, {
       pick: el?.dataset?.pick, href: el?.getAttribute('href'), classes: el?.className,
+      postBack: !!body.querySelector('.post-office[data-back]'),
     })
   }
   const base = prior?.base || location.href

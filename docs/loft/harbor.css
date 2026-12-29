@@ -1,0 +1,269 @@
+/* A hit area tied to the animated hull. Only mail in hand asks it to dock. */
+.vista .mail-boat {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: clamp(42px,4.15vw,85px);
+  height: clamp(33px,2.95vw,60px);
+  translate: -50% -50%;
+  border-radius: 50%;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  z-index: 1;
+}
+.vista .mail-boat[hidden],
+.vista[data-theater] .mail-boat:not([data-dock]),
+[data-rain] .mail-boat:not([data-dock]) { display:none }
+.vista[data-sorting] .mail-boat { cursor:grabbing }
+.vista[data-sorting] .room-sign { visibility:hidden }
+.vista[data-sorting] .welcome, html:has(.vista[data-sorting]) .mast.over {opacity:0; pointer-events:none}
+.vista .mail-boat[data-dock] {
+  width: clamp(48px,5.8vw,122px);
+  height: clamp(36px,4vw,70px);
+  z-index: 6;
+  box-shadow: 0 0 18px #ffe8b826,inset 0 0 12px #fff3b03d;
+  border: 1px solid #ffeca282;
+}
+.vista[data-lifting] .mail-boat[data-destination]::after {
+  left: calc(100% + 5px); translate:0 -50%; top:50%; bottom:auto;
+}
+.vista[data-lifting] .mail-boat.waiting[data-destination]::after { content:'松开盖邮戳' }
+.vista[data-lifting] .mail-boat.waiting[data-destination] { box-shadow:0 0 18px #ffcf79ae,inset 0 0 12px #ffeaaa6e }
+.vista[data-theater] .mail-boat[data-dock] {
+  /* The lowered blind covers the boat. Catch mail in a little envelope
+     above the projection instead of placing a label over a second target. */
+  transform: translate3d(50vw,24svh,0) !important;
+  background: #172238cb;
+}
+.vista[data-theater] .mail-boat[data-dock]::before {
+  content:''; position:absolute; inset: 23% 24%; border-radius:3px;
+  background:linear-gradient(35deg,transparent 48%,#987854 49% 51%,transparent 52%) left top/51% 58% no-repeat,
+    linear-gradient(-35deg,transparent 48%,#987854 49% 51%,transparent 52%) right top/51% 58% no-repeat,#ffedc8;
+}
+.harbor-line {
+  position:fixed;
+  z-index:11;
+  pointer-events:none;
+  width:min(95vw,94svh,940px);
+  color:#fff5d8;
+  text-align:center;
+  filter: drop-shadow(0 7px 12px #08132c59);
+}
+.harbor-line > div { height:clamp(86px,min(21svh,17vw),210px); position:relative }
+.harbor-line > div::before {
+  content:''; position:absolute; inset:0 1.5% auto; height:11%;
+  border-bottom: 2px solid #e4c698; border-radius:50%;
+}
+.harbor-line [data-print] {
+  position:absolute; top:9%; left:50%;
+  height:81%; aspect-ratio:1.58;
+  background:#fff6e3; padding:5px 5px 9px;
+  border-radius:2px; box-shadow:0 3px #c7ac8a,0 6px 12px #020c2087;
+  transform-origin:50% 0; translate:-50% 0;
+  transform:perspective(820px) rotate(-1deg);
+  z-index:3;
+}
+.harbor-line [data-print]::before {
+  content:''; position:absolute; top:-8%; left:48%; height:20%; width:4.4%; min-width:5px;
+  background:linear-gradient(#eab876 43%,#865335 44% 56%,#efc284 57%);
+  border-radius:1px; box-shadow:inset 1px 0 #fff5cf,1px 2px 4px #44283c7a;
+  rotate:7deg;
+}
+.harbor-line [data-print]::after {content:attr(data-missing);color:#644;font:600 12px/2 var(--body)}
+.harbor-line img {width:100%;height:100%;object-fit:cover}
+.harbor-line [data-place="-1"] { left:26%; z-index:2; transform:perspective(720px) rotateY(18deg) scale(.71) rotate(-6deg) }
+.harbor-line [data-place="1"] { left:74%; z-index:2; transform:perspective(720px) rotateY(-18deg) scale(.71) rotate(5deg) }
+.harbor-line [data-place="-2"] { left:9%; top:4%; z-index:1; transform:perspective(700px) rotateY(28deg) scale(.5) rotate(7deg) }
+.harbor-line [data-place="2"] { left:91%; top:4%; z-index:1; transform:perspective(700px) rotateY(-28deg) scale(.5) rotate(-9deg) }
+.harbor-line p {
+  display:inline-grid; padding:6px 19px 8px; max-width:90%; min-width:min(225px,90%);
+  background:linear-gradient(120deg,#223755f5,#10162ff5);
+  border:1px solid #e7c18c94; border-radius:13px;
+  font: 540 clamp(12px,1.05vw,18px)/1.55 var(--body); font-variant-numeric:tabular-nums;
+}
+.harbor-line b {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.harbor-line span {font-size:.92em;color:#fed795}
+[data-motion=on] .harbor-line [data-print] {transition:transform .26s,left .22s,top .18s}
+[data-motion=on] .harbor-line:not([hidden]) {animation:hoist-prints .29s ease-out}
+@keyframes hoist-prints {
+  from {opacity:.35; transform:perspective(750px) translateY(22%) rotateX(32deg) scale(.76)}
+}
+@media (max-width:619px) {
+  .harbor-line > div {height:clamp(85px,31vw,19svh)}
+  .harbor-line [data-print] {padding:3px 3px 6px}
+  .harbor-line [data-place="-1"] {left:17%}
+  .harbor-line [data-place="1"] {left:83%}
+}
+@media (max-height:420px) {
+  .harbor-line > div {height:22svh}
+  .harbor-line p {font-size:11px;line-height:1.32;padding:3px 10px}
+}
+/* A single physical sheet, with live movable postage and print-size artwork. */
+[data-inside=post] .post-office {
+  height:100%; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:clamp(12px,2.6svh,32px);
+  padding:0 0 max(14px,env(safe-area-inset-bottom)); text-align:center;
+  font:500 14px/1.45 var(--body);
+  color:var(--cream);
+}
+.mail-stage {
+  display:grid; place-items:center;
+  width:min(92vw,calc((90svh - 171px) / .7),1360px);
+  max-width:100%; min-height:0; position:relative;
+}
+.mail-paper {
+  position:relative; aspect-ratio:10/7; width:100%; min-width:0; user-select:none;
+  -webkit-touch-callout:none;
+  box-shadow: 0 1px #d2b994,0 3px #fce5c3,0 5px #755d4e,0 18px 55px #020719b0;
+  background:#fff8e8;
+}
+.mail-paper > canvas {display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.loft-rooms-panel .mail-paper [data-postmark] {
+  width:12%; height:20%;
+  translate:-50% -50%; position:absolute; touch-action:none;
+  border-radius:4px; cursor:grab; background:none;
+}
+.mail-paper [data-postmark] canvas {
+  position:absolute; width:185.185185%; height:126.984127%; max-width:none;
+  top:50%; left:50%; translate:-71% -50%; pointer-events:none;
+  filter:drop-shadow(1px 2px 3px #190d1a77);
+}
+.mail-paper [data-postmark] canvas[data-view$="-true"] {translate:-29% -50%}
+.mail-paper [data-postmark]::after {content:''; position:absolute; inset:-9%}
+.mail-paper[aria-busy=true] {cursor:progress}
+.mail-paper[aria-busy=true] > * {pointer-events:none}
+[data-motion=on] .mail-paper [data-postmark] canvas {transition:transform .16s,filter .2s}
+[data-motion=on] .mail-paper [data-postmark][data-lifted] canvas {
+  transform:scale(1.13) rotate(5deg); filter:drop-shadow(7px 14px 10px #0b0b2499)
+}
+.loft-rooms-panel .mail-paper [data-postmark][data-lifted] {cursor:grabbing}
+.mail-tray { max-width:96vw; min-width:min(420px,94vw) }
+.mail-date,.mail-details,.mail-actions {
+  display:flex; justify-content:center; align-items:center; gap:clamp(12px,1.65vw,32px);
+  text-shadow:0 2px 6px #0008;
+}
+.mail-date { margin-bottom:5px }
+.mail-date span {font:550 clamp(15px,1.3vw,25px)/1.3 var(--display); max-width:min(66vw,780px); text-wrap:balance; overflow-wrap:anywhere}
+.loft-rooms-panel .mail-date button {color:var(--sand); font:400 29px/1 Arial,sans-serif; min-width:40px; height:36px}
+.mail-actions button {min-height:42px}
+[data-inside=post] .mail-tray button:disabled {opacity:.45}
+[data-inside=post] .mail-tray button:hover:not(:disabled,.gold),.mail-details a:hover {color:var(--sand);text-decoration:underline;text-underline-offset:4px}
+.mail-details {color:#ebdcc8;font-size:13px;min-height:32px;gap:13px;flex-wrap:wrap}
+.mail-details a {line-height:32px}
+.mail-tray input {width:min(80vw,400px); background:#fff6df; color:#151c36; padding:6px; border:0; border-radius:6px;position:absolute;bottom:0;left:50%;translate:-50% 0}
+.mail-wait { padding:12px }
+.mail-wait p { margin-bottom:19px }
+.mail-wait a { margin-inline:12px }
+@media (max-width:600px) {
+  [data-inside=post] .post-office {gap:29px}
+  .mail-stage {width:min(95vw,calc((100svh - 252px) / .7))}
+  .mail-details {font-size:12px;gap:6px}
+  .mail-actions {gap:20px}
+  .mail-date {margin-bottom:10px}
+  .mail-date span {max-width:62vw}
+  .mail-details {margin-top:8px}
+}
+@media (max-width:340px) {
+  [data-inside=post] .loft-panel-head h2 {font-size:19px}
+  [data-inside=post] .loft-panel-head h2::before,[data-inside=post] .loft-panel-head h2::after {display:none}
+  .mail-details {font-size:11px}
+  .mail-actions {gap:13px}
+}
+@media (orientation:landscape) and (max-height:550px) {
+  [data-inside=post] .post-office {flex-direction:row;gap:3vw;padding:0 1.5vw max(8px,env(safe-area-inset-bottom))}
+  .mail-stage {width:min(59vw,calc((100svh - 76px) / .7))}
+  .mail-tray {min-width:0;width:32vw;font-size:12px}
+  .mail-actions {flex-wrap:wrap;gap:2px 14px}
+  .mail-actions .gold {order:-1;width:85%;min-height:34px;padding:5px}
+  .mail-actions button {min-height:32px}
+  .mail-date {gap:0}
+  .mail-date span {max-width:calc(100% - 60px);font-size:13px}
+  .loft-rooms-panel .mail-date button {min-width:30px}
+  .mail-details {flex-direction:column;font-size:11px;gap:1px}
+  .mail-details a {line-height:24px}
+}
+
+.posted-sheet.carried-edition {
+  width:clamp(105px,15vw,260px); height:auto; aspect-ratio:10/7; border:none;
+  border-radius:1px; box-shadow:0 2px #ba9a74,0 11px 20px #110e2c88; background:#ffefd4;
+}
+.mail-stage {perspective:1550px}
+.mail-paper {transform-style:preserve-3d}
+.mail-paper > * {backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* Both front layers stay on the card's plane. Projecting the stamp
+   toward the viewer moves the hit area away from its printed position. */
+.mail-paper > canvas, .mail-paper [data-postmark] {transform:translateZ(0)}
+.mail-tray button[data-flip-post] {line-height:32px;color:var(--sand)}
+[data-motion=on] .mail-paper {transition:transform .62s cubic-bezier(.25,.72,.28,1)}
+.post-office[data-back] .mail-paper {transform:rotateY(-180deg)}
+.mail-tray :is(.mail-actions,.letter-links)[hidden] {display:none}
+.post-office[data-back] .mail-details span {display:none}
+.post-office[data-back] .mail-details {gap:20px}
+.letter-links {display:flex;align-items:center;justify-content:center;gap:20px}
+.letter-links a {line-height:39px;white-space:nowrap}
+.letter-links a:hover {text-decoration:underline}
+.post-letter {
+  position:absolute; inset:0;
+  transform:rotateY(180deg) translateZ(.4px);
+  color:#253955;
+  display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+  padding:8% 5% 6%;
+  background:
+    linear-gradient(90deg,#fff2d82b,#fcf3dd00) padding-box,
+    repeating-linear-gradient(-56deg,#ba5146 0 1.3%,#fef7e6 1.3% 2.5%,#386383 2.5% 3.8%,#fef7e6 3.8% 5.1%) border-box;
+  border:clamp(3px,.42vw,7px) solid transparent;
+  font-family:var(--hand);
+  container-type:inline-size;
+}
+.post-letter::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 60% 18%,#fffaed,#fcf1d7); z-index:-1;
+}
+.post-letter::after {
+  content:'D A N B A I　／　P O S T';
+  position:absolute; top:4%; right:6%;
+  color:#bb5644; font:600 2cqw/1.2 LoftSignature,serif;
+}
+.post-words {
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  border-right:1px solid #ae754952; text-align:left;
+  padding:3% 9% 3% 0;
+  min-height:0; overflow:hidden;
+  gap:4cqw;
+}
+.post-words small {font:620 max(11px,2.3cqw)/1.4 var(--body); color:#ad4635}
+.post-words p {
+  font:500 max(14px,3.35cqw)/1.9 var(--hand);
+  overflow:auto; overscroll-behavior:contain; white-space:pre-line;
+  background:repeating-linear-gradient(transparent 0 calc(1.9em - 1px),#85724e42 calc(1.9em - 1px) 1.9em) local;
+  scrollbar-width:thin; scrollbar-color:#c69572 transparent; user-select:text;
+}
+.post-words b {color:#2c506a; text-align:right; font:italic 620 max(16px,4.2cqw)/1.14 LoftSignature,serif}
+.post-places {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3.6cqw; padding-left:10%;
+  background:url('./bay/danbai-mark.webp') no-repeat 58% 5% / 31% auto;
+  padding-top:28%;
+}
+.loft-rooms-panel .post-places button {
+  color:#244660; min-height:35px; line-height:1.9;
+  font:650 max(12px,2.55cqw)/1.75 var(--body);
+  padding:1% 0; width:100%; border-bottom:1.5px solid #b79574;
+}
+.loft-rooms-panel .post-places button:is(:hover,:focus-visible) {color:#b74c31;background:#fdd08a40}
+.loft-rooms-panel .post-places button:disabled {color:#796959}
+@container (max-width:460px) {
+  .post-words {gap:2.5cqw;padding-right:6%}
+  .post-places {gap:1.6cqw;padding-top:33%;padding-left:7%;background-size:26% auto;background-position:54% 2%}
+}
+@media (orientation:landscape) and (max-height:550px) {
+  .post-office[data-back] .mail-details {gap:0}
+  .letter-links {gap:2px 10px;flex-wrap:wrap}
+  .letter-links a {line-height:28px}
+  .mail-tray button[data-flip-post] {line-height:26px}
+  .mail-details {flex-flow:row wrap;gap:1px 10px}
+}
+@media (max-width:600px) {
+  .post-office .mail-details {gap:1px 10px}
+  .mail-details span {font-size:11px}
+  .post-office[data-back] .mail-details {gap:18px}
+}

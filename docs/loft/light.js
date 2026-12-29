@@ -94,6 +94,13 @@
     } catch {}
   }
   restore()
+  // A postcard changes this visit's view, leaving the receiver's saved
+  // lamp and reduced-motion settings independent.
+  window.addEventListener('loft:post-weather',e=>{
+    if (!['day','night','rain'].includes(e.detail)) return
+    visit = e.detail==='rain' ? (root.dataset.light==='off'?'night-rain':'day-rain') : e.detail
+    restore()
+  })
   reduced.addEventListener('change', restore)
   window.addEventListener('pageshow', restore)
   window.addEventListener('storage', (event) => {

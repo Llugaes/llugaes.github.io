@@ -1,10 +1,10 @@
 import { tapActions } from './tap.js?v=22'
 import { escapeHTML as e } from '../content.js'
-import { art, number } from './collection.js?v=30'
+import { art, number } from './collection.js?v=31'
 import { byStation, filmLabel } from './programs.js?v=15'
-import { lineup, takeNext, station } from './furniture.js?v=30'
+import { lineup, takeNext, station } from './furniture.js?v=31'
 import { continuousPlayback } from './trailer.js?v=21'
-import { cue } from './sound.js?v=30'
+import { cue } from './sound.js?v=31'
 
 export function updateStackButton(parent) {
   const ids = lineup.ids

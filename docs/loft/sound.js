@@ -11,6 +11,8 @@ const cues = {
   ding: [2.4, 1.85, 'station'], punch: [4.35, .24, 'station'],
   unclip: [0, .28, 'drive'], seat: [.38, .32, 'drive'], hub: [.8, .37, 'drive'],
   lock: [1.27, .39, 'drive'], rollers: [1.76, .52, 'drive'], whir: [2.38, 1.7, 'drive'],
+  ferry: [0, 1.85, 'harbor'], card: [1.95, .85, 'harbor'],
+  seal: [2.9, .45, 'harbor'], mail: [3.45, .9, 'harbor'],
 }
 const root = document.documentElement
 const view = document.querySelector('.panorama')
@@ -92,7 +94,7 @@ export function cue(name, amount = .34, pan = 0, delay = 0, rate = 1) {
     if (pan && ctx.createStereoPanner) {
       const stereo = ctx.createStereoPanner()
       stereo.pan.value = pan
-      if (['train','flight','meteor'].includes(name)) stereo.pan.linearRampToValueAtTime(-pan, ctx.currentTime + length)
+      if (['train','flight','meteor','ferry'].includes(name)) stereo.pan.linearRampToValueAtTime(-pan, ctx.currentTime + length)
       gain.connect(stereo).connect(bus)
     } else gain.connect(bus)
     if (name === 'purr') {
@@ -172,6 +174,7 @@ function sync() {
   if (!navigator.connection?.saveData) {
     load('station')
     load('drive')
+    load('harbor')
   }
   bed('bay')
   bed('night')

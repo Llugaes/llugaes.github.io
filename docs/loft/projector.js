@@ -1,11 +1,11 @@
 import { screenFit, roll, sideways } from './blind.js?v=25'
-import { turntable } from './turntable.js?v=30'
-import { slides } from './slides.js?v=30'
-import { validId } from './collection.js?v=30'
+import { turntable } from './turntable.js?v=31'
+import { slides } from './slides.js?v=31'
+import { validId } from './collection.js?v=31'
 import { glassMatrix } from './compositions.js?v=25'
-import { presented, station, hideTag } from './furniture.js?v=30'
+import { presented, station, hideTag } from './furniture.js?v=31'
 import { channels, filmLabel } from './programs.js?v=15'
-import { cue } from './sound.js?v=30'
+import { cue } from './sound.js?v=31'
 import { clamp } from './paint.js'
 
 const pixel = n => n.toFixed(2) + 'px'
@@ -202,6 +202,7 @@ export function projector(room, view, resume) {
   new MutationObserver(() => { finish(); updateClock() }).observe(root, { attributeFilter:['data-motion'] })
   room.addEventListener('loft:write', () => { if (visible || down) set(false,true) })
   room.addEventListener('loft:project', () => set(true))
+  window.addEventListener('loft:post-weather',()=>{ if (visible || down) set(false) })
   room.addEventListener('loft:slides', e => {
     const {id, dialog, keys} = e.detail
     if (!fit || !prints.select(id)) return

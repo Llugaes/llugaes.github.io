@@ -7,6 +7,7 @@ const home = {
   '[data-poke=far]': '碰左边的肉垫', '[data-poke=near]': '碰右边的肉垫', '[data-poke=tail]': '摸尾巴尖',
   '[data-weather]': '海湾晴雨', '[data-lamp]': '开关灯', '.stack': '最近在玩', '[data-headphones]': '客厅声音',
   '.screen-pull': '收放投影幕',
+  '.mail-boat': '做明信片',
 }
 const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 const commands = ['a','b','x','y','prev','next','snap','queue','rack','menu','','',...directions]
@@ -204,7 +205,23 @@ export function controller(shelf) {
       if (input === 'a') click(current)
       if (input === 'x') click(current?.closest('li').querySelector('[data-remove]'))
       if (input === 'y') hit('[data-hold]')
+    } else if (inside === 'post') {
+      if (input === 'snap') return hit('[data-flip-post]')
+      if (shoulder) hit('[data-mail-step="' + turn + '"]')
+      if (find('.post-office[data-back]')) {
+        if (input === 'a') hit('[data-return=tv]')
+        if (input === 'x') hit('[data-return=wall]')
+        if (input === 'y') hit('[data-return=cloud]')
+        if (input === 'queue') hit('[data-letter-box]')
+        return
+      }
+      if (arrow) key(find('[data-postmark]'),input)
+      if (input === 'a') hit('[data-read-mail]:not([hidden]),[data-change-ink]')
+      if (input === 'x') hit('[data-save-post]')
+      if (input === 'y') hit('[data-source-post]')
+      if (input === 'queue') hit('[data-copy-post]')
     } else if (inside === 'frames') {
+      if (input === 'queue') hit('[href^="#post="]')
       if (input === 'snap') hit('[data-project-shot]')
       if (arrow || shoulder) hit(previous ? '.turn-prev' : '.turn-next')
       if (input === 'a') hit('.print-card')
@@ -224,6 +241,7 @@ export function controller(shelf) {
       if (input === 'x') hit('.daybook [data-take]')
       if (input === 'y') hit('.daybook [href^="#box"]')
     } else if (inside === 'poster') {
+      if (input === 'queue') hit('[href^="#post="]')
       if (input === 'a') hit('.book-edges [href^="#tv"]')
       if (input === 'x') hit('.book-edges [href^="#frames"]')
       if (input === 'y') hit('.book-edges [href^="#box"]')
@@ -252,7 +270,9 @@ export function controller(shelf) {
       playing: scene.querySelector('.on-the-rug') ? '左右　选片　 ·　 A　放映　 ·　 X　移出　 ·　 Y　暂停接播' : '',
       box: '方向键　转动　 ·　 A　取出或插入　 ·　 X　翻面　 ·　 Y　夹页',
       tv: 'A　播放　 ·　 LB / RB　换台　 ·　 RT　接播' + (scene.querySelector('[data-snap]:not([hidden])') ? '　 ·　 LT　挂画' : ''),
-      frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图　 ·　 LT　放幻灯片',
+      frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图　 ·　 LT　放幻灯片　 ·　 RT　明信片',
+      post: scene.querySelector('.post-office[data-back]') ? 'LT　翻面　 ·　 A　放映　 ·　 X　挂画　 ·　 Y　换天气　 ·　 RT　开盒' :
+        'LT　翻面　 ·　 方向键　挪邮票　 ·　 A　换票　 ·　 X　保存　 ·　 Y　原片　 ·　 RT　复制链接',
       written: '上下　阅读　 ·　 左右　换篇　 ·　 A　开盒',
       calendar: '左右　翻日历　 ·　 上下　换记录　 ·　 A　查看　 ·　 Y　开盒',
       poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒',
@@ -261,7 +281,7 @@ export function controller(shelf) {
   }
   const dialogs = new MutationObserver(guide)
   dialogs.observe(document.documentElement, { attributeFilter: ['data-writing'] })
-  dialogs.observe(scene, { attributeFilter: ['open','data-inside'] })
+  dialogs.observe(scene, { subtree:true,attributeFilter:['open','data-inside','data-back'] })
   dialogs.observe(room, { attributeFilter: ['data-shelf-out','data-slide'] })
   dialogs.observe(room.querySelector('.display-shelf'), { attributeFilter: ['data-offered'] })
   dialogs.observe(document.querySelector('.ticket'), { attributeFilter: ['open'] })

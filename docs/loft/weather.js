@@ -1,6 +1,6 @@
 import { brush, clamp, ease, shape } from './paint.js'
-import { cue, wipe } from './sound.js?v=30'
-import { rainLetter } from './letter.js?v=30'
+import { cue, wipe } from './sound.js?v=31'
+import { rainLetter } from './letter.js?v=31'
 
 const { sin, cos, PI } = Math
 const root = document.documentElement
@@ -264,6 +264,15 @@ export function windowPlay(room, view, active, scrub) {
     cloudStart = null
   }, { passive: false })
   cloud.addEventListener('click', toggle)
+  window.addEventListener('loft:post-weather',e=>{
+    if (!['day','night','rain'].includes(e.detail)) return
+    const rain = e.detail==='rain'
+    if (rain===wet()) return
+    root.toggleAttribute('data-rain',rain)
+    if (!rain) note.interrupted()
+    label()
+    if (rain) cue('splash',.13,.08,0,.84)
+  })
   function reset() {
     clearTimeout(hold)
     if (touch?.scrub !== undefined) scrub()

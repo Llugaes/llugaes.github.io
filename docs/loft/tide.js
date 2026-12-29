@@ -50,11 +50,8 @@ function crossing(ctx, m, plan) {
 function ferry(ctx, m, plan) {
   const { at, alpha, tone, draw, glow, oval } = brush(ctx, m.night)
   const t = m.time
-  const progress = ((t + 4.25) % 28) / 23
+  const {x, y, pos:progress} = m.ferry
   if (progress > 1) return
-  const [l, by, len] = plan.boat
-  const x = l + progress * len
-  const y = by + 3 * progress + 0.8 * sin(t * 3.35)
   const s = 1.14
   alpha(0.94 * ease(0, 0.1, progress) * (1 - ease(0.87, 1, progress)), () => {
     at(x, y, 0.024 * sin(t * 2.1), s, s, () => {
@@ -66,7 +63,9 @@ function ferry(ctx, m, plan) {
       }
       draw('M-17 -2 L-13 2 L11 2 Q16 2 19 -4 L5 -2Z', edge)
       draw('M-11 -3 V-7 L6 -8 L12 -3Z M-12 -7 H8 L6 -9 H-10Z', edge)
-      draw('M-2 -8 V-14 L5 -13 M-12 -2 H13', null, edge, 1.29)
+      draw('M-2 -8 V-15 M-12 -2 H13', null, edge, 1.29)
+      // A red pennant marks the mail run above the cabin.
+      draw('M-2 -16L'+(7+sin(t*3.5))+' -14L-2 -12Z', tone('#dd4936','#ff9664'))
       draw('M-17 -3 H12 L17 -4', null, tone('#ffffd9', '#6da9ff'), 0.79)
       for (let i = 0; i < 5; i++) oval(i * 3.04 - 8, -5.28, 1.16, 1.05, lit)
       oval(7, -6, 12, 9, glow(7, -6, 11, '#ffd686ac', '#ffbf6400'))

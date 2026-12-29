@@ -1,5 +1,5 @@
 import { letterBox, readMist, writeMist, WindowPen, projectInk } from './mist.js?v=20'
-import { cue, wipe } from './sound.js?v=30'
+import { cue, wipe } from './sound.js?v=31'
 
 // Only the explicit writing surface collects strokes. An ordinary room link
 // never includes them. A fragment stays out of the HTTP request and referrer.

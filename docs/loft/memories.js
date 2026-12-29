@@ -1,12 +1,12 @@
 import { escapeHTML as e, gameLink } from '../content.js'
-import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=30'
-import { library, lookup, presented } from './furniture.js?v=30'
+import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=31'
+import { library, lookup, presented } from './furniture.js?v=31'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { manuscript, originalArticle } from './manuscript.js?v=14'
-import { showLineup } from './next-cases.js?v=30'
-import { openDaybook } from './daybook.js?v=30'
-import { dayLink } from './dates.js?v=30'
-import { photographs } from './filmstrip.js?v=30'
+import { showLineup } from './next-cases.js?v=31'
+import { openDaybook } from './daybook.js?v=31'
+import { dayLink } from './dates.js?v=31'
+import { photographs } from './filmstrip.js?v=31'
 import { tapActions } from './tap.js?v=22'
 
 function register(body, refresh, turn) {
@@ -57,6 +57,7 @@ export function album(body, route, ui) {
     back = false
     const tags = ['<button type="button" data-take="' + item.gameId + '" data-photo-id="' + item.id + '" class="gold">挂到墙上</button>',
       '<button type="button" data-project-shot="' + e(item.id) + '" title="把这张截图放上投影幕">放幻灯片</button>',
+      '<a href="#post=' + e(item.id) + '">做明信片</a>',
       '<a href="' + boxLink(item.gameId) + '">开游戏盒</a>']
     if (g?.written) tags.push('<a href="' + articleLink(g.id) + '">读游历</a>')
     tags.push('<a href="' + e(item.source || item.url) + '" target="_blank" rel="noopener noreferrer">原图 ↗</a>')

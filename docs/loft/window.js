@@ -1,14 +1,15 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { projector } from './projector.js?v=30'
+import { projector } from './projector.js?v=31'
 import { television } from './television.js?v=21'
 import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=21'
 import { recliner } from './lounge.js?v=23'
 import { habits } from './habits.js?v=30'
-import { tide } from './tide.js?v=11'
+import { tide } from './tide.js?v=31'
+import { sailing } from './postage.js?v=31'
 import { fitsBay, outdoors } from './outdoors.js?v=24'
-import { cue, roomSounds } from './sound.js?v=30'
-import { windowPlay } from './weather.js?v=30'
+import { cue, roomSounds } from './sound.js?v=31'
+import { windowPlay } from './weather.js?v=31'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -23,6 +24,8 @@ const toes = [...room.querySelectorAll('[data-poke]')]
 const pads = { far: [93, 1007, 203, 184], near: [442, 1165, 204, 194], tail: [773, 1152, 255, 171] }
 const lamp = room.querySelector('[data-lamp]')
 const cloud = room.querySelector('[data-weather]')
+const boat = room.querySelector('.mail-boat')
+const sail = sailing()
 const cinema = projector(room, view, resume)
 const outside = windowPlay(room, view, alive, (position) => {
   cat.scrub(position)
@@ -154,6 +157,17 @@ function drawing(frame) {
     })
   }
   outdoors(layer, plan, [sunset, moon])
+  const left = view.offsetLeft + x, top = view.offsetTop + y
+  const width = view.clientWidth, height = view.clientHeight
+  painters.push((m,background) => {
+    if (!background) return
+    const dock = boat.hasAttribute('data-dock')
+    const point = m.ferry = sail(m.time,plan,boat.hasAttribute('data-calling'),dock)
+    const cx = point.x*scale, cy = (plan.boat[1]+3*point.pos-7)*scale
+    const show = point.visible && x+cx>=12 && x+cx<=width-12 && y+cy>=12 && y+cy<=height-12
+    if (boat.hidden===show) boat.hidden=!show
+    if (show) boat.style.transform = 'translate3d('+(left+cx).toFixed(1)+'px,'+(top+cy).toFixed(1)+'px,0)'
+  })
   tide(layer, plan)
   outside.layout(frame)
   painters.push(outside.draw)
@@ -191,6 +205,7 @@ function drawing(frame) {
 }
 
 function hideLayers() {
+  boat.hidden = true
   cinema.unmount()
   clearTelevision()
   for (const el of view.querySelectorAll('canvas')) el.remove()

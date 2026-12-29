@@ -1,4 +1,4 @@
-import { dayLink, dayOf, openingLine } from './dates.js?v=30'
+import { dayLink, dayOf, openingLine } from './dates.js?v=31'
 
 // For this entry the first five prints include save and completion screens.
 // Lead with the blue cavern, keeping all the other shots in reach.

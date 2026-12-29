@@ -1,10 +1,10 @@
 import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
 import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=21'
-import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=30'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=30'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=30'
-import { cue } from './sound.js?v=30'
+import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=31'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=31'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=31'
+import { cue } from './sound.js?v=31'
 import { readStill, frameStep } from './stills.js?v=21'
 
 function listen(node, f) {
@@ -310,6 +310,7 @@ export function framed(body, route, ui) {
       (still ? '<a data-moment href="' + tv + '">从这帧播放</a>' :
         game.film ? '<a href="' + tv + '">看' + (game.film.src ? '实录' : game.film.scenes ? '片段' : '预告片') + '</a>' : '') +
       (still && !still.url && still.state !== 'loading' ? '<button data-develop>读取定格</button>' : '') +
+      (shot || still ? '<a href="#post=' + e(shot?.id || game.id+'-at-'+still.token) + '">做明信片</a>' : '') +
       '<a href="' + boxLink(game.id) + '">打开游戏盒</a>' +
       '<a href="#frames">从相册换画</a>' +
       (shot || still ? '<button data-take="' + e(game.id) + '" data-photo-id="">换回封面</button>' : '') +

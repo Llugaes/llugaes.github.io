@@ -1,12 +1,13 @@
-import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall } from './furniture.js?v=30'
+import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall } from './furniture.js?v=31'
 import { stationId } from './programs.js?v=15'
-import { cue } from './sound.js?v=30'
+import { cue } from './sound.js?v=31'
 import { takePicture } from './trailer.js?v=21'
-import { dropDate } from './dates.js?v=30'
+import { dropDate } from './dates.js?v=31'
 import { sideways } from './blind.js?v=25'
 import { placeAt } from './picks.js?v=26'
 import { tapActions } from './tap.js?v=22'
-import { inHand, atFrame, hold, deliver } from './inlay.js?v=30'
+import { inHand, atFrame, hold, deliver } from './inlay.js?v=31'
+import { sendPrint } from './postage.js?v=31'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.
@@ -28,6 +29,7 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
   const album = room.querySelector('.camera-roll')
   const rack = room.querySelector('.painted-rack')
   const calendar = room.querySelector('.today')
+  const boat = room.querySelector('.mail-boat')
   let drag, ignoreClick, overCover = false
   let station, dwell
   function project(id,dialog,keys = false) {
@@ -42,7 +44,7 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
     if (button) project(button.dataset.projectShot,button.closest('dialog'),e.detail===0)
   })
   function tune() {
-    if (drag?.item) return
+    if (drag?.item || drag?.card) return
     if (film(drag?.source) || drag?.source === picture) return
     if (station?.ready && room.hasAttribute('data-departing') && root.dataset.motion==='on' &&
         !room.hasAttribute('data-theater') && !navigator.connection?.saveData) {
@@ -108,6 +110,10 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
         el.classList.remove('waiting')
         delete el.dataset.destination
       }
+      if (boat.hasAttribute('data-dock')) {
+        delete boat.dataset.dock
+        view.dispatchEvent(new Event('loft:repaint'))
+      }
       if (dialog) root.removeAttribute('data-passing')
       else friend?.carry(false)
       overCover = false
@@ -151,8 +157,21 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
     floatAt(start)
   })
   document.addEventListener('loft:return', e => { if (drag?.source === e.target) cancel() })
+  // A postcard carries the actual printed face and shares cancellation,
+  // hit testing and pointer capture with the case, ticket and wall prints.
+  document.addEventListener('loft:carry-mail', e=>{
+    const source=e.target
+    const dialog=source.closest('dialog[open][data-inside=post]')
+    const card=e.detail
+    if (drag || !dialog || !source.hasPointerCapture(card.id) || document.hidden) return
+    drag={card,dialog,source,ghost:card.ghost,id:card.id,game:card.game,shot:card.shot,
+      x:card.x,y:card.y,touch:card.touch}
+    room.setAttribute('data-picking','')
+    begin()
+    floatAt(card.start)
+  })
   document.addEventListener('cancel', e => {
-    if (!drag?.item || e.target !== drag.dialog) return
+    if (!(drag?.item || drag?.card) || e.target !== drag.dialog) return
     e.preventDefault()
     e.stopImmediatePropagation()
     cancel()
@@ -259,7 +278,7 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
     if (drag?.id === e.pointerId) cancel()
   })
   function begin() {
-    const { shot, source, dialog, game, item } = drag
+    const { shot, source, dialog, game, item, card } = drag
     drag.moved = true
     source.setAttribute('data-carrying', '')
     room.setAttribute('data-lifting', '')
@@ -270,7 +289,7 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
       ghost.querySelector('img').hidden = false
       ghost.setAttribute('aria-hidden','true')
       ghost.className = 'carried-edition coupon'
-    } else if (!item) {
+    } else if (!item && !card) {
       ghost.alt = ''
       ghost.src = shot?.url || game.jacket
       ghost.className = 'carried-edition' + (shot ? ' photo-print' : '')
@@ -280,6 +299,16 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
     const parent = dialog || document.body
     parent.append(ghost)
     hideTag()
+    if (card) {
+      cue('card',.22)
+      drag.targets=[]
+      for (const [target,label] of card.targets) {
+        if (target.hidden || !target.offsetWidth) continue
+        drag.targets.push(target)
+        target.dataset.destination=label
+      }
+      return
+    }
     const leaf = item?.kind === 'leaf'
     if (item) cue(leaf ? 'sheet' : item.kind === 'card' ? 'unclip' : 'hub', .29, .16)
     else if (stub) cue('snip',.285,.24,0,1.27)
@@ -302,10 +331,16 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
     if ((!item || leaf) && (!source.matches('[data-keepsake]') || source.matches('.coupon')) && dropDate(game,shot))
       zones.push([calendar, stub?'发评测那天':'翻到那天'])
     drag.targets = []
-    // A captured video frame can only go on the wall. A catalogue print
-    // carries a game and date too, even when taken off the wall or screen.
+    // A replay frame has no capture date or public album entry. It can
+    // still be mounted on the wall or given to the ferry as a postcard.
     const still = film(source) && !shot?.id
-    for (const [el, label] of still ? [[picture, '挂在这里']] : zones) {
+    const available = still ? [[picture, '挂在这里']] : zones
+    if (shot?.token || /^steam-\d+$/.test(shot?.id)) {
+      boat.dataset.dock = ''
+      view.dispatchEvent(new Event('loft:repaint'))
+      available.push([boat,'做明信片'])
+    }
+    for (const [el, label] of available) {
       if (el === source || el.hidden || !el.offsetWidth) continue
       if (source === screen && (el===television || el===big || el===pad)) continue
       drag.targets.push(el)
@@ -340,7 +375,7 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
         best = el
       }
     }
-    return best
+    return best || drag.card?.sky(e)
   }
   function liftPrint() {
     if (drag.source === screen && drag.shot?.id) return true
@@ -389,8 +424,14 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
   }, { passive: true })
   function floatAt(e) {
     const x = e.clientX - drag.x
-    const zone = (!drag.touch && !drag.item) || drag.travelled ? dropZone(e) : null
-    if (drag.item) hold(drag.ghost,drag,e,zone===slot ? slot : null)
+    const zone = (!drag.touch && !drag.item && !drag.card) || drag.travelled ? dropZone(e) : null
+    if (zone===boat) {
+      const r = boat.getBoundingClientRect()
+      const size = Math.min(.73,r.width*1.44/drag.ghost.offsetWidth)
+      const top = Math.max(drag.ghost.offsetHeight*size*.55+4,r.top-12-drag.ghost.offsetHeight*size*.55)
+      drag.ghost.style.transform = 'translate3d('+(r.left+r.width*.5)+'px,'+top+
+        'px,0) translate(-50%,-50%) perspective(450px) rotateZ(6deg) rotateY(-14deg) scale('+size+')'
+    } else if (drag.item) hold(drag.ghost,drag,e,zone===slot ? slot : null)
     else {
       const lean = Math.max(-11, Math.min(11, x / 19))
       const above = e.clientY > drag.ghost.offsetHeight + 22
@@ -406,7 +447,7 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
       for (const el of drag.targets) el.classList.toggle('waiting', el === zone)
       if (zone) cue(drag.item && zone===slot ? 'lock' : 'key', .14, e.clientX / innerWidth - .5, 0, 1.16)
     }
-    if (drag.item) room.dispatchEvent(new CustomEvent('loft:follow', {detail:e}))
+    if (drag.item || drag.card) room.dispatchEvent(new CustomEvent('loft:follow', {detail:e}))
   }
   function land(ghost, destination) {
     if (root.dataset.motion !== 'on') return
@@ -442,13 +483,18 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
       })
       return
     }
-    const { game, shot, moved, source, item } = drag
+    const { game, shot, moved, source, item, card } = drag
     let { dialog } = drag
     const stub = source.matches('.coupon')
-    const zone = moved && ((!drag.touch && !item) || drag.travelled) && dropZone(e)
+    const zone = moved && ((!drag.touch && !item && !card) || drag.travelled) && dropZone(e)
+    if (card) {
+      cancel()
+      if (zone) card.place(zone)
+      return
+    }
     if (!zone && item) cue(item.kind==='leaf' ? 'sheet' : 'plastic', .17, .13, 0, 1.23)
     if (zone && item) deliver(drag.ghost,zone,slot)
-    else if (zone === picture || zone === slot || film(zone) || zone === pull || zone === stack || zone === train.bridge) land(drag.ghost, zone)
+    else if (zone === picture || zone === slot || film(zone) || zone === pull || zone === stack || zone === train.bridge || zone === boat) land(drag.ghost, zone)
     if (!item && drag.touch && moved && shot) {
       source.setAttribute('data-carried', '')
       setTimeout(() => source.removeAttribute('data-carried'), 180)
@@ -478,6 +524,10 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
       return
     }
     if (source.matches('.rack-case')) shelf.stow()
+    if (zone===boat) {
+      cue('ferry',.11,-.21)
+      return sendPrint(open,shot,stub ? train.bridge : source)
+    }
     if (zone===train.bridge) return train.arrive(game.id,dialog,goHome)
     if (film(source) && !shot?.id) {
       if (zone === picture && hang(game.id, '', shot))

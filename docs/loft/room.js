@@ -1,15 +1,16 @@
 import { fitCase } from './carpet.js?v=15'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
 import { playmate } from './player.js?v=29'
-import { railway } from './railway.js?v=30'
-import { placeFurniture } from './furniture.js?v=30'
-import { carry } from './carry.js?v=30'
-import { pullShelf } from './rack.js?v=30'
-import { navigate, place, close as goHome } from './rooms-panel.js?v=30'
-import { controller } from './controller.js?v=30'
-import { eject } from './inlay.js?v=30'
-import { explore } from './explore.js?v=30'
-import { leafThrough } from './daybook.js?v=30'
+import { railway } from './railway.js?v=31'
+import { harbor } from './harbor.js?v=31'
+import { placeFurniture } from './furniture.js?v=31'
+import { carry } from './carry.js?v=31'
+import { pullShelf } from './rack.js?v=31'
+import { navigate, place, close as goHome } from './rooms-panel.js?v=31'
+import { controller } from './controller.js?v=31'
+import { eject } from './inlay.js?v=31'
+import { explore } from './explore.js?v=31'
+import { leafThrough } from './daybook.js?v=31'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -113,6 +114,7 @@ function ready() {
 
   const shelf = pullShelf(room, goHome)
   const train = railway(room, ticket, friend, shelf.share, navigate)
+  harbor(room, view, navigate, friend)
   carry(room, friend, navigate, place, goHome, shelf, train)
   explore(room, view, shelf.share)
   controller(shelf)

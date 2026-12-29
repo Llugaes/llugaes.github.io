@@ -70,6 +70,7 @@ export function routing(hash) {
   const [target, id = ''] = hash.slice(1).split('=')
   if (id && !validId(id)) return null
   if (id && (target==='media' || target==='leaf')) return { kind:'box', id, inspect:target }
+  if (target==='post' && id) return { kind:'post', id }
   const kind = ({ shelf: 'shelf', playing: 'playing', album: 'frames', frames: 'frames',
     written: 'written', journey: 'written', about: 'about', calendar: 'calendar',
     box: 'box', tv: 'tv', poster: 'poster' })[target]
