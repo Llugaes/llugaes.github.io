@@ -234,6 +234,18 @@ def scenario(browser, args, fallback=False):
     bursts = [burst(page, *args_) for args_ in (
         (6, 260), (15, 260), (38, 475), (80, 80), (175, 260), (80, 140, "right")
     )]
+    # At 20 fps the normal sampling sequence visits frame 7 then 9. The
+    # contact pose, its screen coordinate and its sound must survive that gap.
+    slow = {}
+    for key, button, interval, contact in [("left", "left", 50, 8), ("right", "right", 50, 8), ("both", "middle", 60, 10)]:
+        advance(page, 600)
+        frames(page)
+        click(page, button)
+        for _ in range(11):
+            page.clock.fast_forward(interval)
+        samples = [f for f in frames(page) if f["next"] == key and f["complete"]]
+        hits = [impact_error(f) for f in samples if f["index"] == contact]
+        slow[key] = {"step_ms": interval, "frames": [f["index"] for f in samples], "errors": hits}
     # Holding down across a real drag is separate from alternating clicks.
     advance(page, 700)
     point(page, 850, 252)
@@ -284,6 +296,7 @@ def scenario(browser, args, fallback=False):
     result = {
         "baseline_view": before,
         "bursts": bursts,
+        "slow": slow,
         "drag_turn": drag_turn,
         "sizes": sizes,
         "repeated": repeated,
@@ -326,6 +339,8 @@ def main():
         return
     assert result["max_click_turn_degrees"] <= 5, result
     assert result["edge_click_turn_degrees"] <= 5, result
+    for trial in result["slow"].values():
+        assert len(trial["errors"]) == 1 and trial["errors"][0] < 1, trial
     for trial in result["bursts"]:
         assert trial["turn"] <= 5 and trial["shakes"] == 0, trial
         assert trial["travel"] < 14 and trial["landings"] >= 2 and trial["error"] < 1, trial

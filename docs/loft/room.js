@@ -1,6 +1,6 @@
 import { fitCase } from './carpet.js?v=15'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=15'
-import { playmate } from './player.js?v=15'
+import { playmate } from './player.js?v=18'
 import { journalForGame } from './welcome.js?v=14'
 import { drawPrize } from './ticket.js'
 import { placeFurniture } from './furniture.js?v=17'

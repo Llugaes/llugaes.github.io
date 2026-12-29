@@ -368,6 +368,12 @@ export function playmate(canvas, button) {
       duration = walkCycle * clips[next][1]
     } else carryStep = 0
     travel = 0
+    // A slow render can jump over the paw's contact pose. Show it for this
+    // draw so the toe and its sound land together, without slowing the clip.
+    const contact = impactFrame[next]
+    if (contact && frameAt(next, duration) > contact && frameAt(next, duration - dt) < contact) {
+      duration = (clips[next][1] * contact) / (clips[next][2] - 1)
+    }
     const index = frameAt(next, duration)
     // The toe lands at the physical event coordinate. The canvas transform
     // tracks raw pointer events while the torso is free to turn around it.
