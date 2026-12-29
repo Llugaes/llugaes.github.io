@@ -1,7 +1,7 @@
 import { art, boxLink } from './collection.js?v=15'
-import { lookup, presented, roomLink, hideTag, discFilm, station, lineup } from './furniture.js?v=21'
+import { lookup, presented, roomLink, hideTag, discFilm, station, lineup } from './furniture.js?v=29'
 import { channels, stationId } from './programs.js?v=15'
-import { cue } from './sound.js?v=20'
+import { cue } from './sound.js?v=29'
 import { unpack, seat, placeAt, resolveRow } from './picks.js?v=26'
 import { loadingLibrary, journalForGame } from './welcome.js?v=14'
 

@@ -7,6 +7,8 @@ const cues = {
   splash: [4.89, 1.06], mew: [6.05, .93], chirp: [7.08, .619], purr: [7.799, 5.718], train: [13.617, 6.5],
   flight: [0, 1.9, 'air'], left: [2, .27, 'air'], right: [2.37, .29, 'air'],
   both: [2.76, .26, 'air'], meteor: [3.12, 1.72, 'air'],
+  flap: [0, .22, 'station'], issue: [.32, 1.2, 'station'], snip: [1.62, .68, 'station'],
+  ding: [2.4, 1.85, 'station'], punch: [4.35, .24, 'station'],
 }
 const root = document.documentElement
 const view = document.querySelector('.panorama')
@@ -73,7 +75,7 @@ export function cue(name, amount = .34, pan = 0, delay = 0, rate = 1) {
   if (!ctx || hidden() || !cues[name]) return
   const now = performance.now()
   const id = generation
-  const interval = name === 'flight' || name === 'meteor' ? 870 : 72
+  const interval = name === 'ding' ? 1750 : ['flight','meteor','issue'].includes(name) ? 870 : 72
   if (now - (recent.get(name) ?? -Infinity) < interval) return
   recent.set(name, now)
   const [start, length, pack = 'touch'] = cues[name]
@@ -165,6 +167,7 @@ function sync() {
   ctx.resume().catch(() => {})
   load('touch')
   load('air')
+  if (!navigator.connection?.saveData) load('station')
   bed('bay')
   bed('night')
   if (raining()) bed('rain')
@@ -325,9 +328,12 @@ function listen() {
       cue('click', .27, .44)
     } else if (el.matches('.tea')) {
       cue('cup', .35, .14)
-    } else if (el.matches('.line-stop,.ticket footer button')) {
+    } else if (el.matches('.ticket footer button')) {
       cue('sheet', .23)
       cue('stamp', .26, 0, .265)
+    } else if (el.matches('.ticket [data-stop],.ticket [data-send-ticket],.ticket [data-turn-ticket],.ticket [data-next-print]')) {
+      // The station handles its own navigation and copy confirmation.
+      return
     } else if (el.matches('.ticket button,.ticket a,.today,[data-turn],.contact-strip button,.contents button,.framed,.camera-roll')) {
       cue('sheet', .22)
     } else if (el.matches('.console-slot,.collection,.stack,.painted-rack a,[data-pick],.surprise')) {

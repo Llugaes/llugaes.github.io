@@ -1,14 +1,14 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { projector } from './projector.js?v=28'
+import { projector } from './projector.js?v=29'
 import { television } from './television.js?v=21'
 import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=21'
 import { recliner } from './lounge.js?v=23'
-import { habits } from './habits.js?v=23'
+import { habits } from './habits.js?v=29'
 import { tide } from './tide.js?v=11'
 import { fitsBay, outdoors } from './outdoors.js?v=24'
-import { cue, roomSounds } from './sound.js?v=20'
-import { windowPlay } from './weather.js?v=20'
+import { cue, roomSounds } from './sound.js?v=29'
+import { windowPlay } from './weather.js?v=29'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -33,6 +33,10 @@ const targeted = () => Number(root.dataset.light === 'off')
 const alt = sunset.alt
 const nightAlt = '月光照进阁楼，屏幕的光映在蛋白脸上，它还在通宵打游戏。'
 const cat = habits(targeted())
+room.addEventListener('loft:station', e => {
+  cat.park(e.detail?.pos, e.detail?.direction)
+  if (root.dataset.motion === 'on') until = performance.now() + 850
+})
 const character = view.querySelector('.lounger')
 const pose = recliner(character)
 // Read a tiny swatch at the video's own timeupdate cadence. Let the existing

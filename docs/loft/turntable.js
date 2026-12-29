@@ -1,6 +1,6 @@
 import { turn, lap } from './blind.js?v=25'
-import { cue } from './sound.js?v=20'
-import { hideTag } from './furniture.js?v=21'
+import { cue } from './sound.js?v=29'
+import { hideTag } from './furniture.js?v=29'
 
 // Use the TV's own transport, including a pre-existing user pause. The
 // transient hold goes through the same visibility gate as leaving the room.

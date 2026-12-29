@@ -19,6 +19,8 @@ function crossing(time) {
 export function habits(initial, random = Math.random) {
   const between = (a, b) => mix(a, b, random())
   let time = 0,
+    railTime = 0,
+    station = null,
     light = initial,
     goal = initial,
     previous = initial
@@ -134,8 +136,28 @@ export function habits(initial, random = Math.random) {
     scrubbing = Number.isFinite(position)
     if (scrubbing) light = clamp(position)
   }
+  // Move only the train's clock. When released it leaves this exact
+  // part of the bridge, at its usual speed, going in the chosen direction.
+  function park(position, direction) {
+    if (!Number.isFinite(position)) {
+      if (station) {
+        const {pos, direction} = station
+        railTime = (direction===1 ? (202-pos)/43.25 : 16.4+(pos+287)/43.25)-4.67
+      }
+      station = null
+      return
+    }
+    const current = station || crossing(railTime)
+    const target = Math.max(-94,Math.min(94,position))
+    station = {pos:Math.max(-172,Math.min(172,current.pos)),direction:direction===-1 ? -1:1,target}
+  }
   function step(dt) {
     time += dt
+    if (!station) railTime += dt
+    else {
+      station.pos += (station.target-station.pos) * (1-exp(-dt*23))
+      if (Math.abs(station.pos-station.target)<.03) station.pos = station.target
+    }
     reflex(dt)
     lean += (hand - lean) * (1 - exp(-dt * 13))
     pitch += (rub - pitch) * (1 - exp(-dt * 11))
@@ -183,12 +205,12 @@ export function habits(initial, random = Math.random) {
       aimY = r < 0.28 ? 0.12 : r < 0.58 ? -0.43 : 0
       look = time + between(1.1, 3.75)
     }
-    const watching = player && time < watchUntil
+    const watching = !station && player && time < watchUntil
     const toward = 1 - pleased
-    const train = crossing(time)
+    const train = station ? {pos:station.pos,direction:station.direction} : crossing(railTime)
     const distance = -train.direction * (train.pos + 8)
     const passing = ease(3, 15, distance) * (1 - ease(48, 70, distance))
-    const interest = watching || time - combo < 1.2 || p < 1.5 ? 0 : passing * toward
+    const interest = station ? toward : watching || time - combo < 1.2 || p < 1.5 ? 0 : passing * toward
     glance += (interest - glance) * (1 - exp(-dt * 8))
     if (!interest && glance < 0.00001) glance = 0
     const lookX = watching ? player[0] : mix(aimX, -1, interest)
@@ -263,5 +285,5 @@ export function habits(initial, random = Math.random) {
       wake: previous === 1 ? pulse(0.67 - light, 0.67) : 0,
     }
   }
-  return { move, pet, play, hold, guide, tickle, steer, switchTo, scrub, step }
+  return { move, pet, play, hold, guide, tickle, steer, switchTo, scrub, park, step }
 }

@@ -1,15 +1,14 @@
 import { fitCase } from './carpet.js?v=15'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { playmate } from './player.js?v=18'
-import { journalForGame } from './welcome.js?v=14'
-import { drawPrize } from './ticket.js'
-import { placeFurniture } from './furniture.js?v=21'
-import { carry } from './carry.js?v=28'
-import { pullShelf } from './rack.js?v=26'
-import { navigate, place, close as goHome } from './rooms-panel.js?v=28'
-import { controller } from './controller.js?v=28'
-import { explore } from './explore.js?v=28'
-import { leafThrough } from './daybook.js?v=22'
+import { playmate } from './player.js?v=29'
+import { railway } from './railway.js?v=29'
+import { placeFurniture } from './furniture.js?v=29'
+import { carry } from './carry.js?v=29'
+import { pullShelf } from './rack.js?v=29'
+import { navigate, place, close as goHome } from './rooms-panel.js?v=29'
+import { controller } from './controller.js?v=29'
+import { explore } from './explore.js?v=29'
+import { leafThrough } from './daybook.js?v=29'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -18,7 +17,6 @@ const box = room.querySelector('.floor-case')
 const toggle = room.querySelector('[data-player-switch]')
 const big = room.querySelector('[data-pet]')
 const canvas = document.querySelector('[data-companion]')
-const stop = room.querySelector('.line-stop')
 const ticket = document.querySelector('.ticket')
 
 function ready() {
@@ -27,7 +25,6 @@ function ready() {
   const friend = playmate(canvas, toggle)
   big.dataset.tag = '按住来回摸摸头'
   room.querySelector('[data-pad]').dataset.tag = '按住连按 · 左右压手柄'
-  const routes = []
   // Start fetching the next document only after someone reaches for the box.
   // The cabinet handles the hash and still works without prefetch support.
   let prepared = false
@@ -59,43 +56,6 @@ function ready() {
   })
   for (const event of ['pointerenter', 'focus', 'pointerdown'])
     box.addEventListener(event, prepare, { once: true })
-  function reprint() {
-    const destination = drawPrize(journalForGame(), routes)
-    ticket.querySelector('h2').textContent = destination.title
-    ticket.querySelector('time').textContent = destination.date
-      ? '写于 ' + destination.date.replaceAll('-', '.')
-      : '游戏游历'
-    ticket.querySelector('a').href = destination.id ? '#written=' + destination.id : '#written'
-    ticket.querySelector('section').scrollTop = 0
-    if (root.dataset.motion !== 'on') return
-    for (const part of ticket.querySelectorAll('h2, .ticket-mark')) {
-      part.getAnimations().forEach((a) => a.cancel())
-      const stamp = part.matches('.ticket-mark')
-      part.animate(stamp
-        ? [{ opacity: 0, transform: 'scale(1.58) rotate(-12deg)' },
-           { opacity: 1, transform: 'scale(.93)', offset: .76 }, { transform: 'none' }]
-        : [{ opacity: .12, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }],
-        { duration: stamp ? 200 : 275, delay: stamp ? 165 : 0, fill: 'backwards', easing: 'ease-out' })
-    }
-  }
-  stop.onclick = () => {
-    friend?.suspend(true)
-    reprint()
-    ticket.showModal()
-    room.inert = true
-  }
-  ticket.querySelector('header button').onclick = () => ticket.close()
-  ticket.querySelector('footer button').onclick = reprint
-  ticket.querySelector('footer a').onclick = () => ticket.close()
-  ticket.addEventListener('click', (e) => {
-    if (e.target === ticket) ticket.close()
-  })
-  ticket.addEventListener('close', () => {
-    if (ticket.open) return
-    room.inert = false
-    friend?.suspend(false)
-    stop.focus({ preventScroll: true })
-  })
   function position() {
     const area = dimensions(view)
     const { plan } = area
@@ -151,7 +111,8 @@ function ready() {
   position()
 
   const shelf = pullShelf(room, goHome)
-  carry(room, friend, navigate, place, goHome, shelf)
+  const train = railway(room, ticket, friend, shelf.share, navigate)
+  carry(room, friend, navigate, place, goHome, shelf, train)
   explore(room, view, shelf.share)
   controller(shelf)
   const slot = room.querySelector('.console-slot')

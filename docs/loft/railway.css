@@ -1,0 +1,367 @@
+/* The station clock appears only while the train is being held. */
+.vista .line-stop {
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.vista[data-departing] .line-stop { cursor: grabbing; outline:none; box-shadow:none }
+.vista:is([data-departing],[data-lifting]) .line-stop span { visibility: hidden }
+.vista .station-board {
+  position: fixed;
+  translate: -50% 0;
+  width: clamp(295px,31vw,474px);
+  max-width: calc(100vw - 18px);
+  z-index: 10;
+  padding: 12px 16px 9px;
+  color: #ffe7b6;
+  font: 600 13px/1.35 var(--body);
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(165deg,#253753 5%,#111b35 65%);
+  box-shadow: inset 0 0 0 3px #0d1224,inset 0 0 0 4px #dfbd794d,
+              0 2px #4b3240,0 11px 26px #0b132d6b;
+  border: 1px solid #e6be83;
+  border-radius: 12px;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+[data-motion=on] .station-board:not([hidden]) { animation: board-arrive .23s ease-out }
+@keyframes board-arrive {
+  from { opacity: .3; transform: perspective(700px) rotateX(-18deg) translateY(12px) scale(.92) }
+}
+.next-train { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center }
+.next-train time { color:#ffd27c; letter-spacing:.085em }
+.next-train time::before { content:'海湾慢车　'; color:#ffe4c0; letter-spacing:.025em }
+.next-train small { font:inherit; color:#ffdfa6 }
+.next-train strong {
+  order:3;
+  width:100%;
+  padding: 4px 0;
+  font-size:clamp(15px,1.36vw,21px);
+  white-space: nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  color:#fff8e3;
+}
+.rail-years { display:flex; justify-content:space-between; margin:2px 0 6px; background:linear-gradient(#a59575,#a59575) 50% 4px / calc(100% - 16px) 1px no-repeat }
+.rail-years i { display:grid; gap:4px; min-width:16px; place-items:center; font: 550 11px/1.1 var(--body); color:#d2d5e3 }
+.rail-years i::before { content:''; width:7px;height:7px; border-radius:50%; border:1px solid #e4cfaa; background:#24304c }
+.rail-years i[data-here] { color:#ffcf6c }
+.rail-years i[data-here]::before {background:#ffd784; box-shadow:0 0 10px #ffb351 }
+.rail-help { font:500 11px/1.4 var(--body); text-align:center; color:#dfd8cc }
+@media(max-height:440px) {
+  .vista .station-board {padding: 7px 14px}
+  .rail-help {font-size:10px}
+  .rail-years {margin-block:3px}
+  .next-train strong {font-size:14px; padding:2px 0}
+}
+
+/* The detachable coupon has its own die cut. Only the paper carries a
+   shadow, keeping a fixed-position drag inside the native modal accurate. */
+.ticket {
+  --side: 142px;
+  --lip: 48px;
+  --foot: 65px;
+  --clay: #903d27;
+  width: min(596px,calc(100vw - 26px));
+  max-height:none;
+  max-width:none;
+  padding:0;
+  margin:auto;
+  background:none;
+  color:#272035;
+  color-scheme: light;
+  border:0;
+  overflow:visible;
+  font-family:var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.ticket::backdrop { background:#0b0e2687; backdrop-filter:blur(5px) }
+.ticket .stub {
+  position:relative;
+  display:grid;
+  grid-template-rows:var(--lip) minmax(0,1fr) var(--foot);
+  max-height:calc(100dvh - 26px);
+  border-radius:12px;
+  overflow:hidden;
+  background:linear-gradient(118deg,#fff4d9,#ffe3b6);
+  box-shadow: 0 21px 56px #0a051d94;
+  mask-image:radial-gradient(circle at 0 calc(100% - var(--foot)),transparent 9px,#000 9.8px),
+    radial-gradient(circle at 100% calc(100% - var(--foot)),transparent 9px,#000 9.8px);
+  mask-composite:intersect;
+}
+.ticket header, .ticket footer, .ticket-nav, .date-stamp {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.ticket header {
+  position:relative;
+  background:linear-gradient(110deg,#a4462d,#813020);
+  padding:0 10px 0 22px;
+  color:#fff0cf;
+  font:650 15px/1.2 var(--body);
+  letter-spacing:.06em;
+  white-space:nowrap;
+}
+.ticket header svg {width:23px; color:#ffdb9b}
+.ticket :is([data-send-ticket],[data-turn-ticket]) {
+  color:#ffe9c0;
+  height:35px;
+  padding:0 9px;
+  font:500 13px/1.2 var(--body);
+  border-radius:6px;
+}
+.ticket [data-turn-ticket] { margin-left:auto; display:flex;align-items:center;gap:5px }
+.ticket [data-turn-ticket] svg {width:17px}
+.ticket [data-turn-ticket][aria-pressed=true] { background:#39181142 }
+.ticket [data-fold-ticket] {color:inherit;width:36px;height:36px;border-radius:50%;font:22px/1 system-ui}
+.ticket [data-send-ticket][hidden]+[data-fold-ticket] {margin-left:auto}
+.ticket header button:is(:hover,:focus-visible) {background:#fff0ca23}
+.ticket header input {position:absolute;inset:5px 52px 5px 12px;width:calc(100% - 64px);font:13px/1.5 var(--body);color:#312437;background:#fff3d6;border:0;border-radius:6px;padding-inline:8px}
+.ticket :is(a,button):focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+.ticket footer a:focus-visible {outline:2px solid #7a493a;outline-offset:2px}
+.ticket section {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) var(--side);
+  min-width:0;
+  overflow:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#af7854 transparent;
+  background:repeating-linear-gradient(127deg,#a2754806 0 1px,transparent 1px 4px);
+}
+.ticket section:has(.coupon[hidden]) {grid-template-columns:1fr}
+.ticket-pocket {display:flex;flex-direction:column;overflow:clip;background:#f3c48b}
+.ticket-pocket:has(.coupon[hidden]) {display:none}
+.ticket-pocket .coupon { flex:1 }
+.ticket-pocket [data-next-print] {
+  background: #71311112;
+  color: #742818;
+  font:600 12px/1.3 var(--body);
+  min-height:33px;
+  border-top:1px dashed #a5684466;
+  border-left:2px dashed #a5684466;
+}
+.ticket-pocket [data-next-print]:is(:hover,:focus-visible) { background: #71311123 }
+.ticket-journey {position:relative; padding:20px 24px 14px; display:flex; flex-direction:column; min-width:0; justify-content:center}
+.ticket-leaf {
+  perspective:900px;
+  cursor:grab;
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.ticket-paper {
+  display:grid;
+  transform-style:preserve-3d;
+  transform:rotateY(var(--hinge,0deg));
+}
+.ticket[data-reverse] .ticket-paper { transform:rotateY(var(--hinge,-180deg)) }
+.ticket-leaf[data-turning] {cursor:grabbing}
+[data-motion=on] .ticket-leaf:not([data-turning]) .ticket-paper {
+  transition:transform .52s cubic-bezier(.22,.74,.19,1);
+}
+.ticket-front,.ticket-note {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-width:0;
+  grid-area:1/1;
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+}
+.ticket-front { transform:rotateY(0deg) }
+.ticket-note {
+  transform:rotateY(180deg);
+  gap:7px;
+  overflow-wrap:anywhere;
+}
+.ticket-note strong { color:#873a25; font:650 15px/1.35 var(--body) }
+.ticket-note p {
+  margin:0;
+  color:#24243c;
+  font:500 17px/1.77 'Kaiti SC',KaiTi,STKaiti,var(--body);
+  background:linear-gradient(transparent calc(100% - 1px),#a568443b 1px) 0 0 / 100% 1.77em;
+}
+.ticket-note small {font:500 12px/1.45 var(--body);color:#78412c}
+.ticket-note small::after {content:'Llugaes'; float:right; color:#783827; font:italic 600 16px/1.05 var(--signature)}
+.ticket .leaving {font-size:14px;color:#79422c; padding-right:43px}
+.ticket .leaving::after {content:'　↓'}
+.ticket h2 {
+  font:700 clamp(21px,3.2vw,30px)/1.33 var(--body);
+  margin:7px 30px 12px 0;
+  min-height:2.66em;
+  align-content:center;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+.ticket .ticket-mark {
+  position:absolute;
+  width:50px;
+  aspect-ratio:1;
+  right:6px;
+  top:-6px;
+  transform-origin:85% 40%;
+  padding:4px;
+  rotate:13deg;
+  border:1.5px dashed #aa6243;
+  border-radius:50%;
+  opacity:.88;
+  pointer-events:none;
+}
+.date-stamp {flex-wrap:wrap;color:#714331;font-size:13px;gap:4px 18px}
+.date-stamp a {color:var(--clay);font-weight:650;line-height:1.7}
+.date-stamp a[href] {text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px}
+.date-stamp a[href]:hover {text-decoration-style:solid}
+.ticket-nav {
+  justify-content:space-between;
+  max-width:260px;
+  border-top:1px solid #95533540;
+  margin-top:15px;
+  padding-top:6px;
+  color:#753825;
+  font-size:13px;
+  letter-spacing:.04em;
+  white-space:nowrap;
+}
+.ticket-nav button {width:37px;height:37px;font:27px/1 system-ui;color:inherit;border-radius:50%}
+.ticket-nav button:is(:focus-visible,:hover), .ticket footer button:is(:focus-visible,:hover){background:#ae5a3221}
+.coupon {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  align-self:stretch;
+  position:relative;
+  gap:8px;
+  padding:13px 8px;
+  color:#743621;
+  text-decoration:none;
+  background:linear-gradient(97deg,#e1ad745c,transparent 13%), #f6d198;
+  cursor:grab;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  touch-action:none;
+  font:650 12px/1.2 var(--body);
+  letter-spacing:.055em;
+  border-left:2px dashed #a5684466;
+  mask-image:radial-gradient(circle at 0 50%, transparent 2.35px, #000 2.85px);
+  mask-size:100% 10px;
+  transform-origin:left center;
+}
+.coupon::before {
+  content:'';
+  position:absolute;
+  width:67%;
+  aspect-ratio:3/4;
+  background:#d9ab73;
+  border:1px solid #9a68476e;
+  border-radius:3px;
+}
+.coupon img {position:relative; width:70%; aspect-ratio:3/4; object-fit:cover; border-radius:3px; box-shadow:1px 3px 5px #70311242;pointer-events:none}
+.coupon img[hidden] {display:block !important;visibility:hidden}
+.stub-code {font:650 12px/1.15 ui-monospace,monospace;letter-spacing:.17em;z-index:1}
+.stub-cut {z-index:1; display:flex; gap:4px;align-items:center}
+.stub-cut::before {content:'';width:10px; height:7px;background:radial-gradient(#964a2b 1px, transparent 1.5px) 0 0/4px 4px}
+.ticket .coupon[data-snap-id] { gap:10px; background:#f3c48b }
+.ticket .coupon[data-snap-id]::before {display:none}
+.ticket .coupon[data-snap-id] img {
+  box-sizing:border-box;
+  width:100%;
+  max-width:none;
+  padding:4px 4px 10px;
+  aspect-ratio:1.6;
+  background:#fffbee;
+  object-fit:contain;
+  rotate:-5deg;
+  box-shadow:1px 4px 5px #5f391a66;
+}
+.coupon[data-snap-id] .stub-cut::before {display:none}
+.coupon[data-snap-id] .stub-cut {letter-spacing:0}
+[data-motion=on] .ticket .coupon {transition: transform .24s, filter .24s}
+[data-motion=on] .ticket .coupon:is(:hover,:focus-visible) { transform:perspective(680px) rotateY(-13deg);filter:brightness(1.055)}
+html[data-passing] .ticket::backdrop {background:transparent;backdrop-filter:none}
+/* Keep focus on the captured link. visibility:hidden sends keyboard
+   focus to the body when the visitor puts a ticket back with Escape. */
+html[data-passing] .ticket .stub {opacity:0;pointer-events:none;animation:none}
+.carried-edition.coupon {
+  position:fixed;
+  width:clamp(80px,7vw,120px);
+  height:auto;
+  max-height:none;
+  aspect-ratio:auto;
+  padding:9px 6px;
+  border:0;
+  gap:5px;
+  font-size:10px;
+  border-radius:3px;
+  pointer-events:none;
+}
+.carried-edition.coupon .stub-code {font-size:9px}
+.ticket footer {
+  justify-content:space-between;
+  background:#ffdda4a6;
+  border-top:2px dashed #ac6b4670;
+  padding:0 20px;
+  font-size:15px;
+}
+.ticket footer a {color:#fff0cd;background:#332b4b;font-weight:650;text-decoration:none;padding:9px 19px; border-radius:23px}
+.ticket footer a:is(:focus-visible,:hover) {background:#533b66}
+.ticket footer button {color:#7a3926;padding:7px 13px;border-radius:18px;min-height:37px}
+.ticket footer span {font-size:12px;color:#7a4632}
+.ticket :is(a,button):active:not(.coupon) {transform:translateY(1px)}
+@media(max-width:540px),(max-height:430px) {
+  .ticket {--side:clamp(84px,25vw,124px);--lip:42px;--foot:54px}
+  .ticket header {padding-inline:13px 6px;font-size:13px;gap:4px;letter-spacing:0}
+  .ticket .ticket-journey {padding:16px 13px 10px}
+  .ticket .leaving {font-size:12px;padding-right:18px}
+  .ticket .leaving::after {content:''}
+  .ticket .ticket-mark {width:30px;right:4px;top:-8px;padding:2px}
+  .ticket-note strong {font-size:13px}
+  .ticket-note p {font-size:15px}
+  .ticket-note small {font-size:11px}
+  .ticket-note small::after {display:none}
+  .ticket h2 {font-size:21px;margin:10px 0 9px; min-height:2.66em}
+  .date-stamp {font-size:12px;gap:6px}
+  .ticket-nav {font-size:12px; letter-spacing:0; gap:0; margin-top:8px}
+  .ticket-nav button {width:32px;height:34px}
+  .coupon {font-size:11px;letter-spacing:0; padding:10px 5px}
+  .coupon img {width:85%;max-width:84px}
+  .coupon::before {width:70%;max-width:84px}
+  .stub-code {font-size:10px}
+  .ticket footer {padding-inline:14px; font-size:14px;gap:2px}
+  .ticket footer a {padding:8px 12px}
+  .ticket footer button {padding:7px}
+  .ticket footer span {font-size:11px}
+}
+@media(max-width:440px) {
+  .ticket .trip-label {display:none}
+  .ticket [data-turn-ticket] {padding-inline:5px}
+}
+@media(max-width:365px) {
+  .ticket footer span,.date-stamp span {display:none}
+  .ticket .leaving {font-size:11px}
+  .ticket .ticket-mark {width:26px}
+  .ticket :is([data-send-ticket],[data-turn-ticket]) {font-size:12px;padding:0 5px}
+  .ticket-note p {font-size:14px}
+  .ticket .coupon[data-snap-id] .stub-cut {font-size:10px}
+  .ticket-pocket [data-next-print] {font-size:11px}
+  .ticket .ticket-journey {padding:14px 9px 8px}
+  .ticket h2 {font-size:19px}
+  .ticket-nav button {width:27px}
+  .ticket header svg {width:18px}
+}
+@media(max-height:375px) {
+  .ticket .leaving,.ticket .ticket-mark {display:none}
+  .ticket h2 {font-size:19px; margin:0 0 4px;min-height:unset}
+  .ticket .ticket-journey {padding-block:8px}
+  .ticket-nav {margin-top:6px;padding-top:3px}
+  .coupon img,.coupon::before {max-width:63px}
+  .ticket .coupon[data-snap-id] {gap:5px; padding-block:4px}
+  .ticket .coupon[data-snap-id] img {max-width:94px}
+}
+@media(forced-colors:active) {
+  .ticket .stub,.station-board {border:1px solid CanvasText}
+  .rail-years i[data-here] {text-decoration:underline}
+}

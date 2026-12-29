@@ -100,6 +100,11 @@ export function controller(shelf) {
       if (input === 'b') ticket.close()
       if (input === 'a') click(ticket.querySelector('footer a'))
       if (input === 'x') click(ticket.querySelector('footer button'))
+      if (input === 'y') click(ticket.querySelector('[data-trip-day][href]'))
+      if (input === 'snap') click(ticket.querySelector('.coupon'))
+      if (input === 'queue') click(ticket.querySelector('[data-turn-ticket]'))
+      if (shoulder && ticket.querySelector('[data-next-print]:not([hidden])')) key(ticket,previous?'[':']')
+      else if (arrow || shoulder) key(ticket,shoulder ? previous ? 'ArrowLeft' : 'ArrowRight' : input)
       return
     }
     if (input === 'rack' && (!scene.open || scene.dataset.inside==='shelf')) {
@@ -228,7 +233,7 @@ export function controller(shelf) {
       clear()
       return show('方向键　移动　 ·　 X　爪印　 ·　 Y　撤销　 ·　 A　回放　 ·　 B　返回')
     }
-    if (document.querySelector('.ticket[open]')) return show('A　读游历　 ·　 X　换一站　 ·　 B　返回')
+    if (document.querySelector('.ticket[open]')) return show('左右换篇　上下换年　RT 翻面　A 游历　X 抽票　Y 日历　LT 票根　B 返回')
     if (!scene.open && shelf.active) {
       clear()
       return show(shelf.choosing ? '左右　选位置　 ·　 A　放上书架　 ·　 B　返回' :

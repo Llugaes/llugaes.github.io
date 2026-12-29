@@ -1,6 +1,6 @@
-import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall } from './furniture.js?v=21'
+import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall } from './furniture.js?v=29'
 import { stationId } from './programs.js?v=15'
-import { cue } from './sound.js?v=20'
+import { cue } from './sound.js?v=29'
 import { takePicture } from './trailer.js?v=21'
 import { dropDate } from './dates.js?v=22'
 import { sideways } from './blind.js?v=25'
@@ -9,7 +9,7 @@ import { tapActions } from './tap.js?v=22'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.
-export function carry(room, friend, open, putAway, goHome, shelf) {
+export function carry(room, friend, open, putAway, goHome, shelf, train) {
   const root = document.documentElement
   const view = room.querySelector('.panorama')
   const box = room.querySelector('.floor-case')
@@ -28,6 +28,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
   const rack = room.querySelector('.painted-rack')
   const calendar = room.querySelector('.today')
   let drag, ignoreClick, overCover = false
+  let station, dwell
   function project(id,dialog,keys = false) {
     const event = new CustomEvent('loft:slides',{cancelable:true,detail:{id,dialog,keys}})
     // Only close the album if the projector accepted an existing photo.
@@ -41,6 +42,11 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
   })
   function tune() {
     if (film(drag?.source) || drag?.source === picture) return
+    if (station?.ready && room.hasAttribute('data-departing') && root.dataset.motion==='on' &&
+        !room.hasAttribute('data-theater') && !navigator.connection?.saveData) {
+      view.dataset.edition = station.url
+      return
+    }
     const lifting = drag?.moved
     // The six covers already show which game is in hand. Keep the film
     // running through a swap, a cancelled pull or a trip to the console.
@@ -51,6 +57,22 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
       view.dataset.edition = photograph
     else delete view.dataset.edition
   }
+  // Hold the original film until the train settles and a matching image
+  // actually decodes. A late photo must never cut into the next station.
+  room.addEventListener('loft:station', e=>{
+    clearTimeout(dwell)
+    const peek = station = e.detail?.photo ? {url:e.detail.photo} : null
+    tune()
+    if (!peek || root.dataset.motion!=='on' || navigator.connection?.saveData) return
+    dwell = setTimeout(async()=>{
+      const frame = new Image()
+      frame.src = peek.url
+      try { await frame.decode() } catch { return }
+      if (peek!==station || !frame.naturalWidth) return
+      peek.ready = true
+      tune()
+    },165)
+  })
   for (const type of ['pointerenter', 'pointerleave'])
     box.addEventListener(type, (event) => {
       overCover = type === 'pointerenter' && event.pointerType !== 'touch'
@@ -94,7 +116,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
   document.addEventListener('pointerdown', (e) => {
     if (drag || e.button !== 0 || !e.isPrimary || !e.pointerType || e.ctrlKey || e.metaKey || e.shiftKey) return
     ignoreClick = null
-    const source = e.target.closest('.floor-case,.painted-rack a,.rack-case,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording],.screen-face[data-recording],.vista[data-slide] .screen-face,[data-keepsake],'+wallPrint)
+    const source = e.target.closest('.floor-case,.painted-rack a,.rack-case,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording],.screen-face[data-recording],.vista[data-slide] .screen-face,[data-keepsake],.ticket .coupon,'+wallPrint)
     if (!source) return
     if (source.matches('.rack-case') && shelf.choosing) return
     const touch = e.pointerType === 'touch'
@@ -197,24 +219,37 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
     drag.moved = true
     source.setAttribute('data-carrying', '')
     room.setAttribute('data-lifting', '')
-    const ghost = drag.ghost = new Image()
-    ghost.alt = ''
-    ghost.src = shot?.url || game.jacket
-    ghost.className = 'carried-edition' + (shot ? ' photo-print' : '')
+    const stub = source.matches('.coupon') && !shot
+    const ghost = drag.ghost = stub ? document.createElement('div') : new Image()
+    if (stub) {
+      ghost.append(...[...source.children].map(el=>el.cloneNode(true)))
+      ghost.querySelector('img').hidden = false
+      ghost.setAttribute('aria-hidden','true')
+      ghost.className = 'carried-edition coupon'
+    } else {
+      ghost.alt = ''
+      ghost.src = shot?.url || game.jacket
+      ghost.className = 'carried-edition' + (shot ? ' photo-print' : '')
+    }
     if (dialog) root.setAttribute('data-passing', '')
     else friend?.carry(true)
     const parent = dialog || document.body
     parent.append(ghost)
     hideTag()
-    cue(shot ? 'sheet' : 'plastic', .31)
+    if (stub) cue('snip',.285,.24,0,1.27)
+    else cue(shot ? 'sheet' : 'plastic', .31)
     const play = otherSide(game.id) ? (discFilm(game).src ? '放实录' : '放预告') : game.film ? '放映' : '看画面'
     const zones = [[picture, '挂画'], [television, play], [slot, '插入'], [pad, '开盒'], [big, '开盒']]
     if (!shot) zones.push(screen.hidden ? [pull, '拉幕放映'] : [screen, play], [rack,'放上书架'])
     else if (shot.id && !film(source)) zones.push([pull,'放幻灯片'],[screen,'放幻灯片'])
     if (game.film && !shot) zones.push([stack, lineup.ids.includes(stationId(discFilm(game))) ? '已在片单里' : '接着放'])
-    if (game.written) zones.push([coffee, '读游历'])
+    if (game.written) {
+      zones.push([coffee, '读游历'])
+      if (!stub && !shot) zones.push([train.bridge,'取车票'])
+    }
     if (game.shots.length && !shot) zones.push([album, '看截图'])
-    if (!source.matches('[data-keepsake]') && dropDate(game,shot)) zones.push([calendar, '翻到那天'])
+    if ((!source.matches('[data-keepsake]') || source.matches('.coupon')) && dropDate(game,shot))
+      zones.push([calendar, stub?'发评测那天':'翻到那天'])
     drag.targets = []
     // A captured video frame can only go on the wall. A catalogue print
     // carries a game and date too, even when taken off the wall or screen.
@@ -327,7 +362,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
     const settle = pile ? ' rotateX(58deg) rotateZ(-24deg) scale(' + r.width * .61 / ghost.offsetWidth + ')' : ''
     const end = 'translate3d(' + (r.left + r.width / 2) + 'px,' +
       (r.top + r.height / 2) + 'px,0) translate(-50%,-50%) perspective(460px)'
-    const flight = ghost.cloneNode()
+    const flight = ghost.cloneNode(true)
     document.body.append(flight)
     const a = flight.animate([
       { transform: ghost.style.transform },
@@ -349,9 +384,11 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
       })
       return
     }
-    const { game, shot, moved, source, dialog } = drag
+    const { game, shot, moved, source } = drag
+    let { dialog } = drag
+    const stub = source.matches('.coupon')
     const zone = moved && (!drag.touch || drag.travelled) && dropZone(e)
-    if (zone === picture || zone === slot || film(zone) || zone === pull || zone === stack) land(drag.ghost, zone)
+    if (zone === picture || zone === slot || film(zone) || zone === pull || zone === stack || zone === train.bridge) land(drag.ghost, zone)
     if (drag.touch && moved && shot) {
       source.setAttribute('data-carried', '')
       setTimeout(() => source.removeAttribute('data-carried'), 180)
@@ -359,6 +396,19 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
     const targetSlot = drag.slot
     cancel(zone === rack)
     if (!zone) return
+    if (stub) {
+      const href = zone===calendar ? (shot ? dropDate(game,shot) : dialog.querySelector('[data-trip-day]').getAttribute('href')) :
+        zone===coffee ? dialog.querySelector('footer a').getAttribute('href') : null
+      if (href?.startsWith('./game-journal/#')) {
+        // Older editions have no room reader. Follow the same link as
+        // "读游历" instead of silently substituting the newest review.
+        dialog.querySelector('footer a').click()
+        return
+      }
+      train.close()
+      dialog = null
+      if (href && href.startsWith('#')) return open(href,train.bridge)
+    }
     if (zone === rack) {
       const move = () => shelf.land(game,targetSlot)
       if (dialog) {
@@ -368,6 +418,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
       return
     }
     if (source.matches('.rack-case')) shelf.stow()
+    if (zone===train.bridge) return train.arrive(game.id,dialog,goHome)
     if (film(source) && !shot?.id) {
       if (zone === picture && hang(game.id, '', shot))
         view.dispatchEvent(new Event('loft:hang'))
@@ -412,6 +463,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
     } else if (zone === coffee) open('#written=' + game.id, source)
     else if (zone === album) open('#frames=' + game.shots[0].id, source)
     else if (dialog) open('#box=' + game.id, source)
+    else if (stub) open('#box=' + game.id, train.bridge)
     else {
       pad.click()
       setTimeout(() => {

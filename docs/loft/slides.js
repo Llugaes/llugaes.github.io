@@ -1,7 +1,7 @@
 import { photographs, reelAt, slideIndex, winding } from './filmstrip.js?v=28'
-import { hang, library, hideTag, presented, station, showTag } from './furniture.js?v=21'
+import { hang, library, hideTag, presented, station, showTag } from './furniture.js?v=29'
 import { loadingLibrary, journalForGame } from './welcome.js?v=14'
-import { cue } from './sound.js?v=20'
+import { cue } from './sound.js?v=29'
 import { number, photoLink } from './collection.js?v=15'
 import { tapActions } from './tap.js?v=22'
 

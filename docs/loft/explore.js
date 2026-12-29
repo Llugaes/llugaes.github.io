@@ -1,6 +1,6 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup } from './furniture.js?v=21'
-import { cue } from './sound.js?v=20'
+import { hideTag, lineup } from './furniture.js?v=29'
+import { cue } from './sound.js?v=29'
 
 // The little star in the title is the key to the room. All of the marks
 // point to the real objects. No duplicate navigation or click-through layer.
@@ -54,6 +54,7 @@ export function explore(room, view, roomLink) {
       ['.floor-case', '拖到主机里', -1, -.8],
       ['.screen-pull', projecting ? '收起投影幕 · C' : '拉下投影幕 · C', .7, -.9],
       ['.painted-rack', small || matchMedia('(pointer:coarse)').matches ? '长按抽盒' : '长按拉出书架 · R', .7, 1],
+      !projecting && ['.line-stop', compact ? '拖列车选年份' : '拖列车选年份 · 轻点抽票', .9, .88],
       ['.stack', lineup.first ? '调整接播顺序' : '摞上去接着放', -1, .93],
       projecting && ['.screen-face', slide ? '可拖去画框、日历或主机' : print ? '按住拖到画框留一帧' : '拖一盒过来放映', .73, -.82],
       projecting && ['.disc-dial', '转光盘找画面', -.72, -.86],
@@ -62,7 +63,6 @@ export function explore(room, view, roomLink) {
       ['[data-pet]', '按住来回摸头', -1, -.86],
       ['.stereo', slide ? moving ? '横拖胶片 · 点中间连放' : '横拖胶片 · 点中间挂画' : print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
       !small && ['.today', '翻看评测和截图的日期', -.8, -.85],
-      ['.line-stop', '抽张车票', .9, .88],
       ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' :
         room.querySelector('.framed.landscape-print') ? '把相片拖到铜环' : '把相片挂在这', .92, -.86],
       ['[data-pad]', '按住连打 · 左右压手柄', -.8, 1],
@@ -78,7 +78,7 @@ export function explore(room, view, roomLink) {
     const collides = (left, top, w, h) => occupied.some((r) =>
       left < r.right + 5 && left + w > r.left - 5 && top < r.bottom + 5 && top + h > r.top - 5)
     const span = compact ? 23 : Math.min(60, width * .035)
-    const limit = small ? 8 : compact ? 10 : 14
+    const limit = small ? 9 : compact ? 11 : 14
     for (const [target, label, dx, dy] of marks) {
       if (list.childElementCount >= limit) break
       const rect = typeof target === 'string' ? room.querySelector(target)?.getBoundingClientRect() : null

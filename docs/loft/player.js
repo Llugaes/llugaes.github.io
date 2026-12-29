@@ -411,7 +411,7 @@ export function playmate(canvas, button) {
     const cx = clamp(bodyX, pad - x, innerWidth - pad - x)
     // Ease underneath the top navigation across its full width, including
     // gaps between links. A change in hit testing must never move the cat.
-    const below = clamp((112 - y) / 53, 0, 1)
+    const below = carrying === 'rail' ? 1 : clamp((112 - y) / 53, 0, 1)
     const cy = clamp(bodyY + (target * 0.419 - bodyY) * below, pad - y, innerHeight - pad - y)
     if (initialSize) {
       destX = cx
@@ -473,7 +473,7 @@ export function playmate(canvas, button) {
         }
       }
       // A tiny four-point glint marks the target only on real controls.
-      if (hot && !carrying && (!hit || cy !== bodyY || cx !== bodyX)) {
+      if (carrying === 'rail' || hot && !carrying && (!hit || cy !== bodyY || cx !== bodyX)) {
         pixel.save()
         pixel.beginPath()
         for (let k = 0; k < 8; k++) {
