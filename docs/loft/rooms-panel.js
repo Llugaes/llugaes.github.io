@@ -11,7 +11,7 @@ import { routing, art } from './collection.js?v=15'
 import { exhibit, hang, lookup } from './furniture.js?v=21'
 import { shelf } from './shelf.js?v=22'
 import { screening, framed, inspect } from './watch.js?v=22'
-import { journal as notebook, album, desk } from './memories.js?v=22'
+import { journal as notebook, album, desk } from './memories.js?v=28'
 
 const interiors = {
   shelf: ['游戏柜', shelf, '.collection'],

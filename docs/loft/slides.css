@@ -1,0 +1,167 @@
+/* A print rides the existing beam. Album and cabinet controls remain in
+   their original places. The small television becomes a three-frame reel. */
+.cinema-deck strong { text-wrap: balance }
+.slide-gate, .slide-reel { display:none }
+.vista[data-slide] .panorama[data-beaming] > :is(.television-glass, canvas[data-detail=flight]),
+.vista[data-slide] .cinema-deck > :not(.slide-reel),
+.vista[data-slide] .tuning { display:none }
+.vista[data-slide] [data-beaming] .slide-gate {
+  display:grid;
+  place-items:center;
+  position:absolute;
+  pointer-events:none;
+  inset:0 auto auto 0;
+  transform-origin:0 0;
+  transform:var(--beam-plane);
+  clip-path:inset(0 0 var(--covered) 0);
+  width:720px;
+  height:405px;
+  overflow:hidden;
+  z-index:4;
+  color:#ffebca;
+  background:#070918;
+  font:550 29px/1.5 var(--body);
+}
+.panorama .slide-gate img { width:100%; height:100%; min-height:0; min-width:0; object-fit:contain }
+.slide-gate img + span { position:absolute; bottom:4%; padding:4px 20px; color:#fff0d0; background:#0e0c1fb3; border-radius:20px; font-size:21px }
+[data-motion=on] .slide-gate img + span { animation:slide-loading .12s .28s backwards }
+@keyframes slide-loading { from { opacity:0 } }
+[data-motion=on] .vista[data-slide] .screen-light { opacity:.19 }
+[data-motion=on][data-light=off] .vista[data-slide] .screen-light { opacity:.27 }
+.slide-gate::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  box-shadow:inset 0 0 22px #15112e52;
+  background:linear-gradient(112deg,#fee4b807,transparent 42%,#95adfe08);
+}
+.vista[data-slide] .cinema-deck {
+  display:block;
+  padding:0;
+  background:radial-gradient(ellipse at 52% 38%, #4c3646, #1a1830 76%);
+}
+.vista[data-slide] .slide-reel {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:89px 228px 88px;
+  width:100%;
+  height:100%;
+}
+.slide-reel header, .slide-reel footer {
+  position:relative;
+  color:#ffdc94;
+  display:flex;
+  align-items:center;
+  padding:0 43px;
+  gap:22px;
+  font:600 32px/1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.slide-reel header { min-width:0 }
+.slide-reel header b { min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff0d8 }
+.slide-reel time { margin:0; flex:none; font:500 28px/1.5 var(--body); color:#ffcf81 }
+.slide-reel section {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:13px;
+  width:100%;
+  min-width:0;
+  position:relative;
+  background:#090b15;
+  border-block:2px solid #8b7455;
+  box-shadow:0 3px 12px #02001088;
+}
+.slide-reel section::before,.slide-reel section::after {
+  content:'';
+  position:absolute;
+  width:135%;
+  height:14px;
+  background:repeating-linear-gradient(90deg,#b8a17a99 0 16px,transparent 16px 33px);
+}
+.slide-reel section::before { top:6px }
+.slide-reel section::after { bottom:6px }
+.slide-reel section div {
+  flex:0 0 300px;
+  position:relative;
+  height:165px;
+  background:#121425;
+  box-shadow:0 0 0 3px #343045;
+  opacity:.53;
+}
+.slide-reel section div:nth-child(2) { opacity:1; box-shadow:0 0 0 4px #ffc46d,0 0 28px #ffd57166 }
+.slide-reel img { display:block; width:100%; height:100%; object-fit:cover }
+.slide-reel small {
+  position:absolute;
+  bottom:0;
+  right:0;
+  color:#fff3db;
+  background:#0d0a1bcc;
+  padding:6px 11px;
+  font:600 27px/1 var(--body);
+  letter-spacing:0;
+  border-top-left-radius:9px;
+}
+.slide-reel footer { padding:0; justify-content:space-around; gap:0; text-align:center }
+.slide-reel footer u {
+  display:grid;
+  place-items:center;
+  width:28%;
+  height:100%;
+}
+.slide-reel footer u::after {
+  content:'';
+  width:21px;
+  height:21px;
+  border-top:6px solid;
+  border-left:6px solid;
+  rotate:-45deg;
+  border-radius:2px;
+}
+.slide-reel footer u:last-of-type::after { rotate:135deg }
+.slide-reel em { flex:1; font:600 34px/80px var(--body); color:#ffeaca }
+.slide-reel[data-playing] em { color:#ffcb71 }
+.slide-reel footer s {
+  position:absolute;
+  inset:auto 0 0;
+  height:8px;
+  transform:scaleX(0);
+  transform-origin:left;
+  background:linear-gradient(90deg,#c58e54,#ffe0a0);
+  box-shadow:0 0 12px #ffba57;
+}
+.vista .slide-controls:not([hidden]) {
+  display:grid;
+  grid-template-columns:28% minmax(0,1fr) 28%;
+  position:absolute;
+  z-index:2;
+  touch-action:pinch-zoom;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+.vista .slide-controls button { min-width:0; height:100%; background:transparent; cursor:pointer; border-radius:8px }
+.vista .slide-controls[data-winding] button { cursor:grabbing; background:none }
+.vista .slide-controls button:is(:focus-visible,:hover) {
+  background:linear-gradient(0deg,#ffcf6a27,transparent 62%);
+  outline-offset:-4px;
+}
+.vista[data-lifting] .slide-controls { pointer-events:none }
+.slide-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.darkroom .album-actions [data-project-shot] {
+  font-weight:600;
+  color:#ffcf7d;
+  text-decoration:underline;
+  text-underline-offset:.35em;
+}
+@media(max-width:900px),(max-height:500px) {
+  .slide-reel header { font-size:44px; padding-inline:30px; gap:10px }
+  .slide-reel time { font-size:36px }
+  .slide-reel em { font-size:42px }
+  .slide-reel small { font-size:35px }
+  .slide-reel footer u::after { width:26px; height:26px; border-width:8px }
+}
+@media(max-width:600px) {
+  .darkroom .album-actions { column-gap:12px; row-gap:7px }
+}
+.vista[data-slide] .screen-face, .vista .screen-face[data-recording],
+.vista .framed.landscape-print:not([data-still]) { touch-action:pinch-zoom; -webkit-touch-callout:none }

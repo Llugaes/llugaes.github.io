@@ -45,6 +45,7 @@ export function explore(room, view, roomLink) {
     const night = root.dataset.light === 'off'
     const moving = root.dataset.motion === 'on'
     const projecting = room.hasAttribute('data-theater')
+    const slide = room.dataset.slide
     const dial = matchMedia('(pointer:coarse)').matches ? '横滑换台' : '滚轮换台'
     const print = moving && room.querySelector('.stereo[data-recording]')
     const sky = [plan.bounds[0] + plan.bounds[2] * .42, plan.cloud[1] + 30]
@@ -54,21 +55,22 @@ export function explore(room, view, roomLink) {
       ['.screen-pull', projecting ? '收起投影幕 · C' : '拉下投影幕 · C', .7, -.9],
       ['.painted-rack', small || matchMedia('(pointer:coarse)').matches ? '长按抽盒' : '长按拉出书架 · R', .7, 1],
       ['.stack', lineup.first ? '调整接播顺序' : '摞上去接着放', -1, .93],
-      projecting && ['.screen-face', print ? '按住拖到画框留一帧' : '拖一盒过来放映', .73, -.82],
+      projecting && ['.screen-face', slide ? '可拖去画框、日历或主机' : print ? '按住拖到画框留一帧' : '拖一盒过来放映', .73, -.82],
       projecting && ['.disc-dial', '转光盘找画面', -.72, -.86],
       !projecting && moving && [sky, rain ? '轻点留爪印 · 划开水汽' : '横拖天空换昼夜', -.6, -1],
       ['[data-weather]', rain ? '点云放晴' : '点云下雨', .8, -.85],
       ['[data-pet]', '按住来回摸头', -1, -.86],
-      ['.stereo', print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
+      ['.stereo', slide ? moving ? '横拖胶片 · 点中间连放' : '横拖胶片 · 点中间挂画' : print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
       !small && ['.today', '翻看评测和截图的日期', -.8, -.85],
       ['.line-stop', '抽张车票', .9, .88],
-      ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' : '把相片挂在这', .92, -.86],
+      ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' :
+        room.querySelector('.framed.landscape-print') ? '把相片拖到铜环' : '把相片挂在这', .92, -.86],
       ['[data-pad]', '按住连打 · 左右压手柄', -.8, 1],
       moving && ['[data-poke=near]', '戳戳肉垫', .7, 1],
       ['[data-headphones]', '听听客厅', -.8, -.84],
       !small && ['.tea', '翻游历', .84, -.86],
       !projecting && !compact && moving && !rain && [water, '点出水花', -.8, -.9],
-      !compact && ['.camera-roll', '看截图', -.8, 1],
+      !compact && ['.camera-roll', '相册 · 放幻灯片', -.8, 1],
       !projecting && !compact && moving && !rain && [[sky[0] + 80, sky[1] + 94], night ? '点出流星' : '惊起飞鸟', 1, .93],
     ].filter(Boolean)
     const occupied = [title, room.querySelector('.welcome p'), room.querySelector('[data-pet]'), tools, document.querySelector('.mast.over'),
@@ -161,7 +163,9 @@ export function explore(room, view, roomLink) {
   }
   back.onclick = () => scenery(false)
   copy.onclick = async () => {
-    const link = roomLink() + (room.querySelector('.screen-pull').getAttribute('aria-pressed')==='true' ? '&screen=down' : '')
+    const down = room.querySelector('.screen-pull').getAttribute('aria-pressed')==='true'
+    const link = roomLink() + (down ? '&screen=down' : '') +
+      (down && room.dataset.slide ? '&slide='+encodeURIComponent(room.dataset.slide) : '')
     try {
       await navigator.clipboard.writeText(link)
       copy.textContent = lineup.first ? '客厅和片单已复制' : '客厅链接已复制'

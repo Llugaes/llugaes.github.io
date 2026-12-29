@@ -53,15 +53,16 @@
   <link rel="stylesheet" href="./loft/lineup.css?v=20">
   <link rel="stylesheet" href="./loft/projector.css?v=27">
   <link rel="stylesheet" href="./loft/rack.css?v=26">
+  <link rel="stylesheet" href="./loft/slides.css?v=28">
   <link rel="modulepreload" href="./loft/player.js?v=18">
   <link rel="modulepreload" href="./loft/sprites.js?v=15">
   <link rel="modulepreload" href="./loft/arrival.js?v=15">
   <link rel="modulepreload" href="./loft/coat.js?v=15" media="(any-pointer:fine) and (forced-colors:none)">
-  <script type="module" src="./loft/rooms-panel.js?v=22"></script>
+  <script type="module" src="./loft/rooms-panel.js?v=28"></script>
   <script src="./loft/light.js?v=15"></script>
   <script type="module" src="./loft/welcome.js?v=14"></script>
-  <script type="module" src="./loft/window.js?v=25"></script>
-  <script type="module" src="./loft/room.js?v=26"></script>
+  <script type="module" src="./loft/window.js?v=28"></script>
+  <script type="module" src="./loft/room.js?v=28"></script>
 </head>
 <body>
   <header class="mast over">
@@ -189,6 +190,12 @@
       </a>
       <a class="piece stereo" href="#tv" hidden aria-label="放大电视，观看《空之轨迹 the 2nd》预告片"></a>
       <a class="screen-face" href="#tv" draggable="false" hidden aria-label="放大投影画面"></a>
+      <div class="slide-controls" role="group" aria-label="幻灯片，横拖胶片或按左右键换图" hidden>
+        <button type="button" data-slide-step="-1" aria-label="上一张截图"></button>
+        <button type="button" data-slide-auto aria-label="自动换片" aria-pressed="false"></button>
+        <button type="button" data-slide-step="1" aria-label="下一张截图"></button>
+        <span class="slide-status" role="status"></span>
+      </div>
       <div class="disc-dial" hidden role="slider" tabindex="0" aria-label="转动光盘调整投影进度" aria-valuemin="0" aria-valuenow="0" data-tag="按住停住 · 转动光盘找画面"></div>
       <button class="screen-pull" type="button" hidden data-tag="拉下投影幕 · C" aria-label="拉下投影幕" aria-pressed="false" aria-keyshortcuts="C">
         <span aria-hidden="true">

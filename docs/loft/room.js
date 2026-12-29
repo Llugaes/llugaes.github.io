@@ -4,11 +4,11 @@ import { playmate } from './player.js?v=18'
 import { journalForGame } from './welcome.js?v=14'
 import { drawPrize } from './ticket.js'
 import { placeFurniture } from './furniture.js?v=21'
-import { carry } from './carry.js?v=26'
+import { carry } from './carry.js?v=28'
 import { pullShelf } from './rack.js?v=26'
-import { navigate, place, close as goHome } from './rooms-panel.js?v=22'
-import { controller } from './controller.js?v=26'
-import { explore } from './explore.js?v=26'
+import { navigate, place, close as goHome } from './rooms-panel.js?v=28'
+import { controller } from './controller.js?v=28'
+import { explore } from './explore.js?v=28'
 import { leafThrough } from './daybook.js?v=22'
 
 const root = document.documentElement
@@ -139,6 +139,7 @@ function ready() {
     fit('.today', ...plan.calendar)
     calendar.style.setProperty('--unit', Math.max(31, area.scale * plan.calendar[2]) + 'px')
     fit('.stereo', ...hit.screen)
+    room.querySelector('.slide-controls').style.cssText = room.querySelector('.stereo').style.cssText
     placeFurniture(area, view)
   }
   const geometry = new ResizeObserver(position)

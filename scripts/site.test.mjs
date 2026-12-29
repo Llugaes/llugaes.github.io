@@ -19,6 +19,26 @@ import { plans, projection, hitBounds, glassMatrix, surfaceMatrix } from '../doc
 
 const documentAt = (name) => new URL('../docs/' + name, import.meta.url)
 
+test('首页和各入口按同一个地址加载每个模块，避免多份房间状态', async () => {
+  const versions = new Map()
+  async function visit(url) {
+    const text = await readFile(url, 'utf8')
+    const refs = /(?:from\s+|import\s*\(?\s*|src=|href=)['"](\.{1,2}\/[^"'\s?]+\.m?js(?:\?[^"'\s]+)?)['"]/g
+    for (const [, ref] of text.matchAll(refs)) {
+      const file = new URL(ref, url)
+      if (versions.has(file.pathname)) {
+        assert.equal(file.search, versions.get(file.pathname), url.pathname + ' → ' + ref)
+      } else {
+        versions.set(file.pathname, file.search)
+        await visit(file)
+      }
+    }
+  }
+  await visit(documentAt('index.html'))
+  for (const path of ['loft/furniture.js','loft/compositions.js','loft/projector.js','loft/slides.js'])
+    assert.ok(versions.has(documentAt(path).pathname), path)
+})
+
 test('云层只取当前画幅中解码完成的底图，忽略转屏前的图片和失败请求', () => {
   for (const plan of Object.values(plans)) {
     for (const img of Object.values(plans)) {

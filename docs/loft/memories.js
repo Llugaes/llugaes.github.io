@@ -6,6 +6,8 @@ import { manuscript, originalArticle } from './manuscript.js?v=14'
 import { showLineup } from './next-cases.js?v=22'
 import { openDaybook } from './daybook.js?v=22'
 import { dayLink } from './dates.js?v=22'
+import { photographs } from './filmstrip.js?v=28'
+import { tapActions } from './tap.js?v=22'
 
 function register(body, refresh, turn) {
   const target = body.parentElement
@@ -35,6 +37,7 @@ export function album(body, route, ui) {
   const paper = room.querySelector('.picture')
   const strip = room.querySelector('.contact-strip')
   const actions = room.querySelector('.album-actions')
+  tapActions(actions,'[data-project-shot]')
   function draw(direction) {
     const item = photos[index]
     if (!item) return
@@ -53,6 +56,7 @@ export function album(body, route, ui) {
     if (refocus) card.focus({ preventScroll: true })
     back = false
     const tags = ['<button type="button" data-take="' + item.gameId + '" data-photo-id="' + item.id + '" class="gold">挂到墙上</button>',
+      '<button type="button" data-project-shot="' + e(item.id) + '" title="把这张截图放上投影幕">放幻灯片</button>',
       '<a href="' + boxLink(item.gameId) + '">开游戏盒</a>']
     if (g?.written) tags.push('<a href="' + articleLink(g.id) + '">读游历</a>')
     tags.push('<a href="' + e(item.source || item.url) + '" target="_blank" rel="noopener noreferrer">原图 ↗</a>')
@@ -77,8 +81,7 @@ export function album(body, route, ui) {
     }
   }
   function refresh() {
-    const items = library().flatMap((g) => g.shots)
-    photos = items.sort((a,b) => b.date.localeCompare(a.date))
+    photos = photographs(library())
     index = requested ? photos.findIndex((s) => s.id === requested || s.gameId === requested) : 0
     strip.innerHTML = photos.map((item, n) => '<button type="button" data-shot="' + n + '" aria-label="第 ' + (n + 1) + ' 张，' +
       e(item.title) + '" tabindex="-1"><img loading="lazy" src="' + e(item.url) + '" alt=""></button>').join('')
@@ -88,7 +91,7 @@ export function album(body, route, ui) {
       if (photos.length) actions.innerHTML = '<button class="gold" data-first>翻到第一张</button>' + actions.innerHTML
       return
     }
-    if (items.length && (requested || journalForGame()?.mode === 'live')) requested = photos[index].id
+    if (photos.length && (requested || journalForGame()?.mode === 'live')) requested = photos[index].id
     draw(0)
   }
   function change(n, direction) {

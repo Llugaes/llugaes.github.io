@@ -1,6 +1,6 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { projector } from './projector.js?v=25'
+import { projector } from './projector.js?v=28'
 import { television } from './television.js?v=21'
 import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=21'
 import { recliner } from './lounge.js?v=23'
@@ -59,11 +59,10 @@ function positionLight({ plan, scale, x, y }) {
   })
 }
 let unreadable = false
-document.addEventListener('timeupdate', (ev) => {
-  const film = ev.target
-  if (!swatch || unreadable || !alive() || film.id !== 'tv-video' || !film.crossOrigin || film.paused || film.readyState < 2) return
+function illuminate(source) {
+  if (!swatch || unreadable) return
   try {
-    swatch.drawImage(film, 0, 0, 4, 2)
+    swatch.drawImage(source, 0, 0, 4, 2)
     const values = swatch.getImageData(0, 0, 4, 2).data
     const rgb = [0, 1, 2].map((i) => {
       let v = 0
@@ -72,18 +71,32 @@ document.addEventListener('timeupdate', (ev) => {
     })
     tint.style.fill = 'rgb(' + rgb.join(' ') + ')'
     spill.style.color = tint.style.fill
-    if (view.hasAttribute('data-beaming')) view.style.setProperty('--screen-light', tint.style.fill)
+    if (view.hasAttribute('data-beaming') || room.dataset.slide) view.style.setProperty('--screen-light', tint.style.fill)
   } catch {
     unreadable = true
     tint.style.removeProperty('fill')
   }
-}, true)
-window.addEventListener('loft:change', () => {
+}
+function clearLight() {
   if (unreadable) sample.width = 4
   unreadable = false
   tint.style.removeProperty('fill')
   spill.style.removeProperty('color')
   view.style.removeProperty('--screen-light')
+}
+document.addEventListener('timeupdate', (ev) => {
+  const film = ev.target
+  if (!room.dataset.slide && alive() && film.id === 'tv-video' && film.crossOrigin && !film.paused && film.readyState >= 2)
+    illuminate(film)
+}, true)
+function lightPrint() {
+  const print = view.querySelector('.slide-gate[data-ready] img')
+  clearLight()
+  if (print) illuminate(print)
+}
+view.addEventListener('loft:slide-light',lightPrint)
+window.addEventListener('loft:change', () => {
+  if (!room.dataset.slide) clearLight()
 })
 let modal = !!document.querySelector('dialog[open]')
 let explicitPlay = false

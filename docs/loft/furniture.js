@@ -4,7 +4,7 @@ import { tuneTelevision, continuousPlayback } from './trailer.js?v=21'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=20'
 import { Lineup } from './lineup.js?v=19'
-import { surfaceMatrix } from './compositions.js?v=15'
+import { surfaceMatrix } from './compositions.js?v=25'
 import { readStill, develop } from './stills.js?v=21'
 
 const scene = document.querySelector('.vista')

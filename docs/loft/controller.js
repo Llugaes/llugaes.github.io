@@ -114,6 +114,15 @@ export function controller(shelf) {
       else if (arrow || shoulder) shelf.shift(previous ? -1 : 1, shoulder)
       return
     }
+    if (!scene.open && room.dataset.slide) {
+      const face = room.querySelector('.screen-face')
+      if (arrow || shoulder) click(room.querySelector('[data-slide-step="'+(previous || input==='ArrowUp'?-1:1)+'"]'))
+      if (input === 'a') click(room.querySelector('[data-slide-auto]'))
+      if (input === 'x') key(face,'p')
+      if (input === 'y') click(face)
+      if (input === 'b' || input === 'snap') click(room.querySelector('.screen-pull'))
+      return
+    }
     if (!scene.open) {
       if (arrow) aim(input)
       if (input === 'a') click(target?.offsetWidth ? target : room.querySelector('.stereo'))
@@ -189,6 +198,7 @@ export function controller(shelf) {
       if (input === 'x') click(current?.closest('li').querySelector('[data-remove]'))
       if (input === 'y') hit('[data-hold]')
     } else if (inside === 'frames') {
+      if (input === 'snap') hit('[data-project-shot]')
       if (arrow || shoulder) hit(previous ? '.turn-prev' : '.turn-next')
       if (input === 'a') hit('.print-card')
       if (input === 'x') hit('[data-photo-id]')
@@ -224,6 +234,10 @@ export function controller(shelf) {
       return show(shelf.choosing ? '左右　选位置　 ·　 A　放上书架　 ·　 B　返回' :
         '左右　挑盒　 ·　 A　开盒　 ·　 LB / RB　换位　 ·　 RT　整排接播　 ·　 X　撤回　 ·　 B　返回')
     }
+    if (!scene.open && room.dataset.slide) {
+      clear()
+      return show('左右　换图　 ·　 A　' + (room.querySelector('[data-slide-auto]').getAttribute('aria-label')==='自动换片'?'连放或暂停':'挂画') + '　 ·　 X　挂画　 ·　 Y　相册　 ·　 B　收幕')
+    }
     if (!scene.open) return point(target?.offsetWidth ? target : room.querySelector('.stereo'))
     const line = {
       shelf: '方向键　挑盒　 ·　 A　开盒　 ·　 X　放映　 ·　 Y　抽一盒　 ·　 RT　接播　 ·　 View　上架' +
@@ -231,7 +245,7 @@ export function controller(shelf) {
       playing: scene.querySelector('.on-the-rug') ? '左右　选片　 ·　 A　放映　 ·　 X　移出　 ·　 Y　暂停接播' : '',
       box: '方向键　转动　 ·　 A　取出或插入　 ·　 X　翻面　 ·　 Y　夹页',
       tv: 'A　播放　 ·　 LB / RB　换台　 ·　 RT　接播' + (scene.querySelector('[data-snap]:not([hidden])') ? '　 ·　 LT　挂画' : ''),
-      frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图',
+      frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图　 ·　 LT　放幻灯片',
       written: '上下　阅读　 ·　 左右　换篇　 ·　 A　开盒',
       calendar: '左右　翻日历　 ·　 上下　换记录　 ·　 A　查看　 ·　 Y　开盒',
       poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒',
@@ -241,7 +255,7 @@ export function controller(shelf) {
   const dialogs = new MutationObserver(guide)
   dialogs.observe(document.documentElement, { attributeFilter: ['data-writing'] })
   dialogs.observe(scene, { attributeFilter: ['open','data-inside'] })
-  dialogs.observe(room, { attributeFilter: ['data-shelf-out'] })
+  dialogs.observe(room, { attributeFilter: ['data-shelf-out','data-slide'] })
   dialogs.observe(room.querySelector('.display-shelf'), { attributeFilter: ['data-offered'] })
   dialogs.observe(document.querySelector('.ticket'), { attributeFilter: ['open'] })
   function pads() {

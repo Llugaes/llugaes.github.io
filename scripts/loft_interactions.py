@@ -2269,14 +2269,448 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert page.evaluate('lib.lineup.paused && !film.paused && film===document.querySelector("#tv-video")')
         page.wait_for_selector('.carried-edition',state='detached')
         page.keyboard.press('Escape')
-        page.evaluate('film.currentTime=film.duration-.4')
-        page.wait_for_timeout(1350)
+        # On a cold range request the network delay may put a fixed-time
+        # sample at 31.99s. Prove that this film itself ended and restarted.
+        page.evaluate("""()=>{
+          window.loopedSource=''
+          film.addEventListener('ended',()=>window.loopedSource=film.currentSrc,{once:true})
+          film.currentTime=film.duration-.4
+        }""")
+        page.wait_for_function("""()=>loopedSource.endsWith('/blade.mp4') && film.currentSrc===loopedSource &&
+          !film.seeking && !film.paused && film.currentTime>0 && film.currentTime<3""",timeout=22000)
         qa.movie(page,'blade')
         assert page.evaluate('lib.lineup.paused && lib.lineup.ids[0]')==sword
         page.evaluate('lib.lineup.hold(false);film.currentTime=film.duration-.57')
         qa.movie(page,'sword')
         assert page.evaluate('lib.lineup.ids')==[qa.SILK,sora,initial[-1],qa.SILK+'-pv']
         qa.log('PASS ordered batch append, dedup, still-only, paused queue, paired PV, no retune and real next film')
+
+    def projection_print(page,id=None):
+        page.wait_for_function("""id=>{
+          const r=document.querySelector('.vista'),gate=r.querySelector('.slide-gate'),img=gate.querySelector('img')
+          return !document.querySelector('dialog[open]') && !!r.dataset.slide && gate.dataset.ready===r.dataset.slide &&
+            (!id || id===r.dataset.slide) && img?.naturalWidth && new URL(img.currentSrc).pathname.endsWith(r.dataset.slide+'.webp') &&
+            !r.querySelector('.screen-face').hidden && r.querySelector('.slide-controls').offsetWidth>0 &&
+            document.querySelector('#tv-video').paused
+        }""",arg=id,timeout=18000)
+        expect(page.locator('.disc-dial')).to_be_hidden()
+        expect(page.locator('.panorama .television-glass')).to_be_hidden()
+        assert page.evaluate("""()=>{
+          const current=document.querySelector('.slide-gate img')
+          const label=document.querySelector('.slide-reel section div:nth-child(2) img')
+          return current.currentSrc===label.src && document.querySelector('.panorama [data-detail=flight]').offsetWidth===0
+        }""")
+        return page.locator('.vista').get_attribute('data-slide')
+
+    def slides(page):
+        qa.movie(page,'blade')
+        page.evaluate("""async()=>{
+          const mod=await import('./loft/filmstrip.js?v=28')
+          window.ids=mod.photographs(libraryCheck.library()).map(x=>x.id)
+          window.original=document.querySelector('#tv-video')
+          libraryCheck.lineup.add('steam-1030300')
+          Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async url=>window.guestLink=url}})
+        }""")
+        page.locator('.mast.over a[href="#frames"]').click()
+        qa.ready(page,'frames')
+        page.wait_for_function("original.paused")
+        frozen=page.evaluate('original.currentTime')
+        photo=page.locator('[data-project-shot]').get_attribute('data-project-shot')
+        ids=page.evaluate('ids')
+        n=ids.index(photo)
+        other=ids[(n+1)%len(ids)]
+        pointer(page,'.print-card','.screen-pull',cancel=True)
+        expect(page.locator('[data-project-shot]')).to_have_attribute('data-project-shot',photo)
+        assert not page.locator('[data-slide]').count()
+        pointer(page,'.print-card','.screen-pull',dest=picture('photo-feed'))
+        projection_print(page,photo)
+        page.locator('[data-slide-step="1"]').click()
+        projection_print(page,other)
+        page.locator('.screen-face').press('ArrowLeft')
+        projection_print(page,photo)
+        page.mouse.move(*center(page,'.screen-face'))
+        page.mouse.wheel(0,90)
+        projection_print(page,other)
+        page.keyboard.press('p')
+        assert page.evaluate('libraryCheck.onWall().id')==other
+        page.keyboard.press('ArrowLeft')
+        projection_print(page,photo)
+        pointer(page,'.screen-face','.framed')
+        assert page.evaluate('libraryCheck.onWall().id')==photo
+        page.locator('[data-slide-auto]').click()
+        expect(page.locator('[data-slide-auto]')).to_have_attribute('aria-pressed','true')
+        projection_print(page,other)
+        page.locator('[data-slide-auto]').click()
+        expect(page.locator('[data-slide-auto]')).to_have_attribute('aria-pressed','false')
+        page.mouse.move(8,9)
+        qa.take_image(page,dest,'project-album')
+        page.locator('.screen-face').click()
+        qa.ready(page,'frames')
+        expect(page.locator('[data-project-shot]')).to_have_attribute('data-project-shot',other)
+        page.locator('.turn-prev').click()
+        pointer(page,'.print-card','.screen-face')
+        projection_print(page,photo)
+        page.keyboard.press('ArrowRight')
+        projection_print(page,other)
+        page.locator('[data-explore]').click()
+        page.locator('[data-link]').click()
+        page.wait_for_function('!!window.guestLink')
+        link=page.evaluate('guestLink')
+        params=parse_qs(urlsplit(link).query)
+        assert params['wall'] and params['photo']==[photo] and params['slide']==[other] and params['screen']==['down'],params
+        assert params['play']==[qa.BLADE] and params['next']==[qa.SILK]
+        page.keyboard.press('Escape')
+        assert page.evaluate("""t=>original===document.querySelector('video') && original.paused &&
+          Math.abs(original.currentTime-t)<.001 && libraryCheck.lineup.ids.join()==='steam-1030300'""",frozen)
+        page.keyboard.press('c')
+        qa.movie(page,'blade')
+        assert frozen<page.evaluate('original.currentTime')<frozen+2.5
+        page.wait_for_function("!document.querySelector('[data-beaming],[data-slide]')")
+        page.keyboard.press('c')
+        visible_film(page)
+        page.locator('.screen-face').click()
+        qa.ready(page,'tv')
+        page.locator('[data-tv-play]').click()
+        page.wait_for_function('original.paused')
+        qa.close(page)
+        frozen=page.evaluate('original.currentTime')
+        page.locator('.mast.over a[href="#frames"]').click()
+        qa.ready(page,'frames')
+        page.locator('[data-project-shot]').press('Enter')
+        projection_print(page)
+        page.wait_for_function("document.activeElement.hasAttribute('data-slide-auto')")
+        page.keyboard.press('Escape')
+        page.wait_for_function("!document.querySelector('[data-beaming],[data-slide]')")
+        assert page.evaluate("t=>original.paused && original.currentTime===t",frozen)
+        page.goto(link,wait_until='domcontentloaded')
+        projection_print(page,other)
+        expect(page.locator('.framed img')).to_have_attribute('src',re.compile(photo))
+        assert page.evaluate("!document.querySelector('video').currentSrc && !location.search.includes('slide=')")
+        pointer(page,'.painted-rack a:nth-child(2)','.screen-face')
+        qa.movie(page,'silk')
+        assert not page.locator('[data-slide]').count()
+        visible_film(page)
+        qa.log('PASS album -> cord, cancel, three ways to change slides, automatic advance, pin, sharing, held film and pause intent, new cartridge')
+
+    def slide_paths(page):
+        qa.movie(page,'blade')
+        key='steam-3567847603'
+        page.evaluate("()=>libraryCheck.lineup.add('steam-3920660')")
+        page.locator('.mast.over a[href="#frames"]').click()
+        qa.ready(page,'frames')
+        page.locator('[data-shot]').first.wait_for()
+        page.evaluate("""async key=>{
+          const {photographs}=await import('./loft/filmstrip.js?v=28')
+          const i=photographs(libraryCheck.library()).findIndex(s=>s.id===key)
+          document.querySelector('[data-shot="'+i+'"]').click()
+          // Simulate a rotate/resize before history.go has closed the album.
+          const back=history.go.bind(history)
+          history.go=n=>{ history.go=back; window.finishClosing=()=>back(n) }
+        }""",key)
+        expect(page.locator('[data-project-shot]')).to_have_attribute('data-project-shot',key)
+        page.locator('[data-project-shot]').press('Enter')
+        page.wait_for_function("!!window.finishClosing")
+        page.set_viewport_size(dict(width=1080,height=820))
+        page.wait_for_function("!document.querySelector('.screen-face').hidden")
+        page.evaluate("finishClosing()")
+        projection_print(page,key)
+        page.set_viewport_size(dict(width=1440,height=900))
+        projection_print(page,key)
+        page.keyboard.press('p')
+        page.keyboard.press('c')
+        qa.movie(page,'blade')
+        page.wait_for_function("!document.querySelector('[data-beaming]')")
+        assert page.locator('.framed img').evaluate("i=>i.decode().then(()=>i.naturalWidth>0)")
+        pointer(page,'.framed','.screen-pull',cancel=True)
+        assert not page.locator('[data-slide]').count()
+        qa.apartment(page)
+        pointer(page,'.framed','.screen-pull',dest=picture('reverse-wall'))
+        projection_print(page,key)
+        t=page.eval_on_selector('video','v=>v.currentTime')
+        page.keyboard.press('ArrowRight')
+        page.wait_for_function("id=>document.querySelector('.vista').dataset.slide!==id",arg=key)
+        projection_print(page)
+        pointer(page,'.framed','.screen-face')
+        projection_print(page,key)
+        pointer(page,'.screen-face','.today')
+        qa.ready(page,'calendar')
+        expect(page.locator('.calendar-day')).to_have_attribute('datetime','2025-09-13')
+        expect(page.locator('.day-picture')).to_have_attribute('data-snap-id',key)
+        qa.close(page)
+        projection_print(page,key)
+        pointer(page,'.screen-face','.tea')
+        qa.ready(page,'written')
+        expect(page.locator('.handwritten .bookmark')).to_have_attribute('href','#box='+qa.SILK)
+        qa.close(page)
+        projection_print(page,key)
+        assert page.eval_on_selector('video','v=>v.currentTime')==t
+        assert page.evaluate('libraryCheck.onWall().id')==key
+        pointer(page,'.screen-face','.console-slot')
+        qa.movie(page,'silk')
+        assert not page.locator('[data-slide]').count()
+        assert page.evaluate("libraryCheck.lineup.ids.join()==='steam-3920660'")
+        assert page.evaluate('libraryCheck.onWall().id')==key
+        visible_film(page)
+        qa.log('PASS rotating while closing album, wall -> ring, wall -> screen, screen -> day, article and matching movie, intact queue')
+
+    def slides_touch(page):
+        qa.movie(page,'blade')
+        page.locator('.mast.over a[href="#frames"]').tap()
+        qa.ready(page,'frames')
+        key=page.locator('[data-project-shot]').get_attribute('data-project-shot')
+        page.wait_for_timeout(520)
+        qa.take_image(page,dest,'phone-filmstrip')
+        pointer(page,'.print-card','.screen-pull',touch=True,hold=True)
+        projection_print(page,key)
+        session=page.context.new_cdp_session(page)
+        def swipe(dx):
+            x,y=center(page,'.screen-face')
+            for i in range(10):
+                session.send('Input.dispatchTouchEvent',dict(type='touchStart' if not i else 'touchMove',
+                  touchPoints=[dict(x=x+dx*i/9,y=y+3*i/9,id=1)]))
+            session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        swipe(-89)
+        page.wait_for_function("k=>document.querySelector('.vista').dataset.slide!==k",arg=key)
+        other=projection_print(page)
+        assert key!=other
+        swipe(84)
+        projection_print(page,key)
+        x,y=center(page,'[data-slide-auto]')
+        pitch=max(34,min(110,page.locator('.slide-controls').evaluate('el=>el.clientWidth')/4))
+        for i in range(10):
+            session.send('Input.dispatchTouchEvent',dict(type='touchStart' if not i else 'touchMove',
+                touchPoints=[dict(x=x-pitch*i/9,y=y,id=1)]))
+        session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        projection_print(page,other)
+        expect(page.locator('[data-slide-auto]')).to_have_attribute('aria-pressed','false')
+        page.locator('[data-slide-step="-1"]').tap()
+        projection_print(page,key)
+        pointer(page,'.screen-face','.framed',touch=True,hold=True)
+        projection_print(page,key)
+        assert page.evaluate('libraryCheck.onWall().id')==key
+        page.locator('[data-slide-step="1"]').tap()
+        projection_print(page,other)
+        page.set_viewport_size({'width':844,'height':390})
+        projection_print(page,other)
+        page.locator('.screen-face').tap()
+        qa.ready(page,'frames')
+        expect(page.locator('[data-project-shot]')).to_have_attribute('data-project-shot',other)
+        page.locator('[data-project-shot]').tap()
+        projection_print(page,other)
+        page.locator('.screen-pull').tap()
+        page.wait_for_function("!document.querySelector('[data-beaming],[data-slide]')")
+        qa.movie(page,'blade')
+        page.set_viewport_size(dict(width=390,height=844))
+        page.wait_for_timeout(600)
+        assert page.locator('.framed img').evaluate("i=>i.decode().then(()=>i.naturalWidth>0)")
+        pointer(page,'.framed','.screen-pull',touch=True,hold=True)
+        projection_print(page,key)
+        assert page.evaluate("libraryCheck.onWall().id")==key
+        x,y=center(page,'.screen-face')
+        session.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=y,id=1)]))
+        page.wait_for_selector('.carried-edition')
+        session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        page.wait_for_selector('.carried-edition',state='detached')
+        projection_print(page,key)
+        qa.apartment(page)
+        x,y=center(page,'.framed')
+        for i in range(10):
+            session.send('Input.dispatchTouchEvent',dict(type='touchStart' if not i else 'touchMove',
+               touchPoints=[dict(x=x+8*i,y=y,id=1)]))
+        session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        page.wait_for_function('id=>libraryCheck.onWall()?.id!==id',arg=key)
+        projection_print(page,key)
+        page.locator('.framed').tap()
+        qa.ready(page,'poster')
+        session.detach()
+        qa.log('PASS long press and drag, swipe, hang, tap, landscape, retract, original playback, reproject from wall and wall swipe')
+
+    def slide_wind(page):
+        key='steam-3567847603'
+        page.goto(home+'?motion=on&play='+qa.BLADE+'&screen=down&slide='+key,wait_until='domcontentloaded')
+        page.wait_for_function("async()=>(await import('./loft/welcome.js?v=14')).journalForGame()?.mode==='live'",timeout=18000)
+        ids=page.evaluate("""async()=>{
+          const {photographs}=await import('./loft/filmstrip.js?v=28')
+          const {library}=await import('./loft/furniture.js?v=21')
+          return photographs(library()).map(photo=>photo.id)
+        }""")
+        n=ids.index(key)
+        projection_print(page,key)
+        middle=page.locator('[data-slide-auto]')
+        pitch=max(34,min(110,page.locator('.slide-controls').evaluate('el=>el.clientWidth')/4))
+        x,y=center(page,'[data-slide-auto]')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x-1.97*pitch,y,steps=13)
+        projection_print(page,ids[n+2])
+        page.mouse.move(x-.96*pitch,y+7,steps=10)
+        projection_print(page,ids[n+1])
+        page.mouse.up()
+        projection_print(page,ids[n+1])
+        expect(middle).to_have_attribute('aria-pressed','false')
+        middle.click()
+        expect(middle).to_have_attribute('aria-pressed','true')
+        page.wait_for_function("document.querySelector('.slide-reel footer s').getAnimations()[0]?.currentTime>40")
+        page.mouse.down()
+        page.mouse.move(x+2*pitch,y,steps=13)
+        projection_print(page,ids[n-1])
+        page.keyboard.press('Escape')
+        page.mouse.up()
+        projection_print(page,ids[n+1])
+        expect(middle).to_have_attribute('aria-pressed','true')
+        middle.click()
+        expect(middle).to_have_attribute('aria-pressed','false')
+        page.keyboard.press('ArrowLeft')
+        projection_print(page,key)
+        page.keyboard.press('c')
+        qa.movie(page,'blade')
+        qa.log('PASS wind reel both ways, settle, no synthetic press, cancel restores slide and auto, resume film')
+
+    def slide_recovery(page):
+        # The next print should neither open the wrong album page while
+        # loading nor be able to replace a later selection when it arrives.
+        key='steam-3567847603'
+        other='steam-3569551627'
+        base=home+'?motion=on&play='+qa.BLADE+'&screen=down&slide='
+        broken='**/media/steam/'+other+'.webp'
+        page.route(broken,lambda r:r.fulfill(status=200,content_type='image/webp',body=b'invalid image'))
+        page.goto(base+key,wait_until='domcontentloaded')
+        page.wait_for_function("async()=>(await import('./loft/welcome.js?v=14')).journalForGame()?.mode==='live'")
+        projection_print(page,key)
+        page.keyboard.press('ArrowLeft')
+        expect(page.locator('.slide-gate')).to_have_attribute('data-failed',other)
+        expect(page.locator('.slide-gate')).to_contain_text('点幕布重试')
+        page.unroute(broken)
+        page.locator('.screen-face').click()
+        projection_print(page,other)
+        qa.apartment(page)
+        delayed='steam-3570690425'
+        held=[]
+        page.route('**/media/steam/'+delayed+'.webp',lambda r:held.append(r))
+        page.goto(base+key,wait_until='domcontentloaded')
+        page.wait_for_function("async()=>(await import('./loft/welcome.js?v=14')).journalForGame()?.mode==='live'")
+        projection_print(page,key)
+        page.keyboard.press('ArrowLeft')
+        projection_print(page,other)
+        page.keyboard.press('ArrowLeft')
+        expect(page.locator('.vista')).to_have_attribute('data-slide',delayed)
+        expect(page.locator('.screen-face')).to_have_attribute('aria-busy','true')
+        page.locator('.screen-face').click()
+        page.keyboard.press('p')
+        qa.apartment(page)
+        assert not page.locator('.framed.landscape-print').count()
+        assert held
+        page.keyboard.press('ArrowRight')
+        projection_print(page,other)
+        for route in held:route.fallback()
+        page.unroute('**/media/steam/'+delayed+'.webp')
+        page.wait_for_function("()=>document.querySelector('.slide-reel section img')?.naturalWidth>0")
+        projection_print(page,other)
+        page.keyboard.press('ArrowLeft')
+        projection_print(page,delayed)
+        page.keyboard.press('c')
+        qa.movie(page,'blade')
+        without_cache(page)
+        page.add_init_script("""const originalFetch=fetch
+          const gate=new Promise(resolve=>window.deliverPhotos=resolve)
+          window.fetch=async (uri,...params)=>{
+            if (String(uri).includes('journal-')) await gate
+            return originalFetch(uri,...params)
+          }""")
+        page.goto(base+other,wait_until='domcontentloaded')
+        page.wait_for_selector('.screen-face')
+        page.locator('.screen-face').press('ArrowRight')
+        page.evaluate('deliverPhotos()')
+        page.wait_for_function("async()=>(await import('./loft/welcome.js?v=14')).journalForGame()?.mode==='live'")
+        qa.movie(page,'silk')
+        assert not page.locator('[data-slide]').count()
+        visible_film(page)
+        qa.log('PASS corrupt print and retry, late photo cannot open or pin, stale response ignored, tuning cancels a pending shared slide')
+
+    def slide_modes(page):
+        # Motion and data saving take precedence over automatic projection.
+        page.add_init_script("Object.defineProperty(navigator,'connection',{value:{saveData:true}})")
+        photo='steam-3567847603'
+        base=home+'?play='+qa.BLADE+'&next='+qa.SILK+'&screen=down&slide='
+        page.goto(base+photo,wait_until='domcontentloaded')
+        projection_print(page,photo)
+        expect(page.locator('html')).to_have_attribute('data-motion','off')
+        expect(page.locator('[data-slide-auto]')).to_have_attribute('aria-label','把这张挂到墙上')
+        page.locator('[data-slide-auto]').click()
+        expect(page.locator('.framed img')).to_have_attribute('src',re.compile(photo))
+        expect(page.locator('[data-slide-auto]')).to_have_attribute('aria-pressed','false')
+        assert page.locator('.slide-reel img').count()==1
+        assert not page.evaluate("document.querySelector('video').currentSrc")
+        x,y=center(page,'[data-slide-auto]')
+        pitch=max(34,min(110,page.locator('.slide-controls').evaluate('el=>el.clientWidth')/4))
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x-2*pitch,y,steps=14)
+        projection_print(page,photo)
+        page.mouse.up()
+        assert projection_print(page)!=photo
+        assert page.locator('.slide-reel img').count()==1
+        page.keyboard.press('ArrowLeft')
+        page.keyboard.press('ArrowLeft')
+        projection_print(page,photo)
+        page.keyboard.press('ArrowRight')
+        chosen=projection_print(page)
+        assert chosen!=photo
+        assert not page.evaluate("document.querySelector('.slide-gate').getAnimations({subtree:true}).length")
+        page.keyboard.press('Escape')
+        expect(page.locator('.screen-face')).to_be_hidden()
+        assert not page.evaluate("document.querySelector('video').currentSrc")
+        page.goto(base+'steam-000000',wait_until='domcontentloaded')
+        expect(page.locator('.cinema-deck strong')).to_have_text('影之刃零',timeout=16000)
+        expect(page.locator('.slide-controls')).to_be_hidden()
+        page.goto(base+'https%3A%2F%2Fexternal.invalid%2Ftest',wait_until='domcontentloaded')
+        expect(page.locator('.cinema-deck strong')).to_have_text('影之刃零')
+        assert not any('external.invalid'==urlsplit(url).hostname or url.endswith('blade.mp4') for url in page.requests)
+        qa.log('PASS reduced motion and Data Saver, manual pin, no adjacent thumbnails or playback, bad slide falls back')
+
+    def slide_pad(page):
+        qa.movie(page,'blade')
+        token='steam-3567847603'
+        page.goto(home+'?motion=on&play='+qa.BLADE+'#calendar=2025-09-13-'+token,wait_until='domcontentloaded')
+        qa.ready(page,'calendar')
+        expect(page.locator('.day-picture')).to_have_attribute('data-snap-id',token,timeout=20000)
+        page.wait_for_timeout(540)
+        pointer(page,'.day-picture','.screen-pull')
+        projection_print(page,token)
+        page.locator('.screen-face').click()
+        qa.ready(page,'frames')
+        page.evaluate("""()=>{
+          const pad=window.sim={index:0,connected:true,reads:0,mapping:'standard',axes:[0,0],
+             buttons:Array.from({length:16},()=>({pressed:false}))}
+          Object.defineProperty(navigator,'getGamepads',{value:()=>{pad.reads++;return [pad]}})
+          window.dispatchEvent(new Event('gamepadconnected'))
+        }""")
+        def press(i):
+            for edge in [True,False]:
+                n=page.evaluate('([i,edge])=>{sim.buttons[i].pressed=edge;return sim.reads}',[i,edge])
+                page.wait_for_function('n=>sim.reads>n',arg=n)
+        press(9)
+        expect(page.locator('.controller-hint')).to_contain_text('放幻灯片')
+        press(6)
+        projection_print(page,token)
+        press(5)
+        nxt=projection_print(page)
+        assert token!=nxt
+        press(2)
+        expect(page.locator('.framed img')).to_have_attribute('src',re.compile(nxt))
+        press(14)
+        projection_print(page,token)
+        press(0)
+        expect(page.locator('[data-slide-auto]')).to_have_attribute('aria-pressed','true')
+        press(3)
+        qa.ready(page,'frames')
+        expect(page.locator('[data-project-shot]')).to_have_attribute('data-project-shot',token)
+        press(1)
+        qa.apartment(page)
+        press(1)
+        page.wait_for_function("!document.querySelector('[data-beaming]')")
+        qa.movie(page,'blade')
+        qa.log('PASS daybook screenshot to screen, gamepad LT, RB, X, left, A, Y, B, original programme restored')
 
     def rack_data(page):
         original=shelf_row(page)
@@ -2328,12 +2762,12 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert page.evaluate('k=>localStorage.getItem(k)',shelf_key)=='.'.join(personal)
         qa.log('PASS preview during a delayed journal, no personal overwrite, reduced motion, denied local storage')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data]:
+    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind]:
         if only and only!=action.__name__:
             continue
         # Firefox suppresses mouse PointerEvents in touch-only emulation.
         hybrid = action==turn_bay and browser.browser_type.name=='chromium'
-        p = new(hybrid or action in (touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide), action in (still,reel_modes), action==turn_bay)
+        p = new(hybrid or action in (touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch), action in (still,reel_modes,slide_modes), action==turn_bay)
         try:
             action(p)
             qa.track(p)

@@ -1,4 +1,4 @@
-import { surfaceMatrix } from './compositions.js?v=15'
+import { surfaceMatrix } from './compositions.js?v=25'
 
 // Map closed lids onto the actual trapezoid. The third column describes
 // the height of the opening lid, which pivots along the left edge.

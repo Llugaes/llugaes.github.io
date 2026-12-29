@@ -1,10 +1,11 @@
-import { presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide } from './furniture.js?v=21'
+import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall } from './furniture.js?v=21'
 import { stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=20'
 import { takePicture } from './trailer.js?v=21'
 import { dropDate } from './dates.js?v=22'
 import { sideways } from './blind.js?v=25'
 import { placeAt } from './picks.js?v=26'
+import { tapActions } from './tap.js?v=22'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.
@@ -15,6 +16,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
   const slot = room.querySelector('.console-slot')
   const stack = room.querySelector('.stack')
   const picture = room.querySelector('.framed')
+  const wallPrint = '.framed.landscape-print:not([data-still])'
   const television = room.querySelector('.stereo')
   const screen = room.querySelector('.screen-face')
   const pull = room.querySelector('.screen-pull')
@@ -26,8 +28,19 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
   const rack = room.querySelector('.painted-rack')
   const calendar = room.querySelector('.today')
   let drag, ignoreClick, overCover = false
+  function project(id,dialog,keys = false) {
+    const event = new CustomEvent('loft:slides',{cancelable:true,detail:{id,dialog,keys}})
+    // Only close the album if the projector accepted an existing photo.
+    if (room.dispatchEvent(event) || !dialog) return
+    if (!keys) root.setAttribute('data-passing','')
+    goHome()
+  }
+  document.addEventListener('click',e=>{
+    const button = e.target.closest('[data-project-shot]')
+    if (button) project(button.dataset.projectShot,button.closest('dialog'),e.detail===0)
+  })
   function tune() {
-    if (film(drag?.source)) return
+    if (film(drag?.source) || drag?.source === picture) return
     const lifting = drag?.moved
     // The six covers already show which game is in hand. Keep the film
     // running through a swap, a cancelled pull or a trip to the console.
@@ -81,14 +94,26 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
   document.addEventListener('pointerdown', (e) => {
     if (drag || e.button !== 0 || !e.isPrimary || !e.pointerType || e.ctrlKey || e.metaKey || e.shiftKey) return
     ignoreClick = null
-    const source = e.target.closest('.floor-case,.painted-rack a,.rack-case,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording],.screen-face[data-recording],[data-keepsake]')
+    const source = e.target.closest('.floor-case,.painted-rack a,.rack-case,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording],.screen-face[data-recording],.vista[data-slide] .screen-face,[data-keepsake],'+wallPrint)
     if (!source) return
     if (source.matches('.rack-case') && shelf.choosing) return
     const touch = e.pointerType === 'touch'
     const dialog = source.closest('dialog')
     if (touch && source.matches('[data-pick]')) return // horizontal paging on the shelf
     let game, shot
-    if (source === box || film(source)) game = presented()
+    if (source===picture) {
+      shot = onWall()
+      const image = picture.querySelector('img')
+      if (!shot || !image.complete || !image.naturalWidth || image.getAttribute('src') !== shot.url) return
+      game = lookup(shot.gameId)
+      picture.removeAttribute('data-carried')
+    } else if (source===screen && room.dataset.slide) {
+      const current = view.querySelector('.slide-gate')?.dataset.ready
+      if (current !== room.dataset.slide) return
+      game = library().find(g=>g.shots.some(s=>s.id===current))
+      shot = game?.shots.find(s=>s.id===current)
+      if (!shot) return
+    } else if (source === box || film(source)) game = presented()
     else if (source.matches('.collection')) {
       // At phone scale the six spines share one hit area. The touched spine
       // can still be pulled out. A tap opens the normal full-size cabinet.
@@ -120,7 +145,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
     }, 430)
     // A quick sideways swipe turns the album page. A deliberate hold lifts
     // the picture first, so a target at the same height remains reachable.
-    if (touch && source.matches('.print-card')) drag.liftTimer = setTimeout(() => {
+    if (touch && (source===picture || source.matches('.print-card'))) drag.liftTimer = setTimeout(() => {
       if (drag?.source !== source || drag.moved || !source.isConnected) return
       begin()
       floatAt(e)
@@ -131,6 +156,16 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
       floatAt(e)
     }, 330)
   })
+  // A swipe turns the wall print. Once it has been lifted, the same
+  // finger belongs to the print all the way to its destination.
+  picture.addEventListener('dragstart',e=>{ if (drag?.source===picture) e.preventDefault() })
+  picture.addEventListener('contextmenu',e=>{ if (drag?.source===picture && drag.touch) e.preventDefault() })
+  picture.addEventListener('touchend',e=>{
+    if (!picture.matches('[data-carried],[data-carrying]')) return
+    if (e.cancelable) e.preventDefault()
+    e.stopImmediatePropagation()
+  },{capture:true,passive:false})
+  tapActions(picture,'.framed')
   // A fast sweep across the cases is not a browser fling. Consume just
   // that one-finger movement so it can't swallow the next tap in the box.
   for (const surface of [rack,room.querySelector('.collection')]) {
@@ -175,13 +210,18 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
     const play = otherSide(game.id) ? (discFilm(game).src ? '放实录' : '放预告') : game.film ? '放映' : '看画面'
     const zones = [[picture, '挂画'], [television, play], [slot, '插入'], [pad, '开盒'], [big, '开盒']]
     if (!shot) zones.push(screen.hidden ? [pull, '拉幕放映'] : [screen, play], [rack,'放上书架'])
+    else if (shot.id && !film(source)) zones.push([pull,'放幻灯片'],[screen,'放幻灯片'])
     if (game.film && !shot) zones.push([stack, lineup.ids.includes(stationId(discFilm(game))) ? '已在片单里' : '接着放'])
     if (game.written) zones.push([coffee, '读游历'])
     if (game.shots.length && !shot) zones.push([album, '看截图'])
     if (!source.matches('[data-keepsake]') && dropDate(game,shot)) zones.push([calendar, '翻到那天'])
     drag.targets = []
-    for (const [el, label] of film(source) ? [[picture, '挂在这里']] : zones) {
-      if (el.hidden || !el.offsetWidth) continue
+    // A captured video frame can only go on the wall. A catalogue print
+    // carries a game and date too, even when taken off the wall or screen.
+    const still = film(source) && !shot?.id
+    for (const [el, label] of still ? [[picture, '挂在这里']] : zones) {
+      if (el === source || el.hidden || !el.offsetWidth) continue
+      if (source === screen && (el===television || el===big || el===pad)) continue
       drag.targets.push(el)
       el.dataset.destination = label
     }
@@ -217,6 +257,7 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
     return best
   }
   function liftPrint() {
+    if (drag.source === screen && drag.shot?.id) return true
     const print = takePicture()
     if (!print || print.film.gameId !== drag.game.id) return false
     drag.shot = print
@@ -251,10 +292,10 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
           // The wall print can be level with the projected image. Start a
           // diagonal pull, keeping flat phone swipes for channel changes.
           if (drag.touch && sideways(x, y)) return cancel()
-          if (x > 0 && y >= 0) return cancel()
+          if (!drag.shot && x > 0 && y >= 0) return cancel()
         } else if (y >= 0 || (drag.touch && Math.abs(x) > Math.abs(y) * 1.3)) return cancel()
         if (!liftPrint()) return cancel()
-      } else if (drag.touch && drag.source.matches('.print-card') && Math.abs(x) > Math.abs(y)) return cancel()
+      } else if (drag.touch && (drag.source===picture || drag.source.matches('.print-card')) && Math.abs(x) > Math.abs(y)) return cancel()
       begin()
     }
     if (Math.hypot(x,y) >= 13) drag.travelled = true
@@ -327,10 +368,12 @@ export function carry(room, friend, open, putAway, goHome, shelf) {
       return
     }
     if (source.matches('.rack-case')) shelf.stow()
-    if (film(source)) {
-      if (zone === picture && hang(game.id, '', shot)) view.dispatchEvent(new Event('loft:hang'))
+    if (film(source) && !shot?.id) {
+      if (zone === picture && hang(game.id, '', shot))
+        view.dispatchEvent(new Event('loft:hang'))
       return
     }
+    if (shot?.id && (zone===pull || zone===screen)) return project(shot.id,dialog)
     if (zone === stack) {
       const id = stationId(discFilm(game))
       const added = lineup.add(id)

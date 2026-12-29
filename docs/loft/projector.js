@@ -1,5 +1,7 @@
 import { screenFit, roll, sideways } from './blind.js?v=25'
 import { turntable } from './turntable.js?v=25'
+import { slides } from './slides.js?v=28'
+import { validId } from './collection.js?v=15'
 import { glassMatrix } from './compositions.js?v=25'
 import { presented, station, hideTag } from './furniture.js?v=21'
 import { channels, filmLabel } from './programs.js?v=15'
@@ -36,14 +38,26 @@ export function projector(room, view, resume) {
   const mutedRoom = () => document.hidden || room.inert || !!document.querySelector('dialog[open]')
   const params = new URL(location.href)
   let down = params.searchParams.get('screen') === 'down' && !params.hash.startsWith('#mist=')
-  if (params.searchParams.has('screen')) {
+  const shared = down && params.searchParams.get('slide')
+  if (params.searchParams.has('screen') || params.searchParams.has('slide')) {
     params.searchParams.delete('screen')
+    params.searchParams.delete('slide')
     try { history.replaceState(history.state, '', params.href) } catch {}
   }
   let fit, drag, progress = Number(down), raf = 0, notch = 0, suppress = false
   let visible = false, dirty = true
+  const prints = slides(room,view,face,tv,deck, on => {
+    if (on) dial.sync(false)
+    else {
+      dirty = true
+      if (visible) label()
+    }
+    // A shared slide can arrive before the room has finished mounting.
+    if (fit) resume()
+  })
+  if (validId(shared)) prints.select(shared,true)
   function updateClock() {
-    if (!visible) return
+    if (!visible || prints.held) return
     const v = document.getElementById('tv-video')
     const tracking = v && v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0
     const t = tracking ? v.currentTime : 0
@@ -55,6 +69,7 @@ export function projector(room, view, resume) {
     dial.sync(down && progress === 1 && !!tracking)
   }
   function label() {
+    if (prints.held) return
     const g = presented()
     if (!g) return
     dirty = false
@@ -118,6 +133,7 @@ export function projector(room, view, resume) {
     stop()
     hideTag()
     down = next
+    if (!down) prints.stop()
     const title = next ? '收起投影幕' : '拉下投影幕'
     pull.setAttribute('aria-label', title)
     pull.setAttribute('aria-pressed', String(next))
@@ -186,6 +202,23 @@ export function projector(room, view, resume) {
   new MutationObserver(() => { finish(); updateClock() }).observe(root, { attributeFilter:['data-motion'] })
   room.addEventListener('loft:write', () => { if (visible || down) set(false,true) })
   room.addEventListener('loft:project', () => set(true))
+  room.addEventListener('loft:slides', e => {
+    const {id, dialog, keys} = e.detail
+    if (!fit || !prints.select(id)) return
+    e.preventDefault()
+    const show = () => {
+      root.removeAttribute('data-passing')
+      if (!prints.active) return
+      set(true)
+      cue('catch',.24,-.27)
+      // Arrow keys after a drag from the picture belong to the filmstrip,
+      // not to the wall's independent stack of prints.
+      if (keys || document.activeElement?.matches('.framed'))
+        room.querySelector('[data-slide-auto]').focus({preventScroll:true})
+    }
+    if (dialog?.open) dialog.addEventListener('close',show,{once:true})
+    else show()
+  })
   document.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.isComposing ||
       e.target.matches('input,textarea,select,[contenteditable]') || mutedRoom() || pull.hidden ||
@@ -202,6 +235,7 @@ export function projector(room, view, resume) {
   })
   // Both surfaces use the TV's channel controls and signal handling.
   face.addEventListener('wheel', e => {
+    if (prints.active) return prints.wheel(e)
     if (e.ctrlKey || e.metaKey || !motion()) return
     e.preventDefault()
     tv.dispatchEvent(new WheelEvent('wheel', {deltaY:e.deltaY, cancelable:true}))
@@ -209,7 +243,8 @@ export function projector(room, view, resume) {
   face.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || !['ArrowLeft','ArrowRight'].includes(e.key)) return
     e.preventDefault()
-    tv.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,cancelable:true}))
+    if (prints.active) prints.advance(e.key==='ArrowRight'?1:-1)
+    else tv.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,cancelable:true}))
   })
   let finger
   face.addEventListener('touchstart', e => {
@@ -235,7 +270,8 @@ export function projector(room, view, resume) {
     const dx = e.changedTouches[0].clientX-start.clientX, dy = e.changedTouches[0].clientY-start.clientY
     if (Math.abs(dx)>35 && sideways(dx,dy)) {
       if (e.cancelable) e.preventDefault()
-      room.querySelector('[data-channel-step="'+(dx<0?1:-1)+'"]').click()
+      if (prints.active) prints.advance(dx<0?1:-1)
+      else room.querySelector('[data-channel-step="'+(dx<0?1:-1)+'"]').click()
     } else if (e.cancelable) {
       e.preventDefault()
       if (tap && e.timeStamp-at<550 && Math.hypot(dx,dy)<=10) face.click()
@@ -253,7 +289,7 @@ export function projector(room, view, resume) {
   return {
     unmount,
     spin: dial.spin,
-    get held() { return dial.held },
+    get held() { return dial.held || prints.held },
     // fitTelevision measures its physical glass before we move the picture.
     beforeFit: unmount,
     fit(area, screen) {
@@ -270,7 +306,9 @@ export function projector(room, view, resume) {
       pull.hidden = false
       Object.assign(face.style, { left:pixel(view.offsetLeft+fit.left), top:pixel(view.offsetTop+fit.top+fit.slope/2),
         width:pixel(fit.width), height:pixel(fit.height) })
-      set(down,true)
+      // A photo can already be in the gate while history.go is still
+      // closing the album. A viewport change must not eject that print.
+      set(down || prints.active,true)
     }
   }
 }
