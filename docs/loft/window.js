@@ -1,5 +1,6 @@
 import { ease } from './paint.js'
-import { geometry as dimensions, hitBounds } from './compositions.js?v=15'
+import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
+import { projector } from './projector.js?v=25'
 import { television } from './television.js?v=21'
 import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=21'
 import { recliner } from './lounge.js?v=23'
@@ -22,6 +23,7 @@ const toes = [...room.querySelectorAll('[data-poke]')]
 const pads = { far: [93, 1007, 203, 184], near: [442, 1165, 204, 194], tail: [773, 1152, 255, 171] }
 const lamp = room.querySelector('[data-lamp]')
 const cloud = room.querySelector('[data-weather]')
+const cinema = projector(room, view, resume)
 const outside = windowPlay(room, view, alive, (position) => {
   cat.scrub(position)
   until = performance.now() + 1200
@@ -70,6 +72,7 @@ document.addEventListener('timeupdate', (ev) => {
     })
     tint.style.fill = 'rgb(' + rgb.join(' ') + ')'
     spill.style.color = tint.style.fill
+    if (view.hasAttribute('data-beaming')) view.style.setProperty('--screen-light', tint.style.fill)
   } catch {
     unreadable = true
     tint.style.removeProperty('fill')
@@ -80,6 +83,7 @@ window.addEventListener('loft:change', () => {
   unreadable = false
   tint.style.removeProperty('fill')
   spill.style.removeProperty('color')
+  view.style.removeProperty('--screen-light')
 })
 let modal = !!document.querySelector('dialog[open]')
 let explicitPlay = false
@@ -136,7 +140,9 @@ function drawing(frame) {
   tide(layer, plan)
   outside.layout(frame)
   painters.push(outside.draw)
+  cinema.beforeFit()
   painters.push(television(content, frame, () => scene?.render(cat.step(0), true)))
+  cinema.fit(frame, content.querySelector('[data-detail=flight]'))
   let previous,
     lastBackground = -1
   return {
@@ -168,6 +174,7 @@ function drawing(frame) {
 }
 
 function hideLayers() {
+  cinema.unmount()
   clearTelevision()
   for (const el of view.querySelectorAll('canvas')) el.remove()
   day.style.removeProperty('visibility')
@@ -195,6 +202,7 @@ function animate(now) {
   if (!alive()) return
   const elapsed = now - prev
   if (!prev || elapsed >= 1000 / (now < until || held ? 60 : 30) - 1.8) {
+    cinema.spin()
     if (televisionBeat() && character.dataset.pose !== 'purr') {
       cat.play()
       until = now + 1080
@@ -207,7 +215,7 @@ function animate(now) {
   frame = requestAnimationFrame(animate)
 }
 function resume() {
-  liveTelevision(alive() || (explicitPlay && scene && visible && !room.inert && !modal))
+  liveTelevision(!cinema.held && (alive() || (explicitPlay && scene && visible && !room.inert && !modal)))
   if (!alive()) {
     stop()
     return

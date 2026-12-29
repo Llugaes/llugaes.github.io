@@ -6,6 +6,7 @@ const home = {
   '[data-pet]': '摸摸蛋白', '[data-pad]': '帮蛋白连按', '.line-stop': '抽张车票',
   '[data-poke=far]': '碰左边的肉垫', '[data-poke=near]': '碰右边的肉垫', '[data-poke=tail]': '摸尾巴尖',
   '[data-weather]': '海湾晴雨', '[data-lamp]': '开关灯', '.stack': '最近在玩', '[data-headphones]': '客厅声音',
+  '.screen-pull': '收放投影幕',
 }
 const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 const commands = ['a','b','x','y','prev','next','snap','queue','','menu','','',...directions]
@@ -50,7 +51,7 @@ export function controller() {
     target.setAttribute('data-pointed', '')
     const name = Object.keys(home).find((s) => target.matches(s))
     const label = target.matches('.stack') && target.firstElementChild ? '片单和最近在玩' : home[name]
-    show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : '　 ·　 Y　游戏柜　 ·　 LB / RB　换台'))
+    show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : '　 ·　 Y　游戏柜　 ·　 LT　投影　 ·　 LB / RB　换台'))
   }
   function aim(direction) {
     const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight'
@@ -111,6 +112,10 @@ export function controller() {
       if (input === 'x') click(room.querySelector(target?.matches('[data-weather]') ? '[data-leave-note]' : '[data-pad]'))
       if (input === 'y') click(room.querySelector('.collection'))
       if (input === 'queue') click(room.querySelector('.stack'))
+      if (input === 'snap') {
+        click(room.querySelector('.screen-pull'))
+        point(room.querySelector('.stereo'))
+      }
       if (shoulder) {
         click(room.querySelector('[data-channel-step="' + turn + '"]'))
         point(room.querySelector('.stereo'))

@@ -1,0 +1,267 @@
+/* The eave, not the navigation bar, carries the pull. The brass medallion
+   is smaller than its hit box, even in the smallest landscape crop. */
+.vista .screen-pull {
+  position: absolute;
+  width: clamp(44px, 3.5vw, 62px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  z-index: 2;
+}
+.screen-pull span {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 50% calc(50% - var(--cord));
+  filter: drop-shadow(1px 2px 2px #23133099);
+}
+.screen-pull span::before {
+  content: '';
+  display: block;
+  position: absolute;
+  width: clamp(2px,.16vw,3px);
+  left: 50%;
+  translate: -50%;
+  top: calc(50% - var(--cord));
+  height: calc(var(--cord) - 16%);
+  border-radius: 2px;
+  background: repeating-linear-gradient(147deg,#fcd887 0 2px,#69341c 3px,#d08436 4px);
+  box-shadow: 1px 0 #4d2822bb;
+}
+.screen-pull svg {
+  position: absolute;
+  width: clamp(21px, 1.94vw, 36px);
+  left: 50%;
+  top: 50%;
+  translate: -50% -52%;
+  overflow: visible;
+}
+[data-motion=on] .screen-pull:not([data-held]) span {
+  animation: pull-sway 6.2s ease-in-out alternate infinite;
+}
+@keyframes pull-sway {
+  0%, 39% { rotate: -1deg }
+  66% { rotate: 2.8deg }
+  84% { rotate: -2deg }
+  100% { rotate: 0deg }
+}
+.screen-pull:is(:hover,:focus-visible) svg {
+  filter: brightness(1.16) drop-shadow(0 0 6px #ffac48);
+}
+.screen-pull[data-held] { cursor: grabbing }
+.vista .disc-dial {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  z-index: 2;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.vista .disc-dial[data-held] { cursor: grabbing }
+.vista .disc-dial:is(:hover,:focus-visible,[data-held]) {
+  box-shadow: 0 0 14px #ffc97970, inset 0 0 3px 1px #ffdfa5;
+}
+.vista:has(.disc-dial[data-held]) .cinema-deck time {
+  color: #ffcf7c;
+}
+.vista .screen-face {
+  position: absolute;
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.vista[data-theater] :is(.line-stop,[data-weather]) { display: none }
+@media (max-aspect-ratio: 7/10) {
+  .vista[data-theater] .framed {
+    bottom: calc(100% - var(--screen-y) + 14px);
+    top: auto;
+    width: 10.5vw;
+  }
+  .vista[data-theater][data-short-wall] .framed {
+    width: 8.4vw;
+    left: 5%;
+    bottom: calc(100% - var(--screen-y) + 10px);
+  }
+  .vista[data-theater][data-short-wall] .welcome h1 {
+    top: calc(var(--screen-y) - 12.5vw);
+    left: 16%;
+    width: 82%;
+    font-size: 7.8vw;
+  }
+  .vista[data-theater][data-short-wall] .welcome p { visibility: hidden }
+}
+.vista[data-lifting] .screen-face.waiting { outline: 2px solid #ffd893 }
+.cinema-shade, .cinema-deck, .cinema-cloth {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  width: 720px;
+  height: 405px;
+}
+[data-beaming] .cinema-shade {
+  display: block;
+  inset: 0;
+  width: auto;
+  height: auto;
+  z-index: 1;
+  opacity: var(--unrolled);
+  background: radial-gradient(ellipse 65% 72% at 62% 48%,#100c2b4d,#06061db0 85%,#07091cca);
+}
+.cinema-shade::after {
+  content: '';
+  position: absolute;
+  inset: 57% 10% 8% 19%;
+  background: radial-gradient(ellipse closest-side,var(--screen-light,#baa1ff),transparent);
+  opacity: .35;
+  transform: skewX(-29deg) scaleY(.57);
+  transition: background-color .26s;
+}
+[data-beaming] .cinema-cloth {
+  display: block;
+  transform: var(--beam-plane);
+  z-index: 2;
+  filter: drop-shadow(0 6px 10px #040928ad);
+}
+.cinema-cloth i, .cinema-cloth b {
+  position: absolute;
+  display: block;
+}
+.cinema-cloth i {
+  inset: -10px -12px calc(var(--covered) - 8px);
+  border-radius: 5px;
+  background: linear-gradient(105deg,#353145,#101122 8%,#17172a 80%,#3f3746);
+  border: 1px solid #63536a;
+  box-shadow: 0 0 64px -17px var(--screen-light,#f8c586), inset 1px 0 #b89c8e66;
+}
+.cinema-cloth b, .cinema-cloth::before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  right: -19px;
+  height: 13px;
+  border-radius: 5px;
+  background: linear-gradient(90deg,#9e632a,#ffecbd 1%,#813e27 2.1%,transparent 2.2% 97.8%,#75402c 98%,#ffa650 99%,#84532b),
+              linear-gradient(#796680,#c7a883 12%,#755658 17%,#362734 49%,#181628 86%,#0f1321);
+  box-shadow: 0 1px 2px #180d15;
+}
+.cinema-cloth::before { top: -20px; height: 17px }
+.cinema-cloth::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 19px);
+  left: 14px;
+  right: 14px;
+  height: 630px;
+  border-inline: 2px solid #c4a575ab;
+  box-shadow: inset 1px 0 #3a2b39, 1px 0 #17152a;
+}
+.cinema-cloth b { bottom: calc(var(--covered) - 16px) }
+.cinema-cloth b::after {
+  content: '';
+  position: absolute;
+  inset: 25% 47.5%;
+  background: linear-gradient(#ffdf86,#bf7c43);
+  border-radius: 4px;
+  opacity: .9;
+}
+/* Reuse the live film and the TV's own fallback (poster, album or status).
+   The inline glass transform is still there when the screen rolls up. */
+.panorama[data-beaming] > :is(.television-glass,canvas[data-detail=flight]) {
+  transform: var(--beam-plane) !important;
+  clip-path: inset(0 0 var(--covered) 0) !important;
+  z-index: 3;
+}
+.panorama[data-beaming] > .television-glass { z-index: 4 }
+.panorama[data-beaming] > .television-glass::after {
+  box-shadow: inset 0 1px 25px #100d2550;
+  background: linear-gradient(123deg,#fee4b805,transparent 53%,#a4bcfe0a);
+}
+.panorama[data-beaming] .lounger {
+  z-index: 5;
+  filter: drop-shadow(1px 6px 5px #09092457) drop-shadow(-2px 0 4px color-mix(in srgb,var(--screen-light,#a5b2ec) 56%,transparent));
+}
+[data-beaming] .cinema-deck {
+  display: flex;
+  align-items: center;
+  gap: 38px;
+  z-index: 2;
+  padding: 26px 44px 28px 36px;
+  color: #ffebc3;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 14% 25%,#333055,#161834 54%,#101329);
+  box-shadow: inset 0 0 38px #06051db3;
+  font: 600 22px/1.35 var(--body);
+}
+.cinema-deck::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg,#bfcaff0b,transparent 46%,#d4e7ff0f 46.4%,transparent 68%);
+  box-shadow: inset 0 0 0 3px #0a0f1c;
+}
+.cinema-deck i {
+  width: 237px;
+  height: 237px;
+  flex: none;
+  position: relative;
+  border-radius: 50%;
+  background: linear-gradient(39deg,#120a2f8c,transparent 49%,#fff4e924),
+              var(--sleeve) center 31% / cover, #2e2444;
+  box-shadow: inset 0 0 0 2px #fbefe463,inset 0 0 0 6px #29203577;
+  mask-image: radial-gradient(closest-side,transparent 11%,#000 11.8%);
+}
+.cinema-deck i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from 68deg,#7be8fd24,transparent 8%,#ffcf601c 37%,#fffde84a 41%,transparent 55%,#d5bef024 72%,transparent 79%);
+}
+.cinema-deck i::after {
+  content: '';
+  position: absolute;
+  inset: 39%;
+  border-radius: inherit;
+  background: #180f2f94;
+  border: 2px solid #fff8f393;
+  box-shadow: 0 0 0 5px #d0e4ff39, 0 0 0 7px #ffffff87;
+}
+.cinema-deck div { min-width: 0; flex: 1 }
+.cinema-deck small { display: block; color: #f2bd74; letter-spacing: .09em; font-size: 21px }
+.cinema-deck strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 12px 0 20px;
+  color: #fff1dc;
+  font: 650 37px/1.28 var(--body);
+}
+.cinema-deck span {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg,#ffcd82 var(--played),#c3c4f231 var(--played));
+}
+.cinema-deck time {
+  display: block;
+  margin-top: 13px;
+  font: 500 21px/1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+  color: #d5dbf4;
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .cinema-deck { gap: 26px; padding-right: 27px }
+  .cinema-deck small { font-size: 32px; letter-spacing: 0 }
+  .cinema-deck strong { font-size: 49px; line-height: 1.36; margin: 6px 0 15px; -webkit-line-clamp: 2 }
+  .cinema-deck span { height: 8px }
+  .cinema-deck time { font-size: 34px }
+}
