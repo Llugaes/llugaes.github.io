@@ -51,6 +51,37 @@ export function habits(initial, random = Math.random) {
     glance = 0
   let shootingStar = initial ? 1.3 : Infinity
   let holding
+  // Pointer samples set a destination. Only the room clock moves a joint.
+  // This keeps a long stroke continuous when the tab or the TV is paused.
+  let hand = 0, rub = 0, rock = 0, lean = 1, pitch = 0, bank = 0
+  const joints = ['far', 'near', 'tail'].map(name => ({ name, touched: -10, amount: 0 }))
+  function guide(h, v) {
+    if (holding === 'play') rock = clamp(.5 + h / 2) * 2 - 1
+    if (holding === 'pet') {
+      hand = clamp(.5 + h / 2) * 2 - 1
+      rub = clamp(.5 + v / 2) * 2 - 1
+      earSide = hand < 0 ? -1 : 1
+    }
+  }
+  function tickle(name) {
+    const joint = joints.find(j => j.name === name)
+    if (joint) joint.touched = time
+  }
+  function reflex(dt) {
+    const [far, near, tail] = joints
+    const delay = time - Math.max(far.touched, near.touched) - .14
+    for (const j of joints) {
+      const t = time - j.touched
+      // Pull back once, soften, then a smaller twitch. Holding a toe keeps
+      // that ankle tucked without triggering a train of artificial clicks.
+      const lift = (1 - ease(.13, .46, t)) + .38 * pulse(t - .41, .33)
+      const rest = holding === j.name ? .48 + .12 * sin(6 * t) : 0
+      const answer = j === tail ? .73 * pulse(delay, .54) + .25 * pulse(delay - .56, .46) : 0
+      const goal = Math.max(rest, lift, answer)
+      j.amount += (goal - j.amount) * (1 - exp(-dt * (goal > j.amount ? 22 : 11)))
+      if (!goal && j.amount < .0003) j.amount = 0
+    }
+  }
   let scrubbing = false
   let combo = -5,
     nextAttack = 2.37,
@@ -63,6 +94,8 @@ export function habits(initial, random = Math.random) {
     if (time - stroke < 1.32) return
     stroke = time
     earSide = side < 0 ? -1 : 1
+    hand = earSide
+    rub = 0
     watchUntil = 0
   }
   function play() {
@@ -74,11 +107,13 @@ export function habits(initial, random = Math.random) {
   }
   function hold(action, side = 1) {
     holding = action
+    rock = 0
     if (action === 'pet') {
       combo = -5
       pet(side)
     }
     if (action === 'play') play()
+    if (action && action !== 'pet' && action !== 'play') tickle(action)
   }
   function switchTo(dark, instant = false) {
     if (goal !== dark) {
@@ -101,6 +136,10 @@ export function habits(initial, random = Math.random) {
   }
   function step(dt) {
     time += dt
+    reflex(dt)
+    lean += (hand - lean) * (1 - exp(-dt * 13))
+    pitch += (rub - pitch) * (1 - exp(-dt * 11))
+    bank += (rock - bank) * (1 - exp(-dt * 12))
     if (holding === 'pet') stroke = Math.max(stroke, time - .55)
     if (holding === 'play' && time - combo >= 1.06) play()
     if (!scrubbing && light !== goal) light = clamp(light + (goal ? dt / 1.16 : -dt / 1.02))
@@ -186,6 +225,10 @@ export function habits(initial, random = Math.random) {
       0.13 * rally +
       0.18 * anticipation
     return {
+      footFar: joints[0].amount,
+      footNear: joints[1].amount,
+      tail: joints[2].amount,
+      lean, pitch, bank,
       comboAge: u,
       screen,
       bankX,
@@ -220,5 +263,5 @@ export function habits(initial, random = Math.random) {
       wake: previous === 1 ? pulse(0.67 - light, 0.67) : 0,
     }
   }
-  return { move, pet, play, hold, steer, switchTo, scrub, step }
+  return { move, pet, play, hold, guide, tickle, steer, switchTo, scrub, step }
 }

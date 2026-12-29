@@ -93,6 +93,88 @@ def exercise(qa, browser, home, dest=None, only=''):
         p.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length > 0")
         return p
 
+    def sofa(page):
+        page.add_init_script(probe)
+        page.reload(wait_until='domcontentloaded')
+        qa.movie(page,'blade')
+        assert not [u for u in page.requests if '/loft/sound/' in u]
+        page.locator('[data-headphones]').click()
+        page.wait_for_function("mix.samples.some(x=>x>.002) && mix.starts.filter(x=>x[0]).length===2")
+        page.evaluate("""()=>{window.angle=id=>{const t=document.getElementById(id).transform.baseVal
+          return t.numberOfItems ? t.getItem(t.numberOfItems-1).angle : 0}}""")
+        x,y=center(page,'[data-poke=far]')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.wait_for_function("angle('foot-far')>10 && !angle('foot-near')")
+        page.wait_for_function("angle('tail-tip')>5")
+        page.wait_for_timeout(470)
+        assert page.evaluate("angle('foot-far')>4 && mix.starts.some(x=>x[1]===2 && x[2]===.27)")
+        qa.take_image(page,dest,'sofa-far')
+        page.mouse.up()
+        page.wait_for_function("angle('foot-far')<.2")
+        page.locator('[data-poke=near]').press('Enter')
+        page.wait_for_function("angle('foot-near')>9 && angle('foot-far')<.2")
+        page.wait_for_function("mix.starts.some(x=>x[1]===2.37 && x[2]===.29)")
+        page.wait_for_function("!document.querySelector('#haunch').hasAttribute('clip-path')")
+        page.wait_for_timeout(920)
+        page.locator('[data-poke=tail]').click()
+        page.wait_for_function("angle('tail-tip')>6")
+        page.wait_for_function("mix.starts.some(x=>x[1]===6.05)")
+        for target,joint,minimum in [('[data-pet]','shades',8),('[data-pad]','grip',11)]:
+            x,y=center(page,target)
+            page.mouse.move(x,y)
+            page.mouse.down()
+            page.mouse.move(x-92,y-19,steps=7)
+            page.wait_for_timeout(410)
+            a=page.evaluate("id=>angle(id)",joint)
+            page.mouse.move(x+92,y+19,steps=9)
+            page.wait_for_timeout(370)
+            z=page.evaluate("id=>angle(id)",joint)
+            assert z-a>minimum,(target,a,z)
+            page.mouse.up()
+        page.wait_for_function("Math.abs(angle('grip'))<.12")
+        page.locator('[data-pause-scene]').click()
+        expect(page.locator('[data-poke]:visible')).to_have_count(0)
+        frozen=page.locator('#cat-recline').inner_html()
+        page.wait_for_timeout(280)
+        assert page.locator('#cat-recline').inner_html()==frozen
+        page.locator('[data-pause-scene]').click()
+        expect(page.locator('[data-poke]:visible')).to_have_count(3)
+        qa.movie(page,'blade')
+        qa.log('PASS two independent hind paws, tail response, sound, finger tracking, controller tilt and pause')
+
+    def sofa_phone(page):
+        qa.movie(page,'blade')
+        for w,h in [(320,568),(568,320),(390,844)]:
+            page.set_viewport_size(dict(width=w,height=h))
+            page.wait_for_timeout(270)
+            assert page.evaluate("""()=>{
+              const boxes=[...document.querySelectorAll('[data-poke]')].map(el=>el.getBoundingClientRect())
+              const points=[[[45,1017],[104,996],[98,1042]],[[399,1145],[462,1156],[440,1189]],[[716,1191],[779,1140]]]
+              const matrix=document.getElementById('cat-recline').getScreenCTM()
+              return boxes.every((r,i)=>r.width>=41.9&&r.height>=41.9&&(!i||boxes[i-1].right<=r.left+.2)&&
+                points[i].every(([x,y])=>{
+                  const p=new DOMPoint(x,y).matrixTransform(matrix)
+                  return document.elementFromPoint(p.x,p.y)?.dataset?.poke===['far','near','tail'][i]
+                }))
+            }"""),(w,h)
+        conn=page.context.new_cdp_session(page)
+        for part in ['far','near','tail']:
+            target='[data-poke='+part+']'
+            x,y=center(page,target)
+            node='#tail-tip' if part=='tail' else '#foot-'+part
+            conn.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=y,id=1)]))
+            page.wait_for_function("s=>{const t=document.querySelector(s).transform.baseVal;return t.numberOfItems && t.getItem(0).angle>6}",arg=node)
+            conn.send('Input.dispatchTouchEvent',dict(type='touchCancel' if part=='far' else 'touchEnd',touchPoints=[]))
+            page.wait_for_function("!document.querySelector('#haunch').hasAttribute('clip-path')")
+        conn.detach()
+        qa.apartment(page)
+        page.locator('[data-pad]').tap()
+        expect(page.locator('svg.lounger')).to_have_attribute('data-pose','burst')
+        page.locator('.tea').tap()
+        qa.ready(page,'written')
+        qa.log('PASS independent toes and tail using touch, cancellation, grip and nearby coffee still reachable')
+
     def audio(page):
         page.add_init_script(probe)
         page.reload(wait_until='domcontentloaded')
@@ -1336,10 +1418,10 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert not any(u.endswith('/loft/replays/sword.mp4') for u in page.requests)
         qa.log('PASS simulated Data Saver, deliberate playback in foreground, no background advance')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data]:
+    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone]:
         if only and only!=action.__name__:
             continue
-        p = new(action in (touch,day_phone), action==still)
+        p = new(action in (touch,day_phone,sofa_phone), action==still)
         try:
             action(p)
             qa.track(p)

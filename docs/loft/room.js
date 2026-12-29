@@ -6,8 +6,8 @@ import { drawPrize } from './ticket.js'
 import { placeFurniture } from './furniture.js?v=21'
 import { carry } from './carry.js?v=22'
 import { navigate, place, close as goHome } from './rooms-panel.js?v=22'
-import { controller } from './controller.js?v=22'
-import { explore } from './explore.js?v=22'
+import { controller } from './controller.js?v=23'
+import { explore } from './explore.js?v=23'
 import { leafThrough } from './daybook.js?v=22'
 
 const root = document.documentElement
@@ -25,6 +25,8 @@ function ready() {
   const ctx = canvas.getContext('2d')
   if (!ctx || typeof Path2D !== 'function' || !root.dataset.light || !ticket.showModal) return
   const friend = playmate(canvas, toggle)
+  big.dataset.tag = '按住来回摸摸头'
+  room.querySelector('[data-pad]').dataset.tag = '按住连按 · 左右压手柄'
   const routes = []
   // Start fetching the next document only after someone reaches for the box.
   // The cabinet handles the hash and still works without prefetch support.

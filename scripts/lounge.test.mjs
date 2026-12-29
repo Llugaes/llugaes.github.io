@@ -33,6 +33,58 @@ test('自然按键采用原来的随机手势，停帧不随调用次数推进',
     assert.deepEqual(sample(state), pose)
   }
 })
+
+test('轻碰一只后脚只收这一只，尾巴稍后才跟上，离手后恢复原画', () => {
+  for (const name of ['far', 'near']) {
+    const cat = habits(0, createSeededRandom(999))
+    const pose = () => restingPose(cat.step(0), { left: 0, right: 0 })
+    const start = pose()
+    cat.tickle(name)
+    assert.deepEqual(start, pose())
+    const other = name === 'far' ? 'near' : 'far'
+    cat.step(.11)
+    assert.notEqual(pose()[name], start[name])
+    assert.equal(pose()[other], start[other])
+    assert.equal(pose().tail, start.tail)
+    for (let i = 0; i < 18; ++i) cat.step(1 / 60)
+    assert.notEqual(pose().tail, start.tail)
+    assert.deepEqual(pose(), pose())
+    for (let i = 0; i < 93; ++i) cat.step(1 / 60)
+    assert.equal(pose().bent, false)
+  }
+  const cat = habits(1, createSeededRandom(77))
+  cat.hold('tail')
+  for (let i = 0; i < 240; ++i) {
+    const m = cat.step(1 / 60)
+    assert.equal(m.footFar + m.footNear, 0)
+    assert.ok(m.tail > .2 && m.tail <= 1)
+  }
+  cat.hold()
+  for (let i = 0; i < 90; ++i) cat.step(1 / 60)
+  assert.equal(cat.step(0).tail, 0)
+})
+
+test('摸头和压手柄跟手转向，快速反向不跳变，松开后手柄回正', () => {
+  const cat = habits(1)
+  cat.hold('pet', -1)
+  cat.guide(-4, -2)
+  let before = cat.step(.4)
+  assert.ok(before.lean < -.95 && before.pitch < -.95)
+  cat.guide(2, 3)
+  const still = cat.step(0)
+  assert.equal(still.lean, before.lean)
+  assert.equal(still.pitch, before.pitch)
+  const after = cat.step(.45)
+  assert.ok(after.lean > .95 && after.pitch > .95 && after.pleased > .9)
+  cat.hold()
+  cat.hold('play')
+  cat.guide(3, 0)
+  assert.ok(cat.step(.38).bank > .95)
+  cat.guide(-2, 0)
+  assert.ok(cat.step(.38).bank < -.95)
+  cat.hold()
+  assert.ok(Math.abs(cat.step(.75).bank) < .001)
+})
 test('点手柄后连按，左右爪各自带动对应手指，白天和夜里均可触发', () => {
   for (const night of [0, 1]) {
     const actor = habits(night, createSeededRandom(12))

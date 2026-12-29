@@ -77,7 +77,8 @@ html[data-apartment], [data-apartment] body {
 .vista [data-headphones]:is(:hover,:focus-visible) { background: radial-gradient(closest-side,#fff0c34f,transparent) }
 .vista [data-headphones][aria-pressed=true]::after { opacity: .89 }
 .vista [data-weather][aria-pressed=true]::after { opacity: .94; background: #ddf4ff }
-.vista :is(.collection,.painted-rack a,[data-pet],[data-pad]) { touch-action: none; -webkit-touch-callout: none }
+.vista :is(.collection,.painted-rack a,[data-pet],[data-pad],[data-poke]) { touch-action: none; -webkit-touch-callout: none }
+.vista:has(.lounger[data-damaged]) [data-poke] { display: none }
 .lounger #reflection rect { transition: fill .32s linear }
 .screen-light {
   position:absolute;

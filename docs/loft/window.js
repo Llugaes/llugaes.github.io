@@ -2,11 +2,11 @@ import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=15'
 import { television } from './television.js?v=21'
 import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=21'
-import { recliner } from './lounge.js?v=11'
-import { habits } from './habits.js?v=15'
+import { recliner } from './lounge.js?v=23'
+import { habits } from './habits.js?v=23'
 import { tide } from './tide.js?v=11'
 import { outdoors } from './outdoors.js?v=15'
-import { roomSounds } from './sound.js?v=20'
+import { cue, roomSounds } from './sound.js?v=20'
 import { windowPlay } from './weather.js?v=20'
 
 const root = document.documentElement
@@ -18,6 +18,8 @@ const day = sunset.closest('.still')
 const touch = room.querySelector('[data-pet]')
 const tv = room.querySelector('.stereo')
 const pad = room.querySelector('[data-pad]')
+const toes = [...room.querySelectorAll('[data-poke]')]
+const pads = { far: [93, 1007, 203, 184], near: [442, 1165, 204, 194], tail: [773, 1152, 255, 171] }
 const lamp = room.querySelector('[data-lamp]')
 const cloud = room.querySelector('[data-weather]')
 const outside = windowPlay(room, view, alive, (position) => {
@@ -135,7 +137,6 @@ function drawing(frame) {
   outside.layout(frame)
   painters.push(outside.draw)
   painters.push(television(content, frame, () => scene?.render(cat.step(0), true)))
-  painters.push(pose)
   let previous,
     lastBackground = -1
   return {
@@ -161,6 +162,7 @@ function drawing(frame) {
       }
       for (const paint of painters) paint(m, background)
       if (background) lastBackground = m.time
+      return pose(m)
     },
   }
 }
@@ -175,6 +177,7 @@ function hideLayers() {
   scene = null
   touch.hidden = true
   pad.hidden = true
+  for (const el of toes) el.hidden = true
   cloud.hidden = true
   pause.hidden = true
 }
@@ -197,8 +200,8 @@ function animate(now) {
       until = now + 1080
     }
     const state = cat.step(prev ? Math.min(elapsed / 1000, 0.082) : 0)
-    scene.render(state)
-    roomSounds(state)
+    const buttons = scene.render(state)
+    roomSounds({ ...state, buttons })
     prev = now
   }
   frame = requestAnimationFrame(animate)
@@ -227,6 +230,7 @@ function sync() {
   touch.setAttribute('aria-label', dark ? '摸摸通宵打游戏的蛋白' : '摸摸蛋白')
   touch.hidden = paused || !scene || !focus?.visible
   pad.hidden = paused || !scene || !controller?.visible
+  for (const el of toes) el.hidden = paused || !scene || !el.hasAttribute('data-reachable')
   cloud.hidden = paused || !scene
   pause.hidden = !scene
   resume()
@@ -288,6 +292,16 @@ function layout() {
   position(cloud, plan.cloud, area)
   focus = position(touch, hit.face, area)
   controller = position(pad, hit.controller, area)
+  // Keep the middle pad over its toes. At phone scale the 42px minimum
+  // would overlap its neighbours. Extend their hit areas outwards instead.
+  const gap = 42 / (k * scale)
+  for (const el of toes) {
+    const [fx, fy, fw, fh] = pads[el.dataset.poke]
+    const dx = fx - pads.near[0]
+    const cx = pads.near[0] + Math.sign(dx) * Math.max(Math.abs(dx), gap)
+    const areaOnScreen = position(el, [l + cx*k, t + fy*k, fw*k, fh*k], area)
+    el.toggleAttribute('data-reachable', areaOnScreen.visible)
+  }
   if (!useSunset || !useMoon || typeof Path2D !== 'function') {
     hideLayers()
     if (!useSunset && useMoon) sky.style.opacity = '1'
@@ -345,6 +359,15 @@ function pat(e) {
   until = performance.now() + 1660
 }
 let held
+let replied = -Infinity
+function answer(part) {
+  const now = performance.now()
+  if (part !== 'tail') cue(part === 'far' ? 'left' : 'right', .185, part === 'far' ? .29 : .46, 0, .95)
+  if (now - replied > 1850) {
+    replied = now
+    cue(part === 'tail' ? 'mew' : 'chirp', .19, .4, .125, part === 'far' ? 1.09 : .94)
+  }
+}
 function release() {
   if (!held) return
   const { el, id } = held
@@ -352,13 +375,27 @@ function release() {
   cat.hold()
   if (el.hasPointerCapture(id)) el.releasePointerCapture(id)
 }
-for (const el of [touch, pad]) {
+for (const el of [touch, pad, ...toes]) {
   el.addEventListener('pointerdown', (e) => {
     if (held || !alive() || e.button !== 0 || !e.isPrimary) return
-    held = { el, id: e.pointerId }
-    el.setPointerCapture(e.pointerId)
     const rect = el.getBoundingClientRect()
-    cat.hold(el === touch ? 'pet' : 'play', e.clientX - rect.left - rect.width / 2)
+    held = { el, id: e.pointerId, rect, x: e.clientX }
+    el.setPointerCapture(e.pointerId)
+    const part = el.dataset.poke
+    cat.hold(part || (el === touch ? 'pet' : 'play'), e.clientX - rect.left - rect.width / 2)
+    if (part) answer(part)
+    until = performance.now() + 1650
+  })
+  el.addEventListener('pointermove', e => {
+    if (held?.id !== e.pointerId || held.el !== el) return
+    const { left, top, width, height } = held.rect
+    if (el === touch) cat.guide((e.clientX-left)*2/width-1, (e.clientY-top)*2/height-1)
+    if (el === pad) cat.guide((e.clientX-held.x)*2/width, 0)
+  })
+  if (el.dataset.poke) el.addEventListener('click', e => {
+    if (e.detail || !alive()) return
+    cat.tickle(el.dataset.poke)
+    answer(el.dataset.poke)
     until = performance.now() + 1650
   })
   for (const name of ['lostpointercapture', 'pointerup', 'pointercancel']) el.addEventListener(name, (e) => {

@@ -42,25 +42,34 @@ export function restingPose(m, { left, right }) {
     lift,
     nuzzle,
     glance,
-    earSide,
+    lean,
+    pitch,
+    bank,
     rumble,
     down,
     rally,
   } = m
   const pressure = Math.max(left, right)
   const forward = 21 * leap + 8 * anticipation
-  const look = 4 * headX - 10 * glance + 14 * earSide * nuzzle
-  const nod = 2 * headY + 3.4 * glance - 3 * anticipation - 3.3 * rally + 6 * lift + 6 * earSide * nuzzle
+  const look = 4 * headX - 10 * glance + 22 * lean * nuzzle
+  const nod = 2 * headY + 3.4 * glance - 3 * anticipation - 3.3 * rally + 6 * lift + 7 * lean * nuzzle
+  const recoil = Math.max(m.footFar, m.footNear)
+  const curl = Math.max(m.tail, .28 * m.curl, .2 * leap)
   return {
-    recline: turn(0.4 * inhale - 0.85 * anticipation - 1.8 * leap + 0.9 * lift, 840, 1005),
+    recline: turn(0.4 * inhale - 0.85 * anticipation - 1.8 * leap + 0.9 * lift + 1.2 * bank - .82 * recoil, 840, 1005),
+    far: turn(16 * m.footFar, 270, 1041),
+    near: turn(14 * m.footNear, 574, 1190),
+    tail: turn(12 * curl, 915, 1178),
+    bent: n(Math.max(16 * m.footFar, 14 * m.footNear, 12 * curl)) > 0,
     head:
       move(
         look - forward,
-        -6 * inhale + 9 * headY + 18 * down + 10 * rally - 13 * leap - 14 * lift - 7 * glance + 2 * rumble
-      ) + turn(2.7 + nod + 1.7 * tilt + 0.72 * beat + 1.7 * m.twitchL - 1.1 * m.twitchR, 836, 434),
+        -6 * inhale + 9 * headY + 18 * down + 10 * rally - 13 * leap - 14 * lift - 7 * glance + 2 * rumble +
+          15 * pitch * nuzzle + 10 * recoil
+      ) + turn(2.7 + nod + 1.7 * tilt + 0.72 * beat + 1.7 * m.twitchL - 1.1 * m.twitchR + 2.6 * recoil + 2 * bank, 836, 434),
     grip:
       move(3 * beat - forward, 3 * pressure - 6 * inhale - 34 * leap - 15 * anticipation - 4 * lift) +
-      turn(1.25 * beat + 1.5 * (left - right) - 5 * leap + tilt, 945, 800),
+      turn(1.25 * beat + 1.5 * (left - right) - 5 * leap + tilt, 945, 800) + ' ' + turn(7 * bank, 676, 716),
     pad: move(2 * (right - left), 2.2 * (left + right)) + turn(1.15 * (left - right), 655, 750),
     armLeft: turn(4.5 * left, 555, 620),
     armRight: turn(-3.1 * right, 1115, 860),
@@ -84,6 +93,9 @@ export function recliner(element) {
     glint: 'glint',
   }
   const joints = Object.entries(parts).map(([key, id]) => [key, element.querySelector('#' + id)])
+  const legs = [['far', '#foot-far'], ['near', '#foot-near'], ['tail', '#tail-tip']]
+    .map(([key, id]) => [key, element.querySelector(id)])
+  const body = element.querySelector('#haunch')
   const reflection = element.querySelector('#reflection')
   const tones = [...element.querySelectorAll('#fur-light feComponentTransfer > *')]
   let previous = {},
@@ -92,6 +104,13 @@ export function recliner(element) {
     const hands = inputs(m)
     const pose = restingPose(m, hands)
     for (const [k, node] of joints) if (previous[k] !== pose[k]) node.setAttribute('transform', pose[k])
+    if (pose.bent !== previous.bent) {
+      if (pose.bent) body.setAttribute('clip-path', 'url(#hips)')
+      else body.removeAttribute('clip-path')
+      for (const [, el] of legs) el.setAttribute('display', pose.bent ? 'inline' : 'none')
+    }
+    if (pose.bent) for (const [key, el] of legs)
+      if (!previous.bent || previous[key] !== pose[key]) el.setAttribute('transform', pose[key])
     previous = pose
     const action = hands.fast ? 'burst' : m.pleased > 0.1 ? 'purr' : 'playing'
     if (element.dataset.pose !== action) element.dataset.pose = action
@@ -103,5 +122,6 @@ export function recliner(element) {
       }
     }
     reflection.setAttribute('opacity', n(clamp(0.31 + 0.23 * m.night + 0.34 * m.screen + 0.21 * hands.right)))
+    return Math.max(hands.left, hands.right)
   }
 }

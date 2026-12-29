@@ -4,6 +4,7 @@ const home = {
   '.stereo': '电视', '.console-slot': '主机', '.collection': '游戏柜', '.floor-case': '地毯上的游戏盒',
   '.camera-roll': '相册', '.framed': '挂画', '.tea': '游历', '.today': '单机日历',
   '[data-pet]': '摸摸蛋白', '[data-pad]': '帮蛋白连按', '.line-stop': '抽张车票',
+  '[data-poke=far]': '碰左边的肉垫', '[data-poke=near]': '碰右边的肉垫', '[data-poke=tail]': '摸尾巴尖',
   '[data-weather]': '海湾晴雨', '[data-lamp]': '开关灯', '.stack': '最近在玩', '[data-headphones]': '客厅声音',
 }
 const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
