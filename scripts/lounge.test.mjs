@@ -19,7 +19,7 @@ test('海湾首页只放分层墨镜蛋白，真实挂画同图放大，电视�
     html,
     /class="framed" href="#poster"[^>]*>\s*<span><img src="\.\/assets\/art-study\/sora2-official-portrait.jpg"/
   )
-  assert.match(await site('loft/rooms-panel.js'), /sora2-official-portrait.jpg/)
+  assert.match(await site('loft/watch.js'), /sora2-official-portrait.jpg/)
   assert.match(TV_CONFIG.hlsURL, /\/4225980\/.*_video\.m3u8/)
 })
 test('自然按键采用原来的随机手势，停帧不随调用次数推进', () => {

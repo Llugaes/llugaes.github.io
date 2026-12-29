@@ -1,0 +1,250 @@
+import { escapeHTML as e, gameLink } from '../content.js'
+import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=14'
+import { library, lookup, presented } from './furniture.js?v=14'
+import { journalForGame, loadingLibrary } from './welcome.js?v=14'
+import { manuscript, originalArticle } from './manuscript.js?v=14'
+
+function register(body, refresh, keydown) {
+  const target = body.parentElement
+  if (keydown) target.addEventListener('keydown', keydown)
+  window.addEventListener('loft:library', refresh)
+  return () => {
+    window.removeEventListener('loft:library', refresh)
+    if (keydown) target.removeEventListener('keydown', keydown)
+  }
+}
+let photoId, noteId, noteFilter = ''
+export function album(body, route, ui) {
+  const initial = route.id || photoId || presented().shots[0]?.id
+  let photos, index, start, back = false, requested = initial
+  body.innerHTML = '<section class="darkroom"><div class="photo-stage">' +
+    '<button type="button" class="turn-prev" aria-label="上一张">‹</button><div class="picture"></div>' +
+    '<button type="button" class="turn-next" aria-label="下一张">›</button></div>' +
+    '<div class="contact-strip"></div><div class="album-actions book-edges"></div></section>'
+  const room = body.querySelector('.darkroom')
+  const paper = room.querySelector('.picture')
+  const strip = room.querySelector('.contact-strip')
+  const actions = room.querySelector('.album-actions')
+  function draw(direction) {
+    const item = photos[index]
+    if (!item) return
+    photoId = item.id
+    const g = lookup(item.gameId)
+    paper.innerHTML = '<button class="print-card" type="button" aria-label="翻看照片背面">' +
+      '<span class="print-face"><img src="' + e(item.url) + '" alt="' + e(item.title) + '">' +
+      '<span class="print-label"><span>' + e(item.caption || item.title) + '</span><b>' + number(index + 1) + ' / ' + number(photos.length) + '</b></span></span>' +
+      '<span class="print-back"><i>游戏相册</i><img src="./loft/bay/danbai-mark.webp" alt="">' +
+      '<strong>' + e(item.title) + '</strong><time>' + e(item.date.replaceAll('-', '.')) +
+      '</time><span>' + e(item.caption || 'Llugaes') + '</span>' +
+      (item.comments || []).map((comment) => '<span class="print-comment">' + e(comment) + '</span>').join('') +
+      '</span></button>'
+    const card = paper.firstElementChild
+    back = false
+    const tags = ['<button type="button" data-take="' + item.gameId + '" data-photo-id="' + item.id + '" class="gold">挂到墙上</button>',
+      '<a href="' + boxLink(item.gameId) + '">开游戏盒</a>']
+    if (g?.written) tags.push('<a href="' + articleLink(g.id) + '">读游历</a>')
+    tags.push('<a href="' + e(item.source || item.url) + '" target="_blank" rel="noopener noreferrer">原图 ↗</a>')
+    const local = !journalForGame() || journalForGame().mode === 'bundled'
+    actions.innerHTML = '<b>' + (local ? '本地选片 · ' : '') + e(item.title) + '</b>' + tags.join('')
+    card.onclick = () => {
+      back = !back
+      card.classList.toggle('reverse', back)
+      card.setAttribute('aria-label', back ? '翻到照片正面' : '翻看照片背面')
+    }
+    if (direction && ui.motion()) paper.animate([
+      { opacity: .2, transform: 'translateX(' + 15 * direction + '%) rotate(' + direction * 5 + 'deg)' },
+      { opacity: 1, transform: 'translateX(0)' }],
+      { duration: 410, easing: 'cubic-bezier(.2,.86,.31,1)' })
+    for (const btn of strip.children) {
+      const active = Number(btn.dataset.shot) === index
+      btn.setAttribute('aria-pressed', String(active))
+      if (active) strip.scrollLeft = btn.offsetLeft - (strip.clientWidth - btn.offsetWidth) / 2
+    }
+  }
+  function refresh() {
+    const items = library().flatMap((g) => g.shots)
+    photos = items.sort((a,b) => b.date.localeCompare(a.date))
+    index = requested ? photos.findIndex((s) => s.id === requested || s.gameId === requested) : 0
+    strip.innerHTML = photos.map((item, n) => '<button type="button" data-shot="' + n + '" aria-label="第 ' + (n + 1) + ' 张，' +
+      e(item.title) + '" tabindex="-1"><img loading="lazy" src="' + e(item.url) + '" alt=""></button>').join('')
+    if (!photos[index]) {
+      paper.innerHTML = '<p role="status">' + (loadingLibrary() ? '正在找这张照片…' : '这张照片暂时没能取出来。') + '</p>'
+      actions.innerHTML = '<a href="./game-journal/#album">完整相册 ↗</a>'
+      if (photos.length) actions.innerHTML = '<button class="gold" data-first>翻到第一张</button>' + actions.innerHTML
+      return
+    }
+    if (items.length && (requested || journalForGame()?.mode === 'live')) requested = photos[index].id
+    draw(0)
+  }
+  function change(n, direction) {
+    if (!photos.length) return
+    index = (n + photos.length) % photos.length
+    requested = photos[index].id
+    ui.replace(photoLink(requested))
+    draw(direction)
+  }
+  room.querySelector('.turn-prev').onclick = () => change(index - 1, -1)
+  actions.onclick = (ev) => { if (ev.target.closest('[data-first]')) change(0, 1) }
+  room.querySelector('.turn-next').onclick = () => change(index + 1, 1)
+  strip.onclick = (ev) => {
+    const btn = ev.target.closest('button')
+    if (btn) change(Number(btn.dataset.shot), Math.sign(Number(btn.dataset.shot) - index))
+  }
+  paper.ontouchstart = (ev) => { start = ev.touches.length === 1 ? ev.touches[0] : null }
+  paper.ontouchend = (ev) => {
+    if (!start || ev.touches.length) return
+    const dx = ev.changedTouches[0].clientX - start.clientX
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(ev.changedTouches[0].clientY - start.clientY)) change(index - Math.sign(dx), -Math.sign(dx))
+  }
+  refresh()
+  return register(body, refresh, (ev) => {
+    if (!['ArrowLeft','ArrowRight'].includes(ev.key)) return
+    ev.preventDefault()
+    const delta = ev.key === 'ArrowLeft' ? -1 : 1
+    change(index + delta, delta)
+  })
+}
+
+const bookmarks = new Map()
+export function journal(body, route, ui) {
+  let desired = route.id || noteId
+  if (route.id && route.id !== noteId) noteFilter = ''
+  body.innerHTML = '<section class="journal-sewn"><div class="contents"><div><b>游历目录</b><span></span><button class="back-to-page" type="button">回正文</button></div>' +
+    '<input type="search" aria-label="搜索游历" placeholder="搜游戏名或评测原文" maxlength="90"><nav aria-label="游历目录"></nav>' +
+    '<a href="./game-journal/#journey">完整游历 ↗</a></div><div class="leaf"><header>' +
+    '<button class="jump-to-list" type="button">目录</button><time></time>' +
+    '<div><button type="button" data-index="-1" aria-label="上一篇">‹</button>' +
+    '<button type="button" data-index="1" aria-label="下一篇">›</button></div></header>' +
+    '<article class="handwritten" tabindex="0" aria-label="游历正文"></article><footer class="book-edges"></footer></div></section>'
+  const room = body.querySelector('.journal-sewn')
+  const list = room.querySelector('nav')
+  const search = room.querySelector('input')
+  const paper = room.querySelector('article')
+  const links = room.querySelector('footer')
+  search.value = noteFilter
+  let entries = [], page = 0, reading
+  function mark() {
+    if (!reading) return
+    bookmarks.set(reading, { top: paper.scrollTop, revealed: [...paper.querySelectorAll('details')].map((d) => d.open) })
+    reading = ''
+  }
+  function unfold(n, clicked) {
+    mark()
+    if (!entries.length || (!clicked && n < 0)) {
+      const waiting = !journalForGame() || (!search.value && desired)
+      const text = waiting && loadingLibrary() ? '正在翻找游历…' :
+        !journalForGame() ? '暂时没能取到游历。' : search.value ? '没找到这一篇。换个关键词试试。' : '这篇游历暂时无法打开。'
+      paper.innerHTML = '<p role="status">' + text + '</p><a href="./game-journal/#journey">完整游历 ↗</a>'
+      room.querySelector('time').textContent = ''
+      links.replaceChildren()
+      return
+    }
+    page = (n + entries.length) % entries.length
+    const g = entries[page]
+    if (clicked) {
+      desired = noteId = g.id
+      ui.replace(articleLink(g.id))
+      room.classList.remove('list-open')
+    }
+    for (const a of list.children) {
+      const active = Number(a.dataset.index) === page
+      if (active) {
+        a.setAttribute('aria-current', 'page')
+        if (a.offsetTop < list.scrollTop || a.offsetTop + a.offsetHeight > list.scrollTop + list.clientHeight)
+          list.scrollTop = a.offsetTop - list.clientHeight / 3
+      } else a.removeAttribute('aria-current')
+    }
+    room.querySelector('time').textContent = g.written.replaceAll('-', '.') + '　·　' + (g.review ? g.platform : '本地摘要')
+    const details = [g.playtime, g.review?.verdict].filter(Boolean)
+    paper.innerHTML = '<div class="entry-start"><a class="bookmark" href="' + boxLink(g.id) + '" aria-label="打开游戏盒">' + jacket(g) +
+      '</a><h3>' + e(g.title) + '</h3><small>' + e(details.join('　/　')) + '</small></div>' +
+      manuscript(g) +
+      (!g.review ? '<p><a href="' + gameLink(g.id) + '">去游戏柜读原文 ↗</a></p>' : '') +
+      '<div class="seal">Llugaes</div>'
+    reading = g.id
+    const marked = bookmarks.get(reading)
+    if (marked) paper.querySelectorAll('details').forEach((d,i) => { d.open = !!marked.revealed[i] })
+    paper.scrollTop = marked?.top || 0
+    links.innerHTML = '<a href="' + boxLink(g.id) + '">开游戏盒</a>' +
+      (g.shots.length ? '<a href="' + photoLink(g.shots[0].id) + '">看截图</a>' : '') +
+      '<button data-take="' + g.id + '">放进客厅</button><a href="' + e(originalArticle(g)) + '">原文 ↗</a>'
+    if (clicked && ui.motion()) paper.animate([
+      { transform: 'perspective(960px) rotateY(-24deg)', opacity: .3 }, { transform: 'none', opacity: 1 }
+    ], { duration: 440, easing: 'cubic-bezier(.2,.72,.24,1)' })
+  }
+  const refresh = () => {
+    const query = gameKey(search.value)
+    entries = library().filter((g) => g.written && (!query || g.search.includes(query))).sort((a,b) => b.written.localeCompare(a.written))
+    room.querySelector('.contents span').textContent = entries.length + ' 篇'
+    list.innerHTML = entries.map((g,i) => '<button type="button" data-index="' + i + '"><small>' + e(g.written.slice(0,7).replace('-', '.')) +
+      '</small><span>' + e(g.title) + '</span></button>').join('') ||
+      '<p role="status">' + (loadingLibrary() ? '正在翻找游历…' : search.value ? '没找到这一篇。换个关键词试试。' : '暂时没能取到游历。') + '</p>'
+    const index = entries.findIndex((g) => g.id === desired)
+    unfold(index < 0 && (!desired || search.value) ? 0 : index, false)
+  }
+  room.querySelector('.jump-to-list').onclick = () => {
+    room.classList.toggle('list-open')
+    if (room.classList.contains('list-open')) search.focus()
+  }
+  room.querySelector('.back-to-page').onclick = () => {
+    if (!entries.some((g) => g.id === desired)) {
+      noteFilter = search.value = ''
+      refresh()
+    }
+    room.classList.remove('list-open')
+    paper.focus({ preventScroll: true })
+  }
+  room.onclick = (ev) => {
+    const b = ev.target.closest('[data-index]')
+    if (!b) return
+    unfold((list.contains(b) ? 0 : page) + Number(b.dataset.index), true)
+  }
+  search.oninput = () => { noteFilter = search.value; refresh() }
+  refresh()
+  const unregister = register(body, refresh, (ev) => {
+    if (ev.target === search || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
+    ev.preventDefault(); unfold(page + (ev.key === 'ArrowLeft' ? -1 : 1), true)
+  })
+  return () => { mark(); unregister() }
+}
+
+// Move the original activity and author sections instead of duplicating their
+// data listeners, copy actions or source-of-truth timestamps.
+export function desk(body, route, ui) {
+  const now = route.kind === 'playing'
+  const calendar = route.kind === 'calendar'
+  const node = document.querySelector(now ? '#playing' : calendar ? '#calendar' : '#about')
+  const next = node.nextSibling, parent = node.parentNode
+  const toast = document.querySelector('#copied')
+  const wrapper = document.createElement('div')
+  wrapper.className = 'desk-pad'
+  wrapper.append(node)
+  body.append(wrapper)
+  body.append(toast)
+  const post = document.createElement('div')
+  post.className = 'book-edges profile-links'
+  post.innerHTML = calendar ? '<a href="#about">公众号和其他作品</a>' :
+    now ? '<a href="#shelf">去游戏柜</a><a href="#written">翻翻游历</a>' :
+    '<a href="./player.html">蛋白动作册</a><a href="#room=tools">工具</a><a href="#room=films">影视</a><a href="#room=learning">学习笔记</a><a href="#room=diary">日常</a>'
+  wrapper.append(post)
+  if (calendar) {
+    const date = new Date()
+    const page = document.createElement('time')
+    page.className = 'calendar-day'
+    page.innerHTML = '<small>' + date.getFullYear() + ' 年 ' + (date.getMonth()+1) + ' 月</small><b>' + date.getDate() +
+      '</b><span>星期' + '日一二三四五六'[date.getDay()] + '</span>'
+    node.prepend(page)
+  }
+  if (now) wrapper.onclick = (ev) => {
+    const a = ev.target.closest('.now-game')
+    if (a && lookup(a.dataset.key) && ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
+      ev.preventDefault()
+      ui.open(boxLink(a.dataset.key), a)
+    }
+  }
+  return () => {
+    node.querySelector('.calendar-day')?.remove()
+    parent.insertBefore(node, next)
+    document.body.append(toast)
+  }
+}

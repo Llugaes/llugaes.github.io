@@ -1,7 +1,7 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
-import { television } from './television.js?v=13'
-import { clearTelevision, liveTelevision } from './trailer.js?v=13'
+import { television } from './television.js?v=14'
+import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=14'
 import { recliner } from './lounge.js?v=11'
 import { habits } from './habits.js?v=11'
 import { tide } from './tide.js?v=11'
@@ -24,6 +24,54 @@ const nightAlt = '月光照进阁楼，屏幕的光映在蛋白脸上，它还�
 const cat = habits(targeted())
 const character = view.querySelector('.lounger')
 const pose = recliner(character)
+// Read a tiny swatch at the video's own timeupdate cadence. Let the existing
+// glasses mask and the hand animation carry the colours and rhythm of play.
+const tint = character.querySelector('#reflection rect')
+const sample = document.createElement('canvas')
+sample.width = 4
+sample.height = 2
+const swatch = sample.getContext('2d', {willReadFrequently: true})
+// Project the same colour onto the stand and floor. Move the light with the
+// painted TV when the layout changes, without reading back the full video.
+const spill = document.createElement('i')
+spill.className = 'screen-light'
+spill.setAttribute('aria-hidden', 'true')
+view.append(spill)
+function positionLight({ plan, scale, x, y }) {
+  const [, , [right, bottom], [left, front]] = plan.tv
+  const span = (right - left) * scale
+  Object.assign(spill.style, {
+    left: x + left * scale - span * .2 + 'px',
+    top: y + (bottom + front) / 2 * scale - span * .095 + 'px',
+    width: span * 1.4 + 'px', height: span * .55 + 'px',
+    transform: 'rotate(' + Math.atan2(bottom - front, right - left) + 'rad)',
+  })
+}
+let unreadable = false
+document.addEventListener('timeupdate', (ev) => {
+  const film = ev.target
+  if (!swatch || unreadable || !alive() || film.id !== 'tv-video' || film.paused || film.readyState < 2) return
+  try {
+    swatch.drawImage(film, 0, 0, 4, 2)
+    const values = swatch.getImageData(0, 0, 4, 2).data
+    const rgb = [0, 1, 2].map((i) => {
+      let v = 0
+      for (let j = i; j < values.length; j += 4) v += values[j]
+      return Math.min(255, Math.round(v * .19 + 25))
+    })
+    tint.style.fill = 'rgb(' + rgb.join(' ') + ')'
+    spill.style.color = tint.style.fill
+  } catch {
+    unreadable = true
+    tint.style.removeProperty('fill')
+  }
+}, true)
+window.addEventListener('loft:change', () => {
+  if (unreadable) sample.width = 4
+  unreadable = false
+  tint.style.removeProperty('fill')
+  spill.style.removeProperty('color')
+})
 let modal = !!document.querySelector('dialog[open]')
 let scene,
   visible = true,
@@ -131,6 +179,10 @@ function animate(now) {
   if (!alive()) return
   const elapsed = now - prev
   if (!prev || elapsed >= 1000 / (now < until ? 60 : 30) - 1.8) {
+    if (televisionBeat() && character.dataset.pose !== 'purr') {
+      cat.play()
+      until = now + 1080
+    }
     scene.render(cat.step(prev ? Math.min(elapsed / 1000, 0.082) : 0))
     prev = now
   }
@@ -190,6 +242,7 @@ function layout() {
   stop()
   const { clientWidth: w, clientHeight: h } = view
   const area = dimensions(view)
+  positionLight(area)
   const { plan, x, y, scale } = area
   const [l, t, k] = plan.cat
   Object.assign(character.style, {
@@ -302,6 +355,12 @@ const geometry = new ResizeObserver(resize)
 geometry.observe(view)
 geometry.observe(room)
 new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-motion', 'data-light'] })
+view.addEventListener('loft:repaint', () => scene?.render(cat.step(0), true))
+view.addEventListener('loft:cartridge', () => {
+  cat.play()
+  until = performance.now() + 1250
+  resume()
+})
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting
   if (!visible) cat.switchTo(targeted(), true)

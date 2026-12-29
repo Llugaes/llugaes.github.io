@@ -1,8 +1,9 @@
 import { fitCase } from './carpet.js?v=7'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=11'
-import { playmate } from './player.js?v=13'
-import { journalForGame } from './welcome.js?v=13'
+import { playmate } from './player.js?v=14'
+import { journalForGame } from './welcome.js?v=14'
 import { drawPrize } from './ticket.js'
+import { placeFurniture } from './furniture.js?v=14'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -29,7 +30,7 @@ function ready() {
     prepared = true
     const hint = document.createElement('link')
     hint.rel = 'prefetch'
-    hint.href = new URL('./game-journal/', location.href).href
+    hint.href = new URL('./game-journal/?embed=loft', location.href).href
     hint.as = 'document'
     document.head.append(hint)
   }
@@ -58,7 +59,7 @@ function ready() {
     ticket.querySelector('time').textContent = destination.date
       ? '写于 ' + destination.date.replaceAll('-', '.')
       : '游戏游历'
-    ticket.querySelector('a').href = destination.href
+    ticket.querySelector('a').href = destination.id ? '#written=' + destination.id : '#written'
     if (root.dataset.motion === 'on')
       ticket.querySelector('section').animate(
         [
@@ -76,6 +77,7 @@ function ready() {
   }
   ticket.querySelector('header button').onclick = () => ticket.close()
   ticket.querySelector('footer button').onclick = reprint
+  ticket.querySelector('footer a').onclick = () => ticket.close()
   ticket.addEventListener('click', (e) => {
     if (e.target === ticket) ticket.close()
   })
@@ -105,6 +107,7 @@ function ready() {
         h -= overlap
       }
       if (selector === '.today' && plan.w === plan.h && room.clientWidth < 465) top -= 14
+      if (selector === '.collection') left = Math.min(left, room.clientWidth - w)
       a.hidden =
         !(sunset.naturalWidth || moon.naturalWidth) ||
         h < 28 ||
@@ -127,6 +130,7 @@ function ready() {
     fit('.today', ...plan.calendar)
     calendar.style.setProperty('--unit', Math.max(31, area.scale * plan.calendar[2]) + 'px')
     fit('.stereo', ...hit.screen)
+    placeFurniture(area, view)
   }
   const geometry = new ResizeObserver(position)
   geometry.observe(view)
@@ -145,9 +149,9 @@ function ready() {
     ignoreClick = false
   // Opening the cover changes the channel to the owner's matching Steam
   // photograph. It stays on the glass during a drag, then the trailer resumes.
-  const photograph = box.dataset.photo
   let overCover = false
   function tune() {
+    const photograph = box.dataset.photo
     const interested = drag?.moved || overCover || box.matches(':focus-visible')
     if (interested && root.dataset.motion === 'on' && photograph)
       view.dataset.edition = photograph
@@ -160,6 +164,7 @@ function ready() {
       tune()
     })
   for (const type of ['focus', 'blur']) box.addEventListener(type, () => requestAnimationFrame(tune))
+  new MutationObserver(tune).observe(box, { attributes: true, attributeFilter: ['data-photo'] })
   new MutationObserver(tune).observe(root, { attributes: true, attributeFilter: ['data-motion'] })
   const cancel = () => {
     if (!drag) return
@@ -203,7 +208,9 @@ function ready() {
     cancel()
     if (deliver) {
       pad.click()
-      setTimeout(() => location.assign(box.href), 320)
+      setTimeout(() => {
+        if (!document.querySelector('dialog[open]')) box.click()
+      }, 320)
     }
   })
   box.addEventListener('click', (e) => {

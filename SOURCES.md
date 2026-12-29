@@ -22,10 +22,22 @@
 
 ## 电视与播放器
 
-电视使用 [Steam《空之轨迹 the 2nd》](https://store.steampowered.com/app/4225980/) 官方宣传片的 360p 独立视频轨，在画中静音播放。选片固定，与首页近期排行分开。配置位于 `docs/art-study-video-config.js`。本仓库不保存视频流分片。
+电视提供 21 个游戏频道。16 条 Steam 预告均直接读取独立视频轨。首台沿用 [Steam《空之轨迹 the 2nd》](https://store.steampowered.com/app/4225980/) 的官方预告，配置位于 `docs/art-study-video-config.js`。其余条目、商店链接与播放时间见 `docs/loft/programs.js`。本仓库不保存 Steam 视频流分片。
+
+以下片段来自站主自己的游戏录屏和直播回放。`docs/loft/replays/` 仅保存无声的 960×540、30 帧每秒的剪辑和对应封面。游戏图像及商标归各自权利人所有。
+
+| 片段 | 游戏 | 时长 |
+| --- | --- | --- |
+| blade | 影之刃零，直播回放中的花海与火场 | 32 秒 |
+| silk | 空洞骑士：丝之歌 | 22 秒 |
+| sora | 空之轨迹 the 1st 体验版 | 15.47 秒 |
+| sword | 鬼武者：剑之道（试玩版） | 22 秒 |
+| duel | 鬼武者：剑之道 | 18 秒 |
+
+手动选择 [B 站直播间](https://live.bilibili.com/724418) 时按需使用 B 站官方嵌入播放器，默认静音。对应[站主空间](https://space.bilibili.com/585942)。直播状态由 B 站提供。
 
 HLS.js 1.6.13 的代码与许可位于 `docs/assets/art-study/vendor/`，许可文件为 `HLS-LICENSE.txt`。
 
-画内与 `#tv` 共用同一个播放器。悬停地上的《空之轨迹 the 2nd》游戏盒时，电视临时显示本人公开截图 `docs/loft/frames/steam-3814504880.webp`。该图也是点播前的封面。视频不可用时，画中保留 `television.js` 绘制的飞行动画。
+画内与 `#tv` 共用同一个播放器。悬停地上的游戏盒时，电视临时显示对应游戏的截图或封面，移开后接着播放。默认画面为本人公开截图 `docs/loft/frames/steam-3814504880.webp`。画框和书架从游戏柜按编号取图。缺少可用图片时保留 `television.js` 绘制的飞行动画。
 
 本记录不声称取得额外的官方美术再授权，也不授予第三方素材的额外使用许可。

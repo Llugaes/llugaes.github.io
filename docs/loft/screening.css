@@ -1,0 +1,227 @@
+/* Television, box and hanging prints share the focal plane of the room. */
+[data-inside=box].loft-rooms-panel[open] { grid-template-rows: 1fr }
+[data-inside=box] .loft-panel-head {
+  position: absolute;
+  inset: 1.5svh 0 auto;
+  padding: 0;
+  height: 48px;
+  pointer-events: none;
+}
+[data-inside=box] .loft-panel-head h2 { display: none }
+[data-inside=box] .loft-panel-head button { pointer-events: auto }
+[data-inside=box][data-arrival=ready] .loft-panel-head { display:none }
+[data-inside=box] .loft-panel-body { width:100%; display:grid; place-items:center }
+.arriving { display:grid; gap:12px; justify-items:center; }
+.arriving > div { margin-bottom: 10px; height:min(33dvh, 48vw); aspect-ratio:.67; perspective:850px }
+.arriving .sleeve { transform: rotate(-6deg) rotateY(-11deg) }
+[data-motion=on] .arriving .sleeve { animation: unbox 1.9s ease-in-out infinite alternate }
+@keyframes unbox { to {transform: rotate(5deg) rotateY(24deg) translateY(-10px)} }
+.case-frame { position:absolute; inset:0; border:0; width:100%; height:100%; opacity:0; pointer-events:none; background:transparent; color-scheme:normal }
+[data-arrival=ready] .case-frame { opacity:1; pointer-events:auto }
+[data-arrival=ready] .arriving { visibility:hidden }
+[data-motion=on] .case-frame { transition: opacity .24s }
+[data-inside=tv].loft-rooms-panel::backdrop {
+  background: linear-gradient(98deg,#0c0f24cf,#0c0a19f0 83%), #090c2291;
+}
+.cinema {
+  height: calc(100% - 3.8svh);
+  width: min(92vw, 185svh, 1930px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(201px,18.7vw,352px);
+  grid-template-rows: minmax(0,1fr);
+  gap: 3vw;
+  align-items: center;
+}
+.screening-room {
+  min-width:0; min-height:0; max-height:100%; align-self:center;
+  display:flex; flex-direction:column;
+}
+.screening-room .credits, .cinema .loft-panel-tv-actions, .bili-links { flex:none }
+.cinema-screen {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  padding:clamp(6px,1vw,15px);
+  border-radius:12px;
+  background: linear-gradient(137deg,#46414a 0,#191a29 25%,#111322 67%,#262435);
+  box-shadow: 0 0 0 1px #080714, inset 0 1px #fff3cf6e, inset 0 -2px #57586b4a, 0 19px 35px #03040cbd,0 0 82px #665cca2e;
+}
+.cinema-screen::after { content: ''; position:absolute; width:6%; height:2px; background:#e8dbbc71; border-radius:4px; bottom:4px; left:47% }
+.cinema-screen :is(video,iframe,.still-program) {
+  display:block;
+  min-height:0;
+  width:100%;
+  height:auto;
+  aspect-ratio:16/9;
+  border:0;
+  background:#080918;
+  object-fit:contain;
+  border-radius:3px;
+}
+.cinema .loft-panel-tv-actions {
+  display:flex; align-items:center; justify-content:space-between;
+  margin:0; gap: 1.5vw; padding:11px 10px 1px;
+  flex-wrap:nowrap; gap:13px;
+}
+.cinema .loft-panel-tv-actions button {
+  background:#fbd28f;
+  font-size:13px;
+  color:#231925;
+  min-height:34px;
+  min-width:70px;
+  white-space:nowrap;
+  padding:4px 12px;
+}
+.cinema .loft-panel-tv-actions input {
+  min-width:48px;
+  accent-color:#ffd189;
+  cursor:pointer;
+}
+.cinema .loft-panel-tv-actions span { max-width: 45%; line-height:1.42; color:#d6d5e2; font-size:13px }
+.cinema .credits { display:flex; gap:24px; align-items:center; justify-content:space-between; margin-top:clamp(14px,3svh,36px); min-width:0 }
+.cinema .credits small { font-size:13px; letter-spacing:.1em; color:#ffd592 }
+.cinema .credits h3 { font:600 clamp(22px,2.5vw,43px)/1.32 var(--display); margin:4px 0; }
+.show-links { display:flex; flex-wrap:wrap; justify-content:end; gap:6px 16px; max-width:50% }
+.show-links a { font-size:14px; padding-block:5px; white-space:nowrap }
+.show-links a:hover { text-decoration:underline }
+.bili-links { display:flex; align-items:center; justify-content:center; gap:12px; padding-top:12px }
+.bili-links :is(.gold,a.outline) { min-height:36px; padding:6px 15px; font-size:13px }
+.dial {
+  min-width:0; min-height:0; height:100%;
+  display:grid; grid-template-rows:auto auto minmax(0,1fr);
+  gap:15px;
+}
+.dial-top { display:flex; align-items:center; justify-content:space-between; gap:4px }
+.dial .dial-top [data-cycle] { flex:1; padding-inline:4px; border:0; border-radius:0; font:600 14px/1.4 var(--body) }
+.dial-top [data-cycle]::before { content:'↻'; display:inline-block; margin-right:6px; vertical-align:middle; font-size:20px }
+.dial [data-cycle][aria-pressed=false] { color:#d6c9be }
+.dial button:hover { background-color:#e0e4ff17 }
+.bili-station { font-size:14px; color:#e2f7ff; background:#4fa5c927; border: 1px solid #a8e0f847; border-radius:5px; min-height:40px; white-space:nowrap; }
+.bili-station[aria-pressed=true] { border-color:#9adfff; background:#4283ad4f }
+.bili-station svg { display:inline-block; vertical-align:-4px; width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; margin-right:5px }
+.reel-slot {
+  position:relative;
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  padding:6px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  align-content:start;
+  scrollbar-width:thin;
+  scrollbar-color:#d7be834d transparent;
+}
+.reel-slot button {
+  display:block;
+  position:relative;
+  min-width:0;
+  width:calc(50% - 7px);
+  flex:none;
+  aspect-ratio:2/3;
+  border-radius:4px;
+  overflow:hidden;
+  background:#26293b;
+  box-shadow:0 5px 15px #02051d77;
+  opacity:.73;
+  transition:transform .22s,opacity .22s;
+}
+.reel-slot button:hover { opacity:1; transform: translateY(-3px) }
+.reel-slot button[aria-pressed=true] { opacity:1; box-shadow:0 0 0 2px #10182b,0 0 0 4px #ffcb81 }
+.reel-slot img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.reel-slot i,.reel-slot b {
+  position:absolute; padding:3px 6px;
+  font:600 clamp(10px,.87vw,14px)/1.35 var(--body);
+  color:var(--cream); background:#101124e8; border-radius:2px;
+}
+.reel-slot b { bottom:5px; right:5px; background:#211f37e8 }
+.reel-slot i { top:0; left:0; font-variant-numeric:tabular-nums }
+.reel-slot [aria-pressed=true] i { color:#1c1630; background:#ffd581 }
+.reel-slot [data-personal] b { color:#1c1630; background:#ffdda8 }
+.loft-rooms-panel .portrait-wall {
+  width: min(92vw, 1200px);
+  margin:0 auto;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:clamp(13px, 3svh, 34px);
+  padding-bottom:3svh;
+}
+.portrait-wall > a {
+  position:relative;
+  display:block;
+  padding: 9px;
+  background:#fff1d8;
+  border: 9px ridge #9e6543;
+  box-shadow:0 0 0 2px #321914, 0 12px 33px #0008;
+}
+.portrait-wall a img {
+  width:auto; height:auto;
+  max-width: min(81vw,1100px); max-height:60dvh;
+  object-fit:contain;
+}
+.portrait-wall h3 { font-size:clamp(18px,2vw,28px); color: var(--cream) }
+.portrait-wall figcaption { margin:0; color:var(--cream); line-height:1.5 }
+.portrait-wall p { margin:.15em 0 }
+@media (min-aspect-ratio:2/1) {
+  .cinema { width:min(90vw, 176svh) }
+  .cinema .credits h3 { font-size:24px }
+  .cinema .credits { gap:4px }
+}
+@media (max-aspect-ratio: 11/10), (max-width:760px) and (min-height:530px) {
+  .cinema { display:flex; flex-direction:column; justify-content:center; align-items:stretch; width:92%; max-width:106svh; gap:clamp(12px,3svh,30px) }
+  .cinema .credits { flex-direction:column; align-items:start; gap:0; margin-top:2svh }
+  .cinema .credits h3 { font-size: clamp(18px, 4.7vw, 30px) }
+  .cinema .credits small { font-size:12px; letter-spacing:.025em }
+  .show-links { justify-content:start; gap:4px 15px; max-width:100% }
+  .show-links a { font-size:13px }
+  .screening-room { width:100% }
+  .dial { flex:none; max-height:34%; height:auto; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr); gap:9px 17px }
+  .dial-top { grid-row:1; grid-column:1 }
+  .dial .bili-station { min-height:33px; font-size:13px; padding-inline:10px }
+  .dial .dial-top [data-cycle] { font-size:12px }
+  .reel-slot { grid-column:1 / -1; flex-wrap:nowrap; gap:11px; max-height:clamp(100px,23svh,246px); height: min(39vw,23svh); min-height:0; overflow-y:hidden }
+  .reel-slot button { width:auto; height:100%; min-width:0 }
+}
+@media (max-width:540px), (max-height:580px) {
+  .cinema .loft-panel-tv-actions { gap:7px; flex-wrap:wrap; padding:8px 3px 4px }
+  .cinema .loft-panel-tv-actions button { min-height:30px; padding:4px 8px; min-width:54px; font-size:12px }
+  .cinema .loft-panel-tv-actions span { font-size:11px }
+  .cinema .loft-panel-tv-actions input { flex:1 1 64px }
+  .dial .bili-station { min-height:33px; font-size:12px }
+  .dial-top button { min-width:29px; height:30px }
+  .portrait-wall a img { max-height:51dvh }
+  .portrait-wall .book-edges { font-size:12px; gap:2px 10px }
+  .portrait-wall figcaption :is(a, button) { min-height:28px }
+}
+@media (max-height:660px) and (min-aspect-ratio: 11/10) {
+  .cinema { grid-template-columns:minmax(0,1fr) 154px; width:min(93vw, 157dvh); gap:16px; height:98%; }
+  .cinema .credits { display:block; margin-top:6px }
+  .cinema .credits h3 { font-size:15px; display:inline; margin-left:8px }
+  .cinema .credits small { font-size:11px; letter-spacing:0 }
+  .cinema .credits div { line-height:1.22 }
+  .show-links { max-width:none; justify-content:start; gap:2px 9px }
+  .show-links a { font-size:11px; padding-block:3px }
+  .dial { gap:6px }
+  .dial .dial-top [data-cycle] { font-size:12px }
+  .reel-slot { gap:9px }
+  .cinema-screen { padding:4px }
+  .cinema .loft-panel-tv-actions { padding:5px 3px }
+  .cinema-screen::after { display:none }
+  .loft-rooms-panel .portrait-wall { flex-direction:row; }
+  .portrait-wall a img { max-width:48vw; max-height:65dvh }
+}
+@media (max-height:620px) and (max-aspect-ratio:11/10) {
+  .cinema { gap:9px; height:98% }
+  .cinema .credits { margin-top:7px; line-height:1.28 }
+  .cinema .credits small { font-size:11px }
+  .cinema .credits h3 { font-size:15px; line-height:1.24 }
+  .show-links { gap:1px 10px }
+  .show-links a { padding-block:3px; font-size:12px }
+  .dial { max-height:31%; gap:6px 12px }
+  .reel-slot { height:18svh }
+  .bili-links :is(.gold,a.outline) { padding-inline:9px; font-size:12px }
+}

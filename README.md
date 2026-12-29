@@ -2,25 +2,28 @@
 
 [首页](https://llugaes.github.io/)　[蛋白动作册](https://llugaes.github.io/player.html)　[游戏柜](https://llugaes.github.io/game-journal/)　[游历](https://llugaes.github.io/game-journal/#journey)　[相册](https://llugaes.github.io/game-journal/#album)
 
-首页的书架、列车、挂画和电视都能点。画里的台灯与游戏柜共用开关灯设置。原来的 `/#room=games` 等房间链接继续有效。微信小程序和公众号在 [关于](https://llugaes.github.io/#about) 里，支持复制名称后在微信搜索。
+从[客厅看《影之刃零》直播回放](https://llugaes.github.io/?motion=on&play=steam-4115450)，或[从书架上抽出同一盒](https://llugaes.github.io/#shelf=steam-4115450)。电视、挂画、地毯上的盒子和蛋白的手柄会跟着换。点台灯切换昼夜，设置与游戏柜共用。
+
+首页直接在房间里打开[游戏柜](https://llugaes.github.io/#shelf)、[游历](https://llugaes.github.io/#written)、[相册](https://llugaes.github.io/#frames)、[最近在玩](https://llugaes.github.io/#playing)、[小程序](https://llugaes.github.io/#calendar)和[公众号](https://llugaes.github.io/#about)。可以逐层返回，也可以直接回客厅。旧的 `/#room=games` 等链接继续有效。脚本不可用时，原有的文章、截图和外部链接仍可阅读。
 
 [直接开启动画](https://llugaes.github.io/?motion=on)。如果系统开启了「减少动态效果」，第一次进首页会先显示静止画面。点右下角的「开启动画」，海湾、蛋白和电视就会一起动起来。浏览器允许保存网站数据时，下次打开普通首页也会记住选择。随时可以在同一位置暂停。
 
 ## 屋里有什么
 
 - 蛋白戴着墨镜倚在蓝沙发上，左右爪随机按键。摸摸头，它会抬头蹭一下。按手柄，它会前倾连按。点台灯或右上角的月亮，夕阳渐渐落下，窗外亮起星光，蛋白还在玩。右下角可以暂停背景，离开首屏或切到后台时自动暂停。
-- 点地上的盒子，或者把它拖给蛋白，直接打开[立体游戏盒](https://llugaes.github.io/game-journal/#game=steam-4225980&inspect=open)。书架通往游戏柜。咖啡杯带你翻到最近写的游历。墙上挂着《空之轨迹 the 2nd》的[竖版海报](https://llugaes.github.io/#poster)，点开能看大图，也能直接去看预告片。
+- 点地上的盒子，或者把它拖给蛋白，直接打开[立体游戏盒](https://llugaes.github.io/#box=steam-4115450)。旋转封面、开合盒盖、抽出夹页，取出光盘或卡带后点「放进主机」。没有录屏或预告的游戏会放映对应截图或封面。
+- 书架和电视下的主机都能打开柜子。桌面端六个盒脊分别对应六款游戏。点一盒拿到手里，再点一次打开。可以筛平台和内容、搜正文、抽一盒，也可以用滚轮或滑动翻架。咖啡杯打开游历，地毯上的一摞盒子打开最近在玩的记录。
 - 点窗外的轨道，拿一张海湾慢车票。车票上印着一款写过评测的游戏。可以换一站，也可以直接去读。只有本地快照时打开相应的游戏盒。
 - 在桌面浏览器里移动鼠标，小蛋白会朝八个方向走、跑、停下。左键拍爪，右键抬爪，中键双爪扑下，滚轮按方向翻身，滚到一半反向会沿当前姿势减速回滚。可点击的地方有一颗小星星标记落点。画里空白处按住 Shift 再点右键可打开浏览器菜单。
-- 点书架上的日期，翻到[蛋白单机日历](https://llugaes.github.io/#calendar)。把鼠标移到地上的盒子，电视会切到这款游戏的 Steam 截图。移开后回到刚才的进度。
-- 画里的电视静音循环播放 Steam 官方预告片。点屏幕放大，可暂停、拖动进度或回到开头。按 Esc 缩回电视。省流量或背景暂停时可以手动点播。网络不可用时，电视里会有一架红色小飞机飞过海湾。
+- 点书架上的日期可复制「蛋白单机日历」，在微信搜索。点电视下的一排游戏或上方的「相册」，翻看图说，把喜欢的截图挂到墙上。挂画后自动切成单片循环，想继续换片时把电视调回「自动连播」。
+- [电视](https://llugaes.github.io/#tv)有 5 段本人实录和 16 条 Steam 预告，涵盖 20 款游戏。默认从《空之轨迹 the 2nd》开始。鼠标移到画面上可滚轮换台，触屏可横滑。点屏幕放大，支持暂停、拖进度和方向键换台。按 Esc 缩回客厅。只有点「B 站直播间」才会加载官方播放器，可以随时返回原来的片段。
 - 画面右下角的猫头切换普通指针和蛋白鼠标。触屏保留原生手势。输入框、评测正文、立体展示和大图弹窗使用普通指针。开启首页动画时会保留你单独为鼠标做的选择。按 Tab 也能在页面上的交互点之间移动。
 
 ## 动画制作
 
 横屏、方屏和竖屏共用 `docs/loft/window.js` 的动画时钟和 `compositions.js` 的投影坐标。墨镜蛋白是首页内的分层 SVG，`lounge.js` 复用 `art-study-room-motion.js` 的随机按键动作，分别驱动头部、双臂、手指、手柄和镜片反光。`habits.js` 协调昼夜、列车和摸头反应。`outdoors.js` 和 `tide.js` 绘制云、星月、水面、列车、飞鸟、渡船、蒸汽与浮尘。更换插画后，检查三种画幅下的手柄、墨镜、电视、挂画、灯和车票入口。
 
-`trailer.js` 在画内与放大窗口共用一个视频元素。电视从 32 秒开始循环播放，打开窗口可从头看。`television.js` 用同一组四角坐标和植物遮罩绘制断网时的飞行画面。换片前确认 `docs/art-study-video-config.js` 仍指向独立视频轨，核对竖版挂画、游戏盒和截图是否属于同一款游戏。
+`trailer.js` 在画内与放大窗口共用一个静音视频元素。`programs.js` 按游戏编号关联选片、起播时间和手柄连按时刻。同一游戏有两种片源时，书架优先实录，电视保留选中的频道。默认预告从 32 秒起播。Steam 连接失败且开启连播时，客厅会尝试站内实录。省流量和背景暂停时可以手动点播。电视使用同一组四角坐标和植物遮罩，屏幕颜色同步映到墨镜和电视柜。
 
 鼠标默认使用 `coat.js` 在 Canvas 中实时绘制三维关节和曲线，`tabby.js` 定义动作、骨架和翻滚轴线，`sprites.js` 负责模型与 WebP 备用路径，`player.js` 响应鼠标。动作册可以切方向、看骨骼、点击画格和逐帧检查。首页不依赖 WebGL。首包 `first.webp` 在切换鼠标前一次备好三键、走跑、翻滚和拖盒的关键帧，`roll-loop.webp` 保证断网降级时跨圈收身，后续图集加载时仍可操作。
 
@@ -44,7 +47,15 @@ node --test scripts/*.test.mjs
 python -m http.server 8000 --directory docs
 ```
 
-检查首页动效时，安装 Playwright 及 Chromium，保持本地预览运行，在另一个终端执行 `node scripts/check-motion.mjs`。也可运行 `node scripts/check-motion.mjs https://llugaes.github.io/` 复查公开页面。脚本先沿用系统设置，再分别检查减少动态和正常播放。它会比较海面像素、手柄位置和视频解码帧，验证开启、暂停、刷新和直达链接。视频检查需要能访问 Steam。
+安装 Playwright 及 Chromium 后，在本地预览运行时执行 `node scripts/check-motion.mjs`。脚本先沿用系统设置，再分别检查减少动态和正常播放。它会比较海面像素、手柄位置和视频解码帧。完整开盒需要在同一来源的 `/game-journal/` 下提供游戏柜构建产物。下面的命令检查公开部署，Python 脚本使用 Python 版 Playwright。可加 `--evidence 目录` 保存截图，`--tune-all` 需要能访问 Steam。
+
+```sh
+node scripts/check-motion.mjs https://llugaes.github.io/
+python scripts/check-loft.py https://llugaes.github.io/ --tune-all
+python scripts/cursor.browser.py --browser chromium
+python scripts/cursor.browser.py --browser firefox
+python scripts/cursor.browser.py --fallback
+```
 
 修改选片或更新静态后备内容时，在两个来源仓库完成构建后运行以下命令。两个参数分别指向游戏柜公开目录和 GitHub 主页仓库。生产站的实时读取独立于这步操作。
 

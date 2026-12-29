@@ -34,6 +34,18 @@ const gate = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t))
 const blend = (a, b, q) => a.map((v, i) => mix(v, b[i], q))
 const curved = (a, b, c, d, t) =>
   blend(blend(blend(a, b, t), blend(b, c, t), t), blend(blend(b, c, t), blend(c, d, t), t), t)
+const rotateX = ([x, y, z], angle) =>
+  [x, y * cos(angle) + z * sin(angle), z * cos(angle) - y * sin(angle)]
+export const rotateYaw = ([x, y, z], angle) =>
+  [x * cos(angle) + z * sin(angle), y, z * cos(angle) - x * sin(angle)]
+const rotateZ = ([x, y, z], angle) =>
+  [x * cos(angle) - y * sin(angle), x * sin(angle) + y * cos(angle), z]
+const turnHead = (point, nod, tilt, twist) => rotateYaw(rotateX(rotateZ(point, tilt), nod), twist)
+export function headAxes([yaw, arc, tiltBody, nod, tilt, twist]) {
+  return [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((axis) =>
+    rotateYaw(rotateZ(rotateX(turnHead(axis, nod, tilt, twist), -arc), tiltBody), yaw)
+  )
+}
 // A left jab and a high right swat have different timing. Render those from
 // both sides to keep the same paw active even when the cat turns around.
 export const viewsFor = (name) => (name === 'left' || name === 'right' ? 8 : 5)
@@ -55,14 +67,26 @@ export function tumble(delta) {
     distance = 0,
     direction = Math.sign(delta) || 1
   let velocity = direction,
+    offset = 0,
+    blendTime = 0,
+    blendLeft = 0,
     landing = direction
+  const remainingTurn = () => (landing - position) * direction
+  const keptShape = () => remainingTurn() + offset * (blendTime ? smooth(0, blendTime, blendLeft) : 0)
   function input(dy) {
     const sign = Math.sign(dy)
     if (!sign) return
+    const shape = keptShape()
     if (sign !== direction) {
       direction = sign
       landing = direction * Math.ceil(position * direction + 0.21)
-    } else if ((landing - position) * direction < 0.52) landing += direction
+    } else if (remainingTurn() < 0.52) landing += direction
+    else return
+    // Wheel input changes the landing immediately. Keep the same tuck and
+    // pitch until the cat has had a few frames to settle into the new arc.
+    const remaining = remainingTurn()
+    offset = shape - remaining
+    blendLeft = blendTime = Math.min(0.13, remaining * clips.roll[1] * 0.8)
   }
   function step(dt) {
     const previous = velocity
@@ -70,13 +94,13 @@ export function tumble(delta) {
     const travel = (direction * dt + (previous - velocity) / 40) / clips.roll[1]
     position += travel
     distance += Math.abs(travel)
-    const remaining = (landing - position) * direction
-    const done = remaining <= 1e-7
+    blendLeft = Math.max(0, blendLeft - dt)
+    const done = remainingTurn() <= 1e-7
     const at = done ? +(direction > 0) : position - Math.floor(position)
     return {
       at: position === 0 && !distance && direction < 0 ? 1 : at,
       windup: distance,
-      remaining: Math.max(0, remaining),
+      remaining: done ? 0 : Math.max(0, keptShape()),
       done,
     }
   }
@@ -250,8 +274,9 @@ export function rig(name, frame, dir = 0, phase = {}) {
   p3 = blend(p3, [0.317, 0.338, 0.217 + sin(a) * 0.042], tail)
   for (let i = 0; i < 12; i++) pts.push(curved(p0, p1, p2, p3, i / 11))
   const ear = gate(t, 0.565, 0.632, 0.647, 0.73) * (1 - gait) * (1 - ball) + ball * 0.66
+  const heading = (dir * PI) / 4
   const yaw =
-    ((dir * PI) / 4) * (1 - high * (both ? 0.19 : 0.15)) +
+    heading - (phase.periodic ? Math.asin(sin(heading)) : heading) * high * (both ? 0.19 : 0.15) +
     spin * tau +
     (name === 'purr' ? tau * smooth(0, 0.99, t) : 0)
   const nod =
@@ -273,27 +298,19 @@ export function rig(name, frame, dir = 0, phase = {}) {
     -(0.465 + 0.085 * (1 - gait) + 0.035 * tuck) * sin((dir * PI) / 4) * (1 - 0.47 * high) +
     0.07 * sin(a) * (1 - gait) +
     0.38 * sleep
-  const headTurn = (p) => {
-    let [x, y, z] = p
-    ;[x, y] = [x * cos(tilt) - y * sin(tilt), x * sin(tilt) + y * cos(tilt)]
-    ;[y, z] = [y * cos(nod) + z * sin(nod), -y * sin(nod) + z * cos(nod)]
-    return [x * cos(twist) + z * sin(twist), y, z * cos(twist) - x * sin(twist)]
-  }
   for (const s of [-1, 1])
-    pts.push(headTurn([s * (0.476 + 0.057 * ear), 0.763 - 0.133 * ear, -0.027]).map((v, i) => v + head[i]))
+    pts.push(turnHead([s * (0.476 + 0.057 * ear), 0.763 - 0.133 * ear, -0.027], nod, tilt, twist)
+      .map((v, i) => v + head[i]))
   const turnAngle = flop * 1.61
   const spinCenter = 0.687
   const arc = pitch * roll
   const bounce = 0.114 * ball * Math.sin(PI * t) ** 2
   const jump = bounce - flop * 0.19
-  const orient = ([x, y, z], point = true) => {
-    const cy = point ? spinCenter : 0
+  const orient = ([x, y, z]) => {
     // Rotate in the sagittal plane before choosing the camera azimuth.
-    const ahead = z * cos(arc) + (y - cy) * sin(arc)
-    const lift = (y - cy) * cos(arc) - z * sin(arc)
-    const ax = x * cos(turnAngle) - lift * sin(turnAngle)
-    const ay = x * sin(turnAngle) + lift * cos(turnAngle) + cy + (point ? jump : 0)
-    return [ax * cos(yaw) + ahead * sin(yaw), ay, ahead * cos(yaw) - ax * sin(yaw)]
+    const point = rotateZ(rotateX([x, y - spinCenter, z], -arc), turnAngle)
+    point[1] += spinCenter + jump
+    return rotateYaw(point, yaw)
   }
   const blink = gait || hit ? 0 : gate(t, 0.59, 0.62, 0.637, 0.68)
   const lid = max(
@@ -306,25 +323,22 @@ export function rig(name, frame, dir = 0, phase = {}) {
   )
   const open = name === 'call' ? gate(t, 0, 0.31, 0.56, 0.96) : 0.36 * run + 0.72 * high
   const points = pts.map((p) => orient(p))
-  const axes = [
-    [1, 0, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-  ].map((v) => orient(headTurn(v), false))
-  return { points, axes, lid, open, ear, ball, flop, yaw, arc, crouch: sleep, high, swat, gait, sit }
+  const angles = [yaw, arc, turnAngle, nod, tilt, twist]
+  return { points, axes: headAxes(angles), angles, lid, open, ear, ball, flop, yaw, arc, crouch: sleep, high, swat, gait, sit }
 }
 // The sprite is centred on its body, while the pointer is anchored to a toe.
 // For a pounce, the two paws enclose the point, so use their midpoint.
 const targets = new Map()
-export function contactPoint(key, dir) {
+export function contactPoint(key, dir, at, periodic = false) {
   const token = key + '/' + dir
-  if (!targets.has(token)) {
-    const { points } = rig(key, impactFrame[key], dir)
-    const toe = key === 'both' ? blend(points[7], points[11], 0.5) : points[key === 'right' ? 11 : 7]
-    const [x, y] = project(toe)
-    targets.set(token, [x - 0.5, y - 0.5])
-  }
-  return targets.get(token)
+  const cache = Number.isInteger(dir) && at === undefined && !periodic
+  if (cache && targets.has(token)) return targets.get(token)
+  const { points } = rig(key, impactFrame[key], dir, { at, periodic })
+  const toe = key === 'both' ? blend(points[7], points[11], 0.5) : points[key === 'right' ? 11 : 7]
+  const [x, y] = project(toe)
+  const anchor = [x - 0.5, y - 0.5]
+  if (cache) targets.set(token, anchor)
+  return anchor
 }
 
 export function project([x, y, z]) {

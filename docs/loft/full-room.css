@@ -19,6 +19,11 @@
   filter: drop-shadow(0 1px 4px #1118329c);
 }
 .vista {
+  /* A triple click on empty sky can select an invisible line break and tint
+     only the image below the canvases. Never select the painted layers. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   --picture-h: min(100%, 57.3vw);
   --picture-w: min(100%, 198svh);
   --gutter: max(5.4vw, 50% - 88svh);
@@ -30,6 +35,13 @@
   height: 100vh;
   height: 100svh;
   min-height: 320px;
+}
+.vista ::selection,
+.vista::selection {
+  background-color: transparent;
+}
+.vista img {
+  -webkit-user-drag: none;
 }
 .vista .panorama,
 .vista::after,

@@ -1,5 +1,5 @@
 import { fetchLiveJournal, loadFallbackJournal } from '../content.js'
-import { playerHTML, postsHTML, nowURL, checkActivity } from './feed.mjs'
+import { playerHTML, postsHTML, nowURL, checkActivity } from './feed.mjs?v=14'
 
 const $ = (selector) => document.querySelector(selector)
 let storage
@@ -59,6 +59,8 @@ function decorate(node) {
 }
 let games = []
 let library = null
+let loading = true
+export const loadingLibrary = () => loading
 export function journalForGame() {
   return library
 }
@@ -75,6 +77,7 @@ function render(snapshot) {
   games = snapshot.games
   library = snapshot
   source = snapshot.mode
+  window.dispatchEvent(new Event('loft:library'))
   if (!$('#entries').contains(document.activeElement) && games.some((g) => g.authoredDate)) {
     $('#entries').innerHTML = postsHTML(games, staticCovers)
     decorate($('#entries'))
@@ -91,15 +94,20 @@ online.then((now) => {
   activity = now
   drawLive()
 })
-loadFallbackJournal(fetch, storage)
-  .then(render)
-  .catch(() => {})
-fetchLiveJournal(fetch, storage)
-  .then(render)
-  .catch(() => {
+const controllerSnapshot = new AbortController()
+const snapshotTimeout = setTimeout(() => controllerSnapshot.abort(), 5600)
+Promise.allSettled([
+  loadFallbackJournal((url) => fetch(url, { signal: controllerSnapshot.signal }), storage)
+    .then(render)
+    .finally(() => clearTimeout(snapshotTimeout)),
+  fetchLiveJournal(fetch, storage).then(render).catch(() => {
     $('#feed-note').hidden = false
     $('#feed-note').textContent = '暂时连不上游戏柜，显示上次保存的记录。'
-  })
+  }),
+]).then(() => {
+  loading = false
+  if (source !== 'live') window.dispatchEvent(new Event('loft:library'))
+})
 
 const reel = $('.reel'),
   slides = [...reel.children]

@@ -7,6 +7,12 @@
   <meta name="description" content="代码不一定自己写，游戏一定得自己打！Llugaes 的游戏柜、游历、Steam 评测、截图和蛋白单机日历。">
   <meta property="og:image" content="https://llugaes.github.io/loft/bay/day.webp">
   <title>蛋白的游戏快乐屋 · Llugaes</title>
+  <script>
+    // Keep below-room fallback images lazy while the deferred modules load.
+    // Restore the ordinary document even when a module fails.
+    document.documentElement.dataset.entering = ''
+    document.addEventListener('DOMContentLoaded', () => { delete document.documentElement.dataset.entering }, { once: true })
+  </script>
   <script id="loft-pointer">
     // Keep only the latest mouse position while the companion module loads.
     if (matchMedia('(any-pointer: fine) and (forced-colors: none)').matches) {
@@ -34,19 +40,23 @@
   <link rel="stylesheet" href="./loft/shared.css?v=13">
   <link rel="stylesheet" href="./loft/welcome.css?v=13">
   <link rel="stylesheet" href="./loft/room.css?v=13">
-  <link rel="stylesheet" href="./loft/full-room.css?v=13">
+  <link rel="stylesheet" href="./loft/full-room.css?v=14">
   <link rel="preload" href="./loft/bay/danbai-shades.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="./loft/rooms-panel.css?v=11">
+  <link rel="stylesheet" href="./loft/rooms-panel.css?v=14">
   <link rel="stylesheet" href="./loft/paws.css?v=4">
-  <link rel="modulepreload" href="./loft/player.js?v=13">
-  <link rel="modulepreload" href="./loft/sprites.js?v=11">
+  <link rel="stylesheet" href="./loft/objects.css?v=14">
+  <link rel="stylesheet" href="./loft/inside.css?v=14">
+  <link rel="stylesheet" href="./loft/screening.css?v=14">
+  <link rel="stylesheet" href="./loft/memories.css?v=14">
+  <link rel="modulepreload" href="./loft/player.js?v=14">
+  <link rel="modulepreload" href="./loft/sprites.js?v=12">
   <link rel="modulepreload" href="./loft/arrival.js?v=7">
-  <link rel="modulepreload" href="./loft/coat.js?v=11" media="(any-pointer:fine) and (forced-colors:none)">
-  <script type="module" src="./loft/rooms-panel.js?v=13"></script>
+  <link rel="modulepreload" href="./loft/coat.js?v=12" media="(any-pointer:fine) and (forced-colors:none)">
+  <script type="module" src="./loft/rooms-panel.js?v=14"></script>
   <script src="./loft/light.js?v=13"></script>
-  <script type="module" src="./loft/welcome.js?v=13"></script>
-  <script type="module" src="./loft/window.js?v=13"></script>
-  <script type="module" src="./loft/room.js?v=13"></script>
+  <script type="module" src="./loft/welcome.js?v=14"></script>
+  <script type="module" src="./loft/window.js?v=14"></script>
+  <script type="module" src="./loft/room.js?v=14"></script>
 </head>
 <body>
   <header class="mast over">
@@ -66,7 +76,7 @@
     </div>
   </header>
   <main>
-    <section class="vista">
+    <section class="vista" aria-label="海湾客厅">
       <div class="panorama">
         <div class="still">
           <picture>
@@ -150,7 +160,7 @@
           </div>
         </div>
       </div>
-      <a class="below" href="#playing" aria-label="向下看最近在玩"><span>最近在玩</span><svg viewBox="0 0 30 12" aria-hidden="true"><path d="m2 2 13 7 13-7"/></svg></a>
+      <a class="below" href="#playing" aria-label="查看最近在玩"><span>最近在玩</span><svg viewBox="0 0 30 12" aria-hidden="true"><path d="m2 2 13 7 13-7"/></svg></a>
       <button type="button" class="scene-touch" data-lamp hidden aria-label="关灯，切换至深色"></button>
       <button type="button" class="scene-touch" data-pet hidden aria-label="摸摸蛋白"></button>
       <button type="button" class="scene-touch" data-pad hidden aria-label="帮蛋白按一下手柄"></button>
@@ -183,17 +193,17 @@
           <a class="text-link" href="https://github.com/Llugaes/Llugaes/blob/main/docs/ACTIVITY.md">完整记录 <svg class="ico" aria-hidden="true"><use href="./loft/icons.svg#out"/></svg></a>
         </div>
         <div id="now"><!--NOW--><div class="now-shelf"><a class="now-game" href="https://store.steampowered.com/app/2916700/" data-key="steam-2916700" title="进击的巨人3 · 去 Steam 商店">
-        <div class="now-art"><span>进击的巨人3</span><img alt="" width="460" height="215" src="./loft/playing/steam-2916700.jpg" decoding="async"></div>
+        <div class="now-art"><span>进击的巨人3</span><img alt="" width="460" height="215" src="./loft/playing/steam-2916700.jpg" loading="lazy" decoding="async"></div>
         <div class="now-body"><h3>进击的巨人3</h3><div class="now-data">
           <span>Steam</span><strong>18.6 小时</strong>
         </div></div></a>
 <a class="now-game" href="https://llugaes.github.io/game-journal/#game=steam-3681010" data-key="steam-3681010" title="仁王3 · 打开游戏盒">
-        <div class="now-art"><span>仁王3</span><img alt="" width="460" height="215" src="./loft/playing/steam-3681010.jpg" decoding="async"></div>
+        <div class="now-art"><span>仁王3</span><img alt="" width="460" height="215" src="./loft/playing/steam-3681010.jpg" loading="lazy" decoding="async"></div>
         <div class="now-body"><h3>仁王3</h3><div class="now-data">
           <span>Steam</span><strong>13.3 小时</strong>
         </div></div></a>
 <a class="now-game" href="https://llugaes.github.io/game-journal/#game=switch-0100ff500e34a000" data-key="switch-0100ff500e34a000" title="异度神剑：终极版（Switch 2 版） · 打开游戏盒">
-        <div class="now-art"><span>异度神剑：终极版（Switch 2 版）</span><img alt="" width="460" height="215" src="./loft/playing/switch-0100ff500e34a000.jpg" decoding="async"></div>
+        <div class="now-art"><span>异度神剑：终极版（Switch 2 版）</span><img alt="" width="460" height="215" src="./loft/playing/switch-0100ff500e34a000.jpg" loading="lazy" decoding="async"></div>
         <div class="now-body"><h3>异度神剑：终极版（Switch 2 版）</h3><div class="now-data">
           <span>Switch 2 · 部分记录</span><strong>2.3 小时</strong>
         </div></div></a></div>
@@ -334,7 +344,7 @@
         <p><time></time><span>单程　·　靠窗</span></p>
         <img class="ticket-mark" src="./loft/bay/danbai-mark.webp" alt="">
       </section>
-      <footer><button type="button">换一站</button><a href="./game-journal/#journey">出发 ↗</a></footer>
+      <footer><button type="button">换一站</button><a href="./game-journal/#journey">出发 →</a></footer>
     </div>
   </dialog>
 </body>

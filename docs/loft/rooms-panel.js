@@ -7,12 +7,26 @@ import {
   latestAuthoredEntries,
   JOURNAL_BASE,
 } from '../content.js'
-import { TV_CONFIG } from '../art-study-video-config.js?v=11'
-import { enlargeTelevision } from './trailer.js?v=13'
+import { routing, art } from './collection.js?v=14'
+import { exhibit, lookup } from './furniture.js?v=14'
+import { shelf } from './shelf.js?v=14'
+import { screening, framed, inspect } from './watch.js?v=14'
+import { journal as notebook, album, desk } from './memories.js?v=14'
 
+const interiors = {
+  shelf: ['游戏柜', shelf, '.collection'],
+  box: ['立体游戏盒', inspect, '.floor-case'],
+  written: ['游戏游历', notebook, '.tea'],
+  frames: ['游戏相册', album, '.camera-roll'],
+  playing: ['最近在玩', desk, '.floor-case'],
+  calendar: ['蛋白单机日历', desk, '.today'],
+  about: ['关于我', desk, '.welcome h1'],
+  tv: ['客厅电视', screening, '.stereo'],
+  poster: ['墙上的画', framed, '.framed'],
+}
 export function panelRoute(hash) {
-  if (hash === '#poster') return { kind: 'poster' }
-  if (hash === '#tv') return { kind: 'tv' }
+  const room = routing(hash)
+  if (room) return room
   const route = parseHomeRoute(hash)
   return route.room ? { kind: 'room', ...route } : null
 }
@@ -21,7 +35,7 @@ const marker = 'loftRoomsPanel'
 const root = document.createElement('dialog')
 root.className = 'loft-rooms-panel'
 root.setAttribute('aria-labelledby', 'loft-panel-title')
-root.innerHTML = `<div class="loft-panel-head"><div><small>蛋白的游戏快乐屋</small><h2 id="loft-panel-title"></h2></div><button class="loft-panel-close" type="button" aria-label="关闭，返回首页">×</button></div><div class="loft-panel-body"></div><nav class="loft-panel-nav" aria-label="内容导航"></nav>`
+root.innerHTML = `<div class="loft-panel-head"><button type="button" class="loft-panel-backstep" hidden>‹ 返回</button><div><small>蛋白的游戏快乐屋</small><h2 id="loft-panel-title"></h2></div><button class="loft-panel-close" type="button" aria-label="关闭，返回首页"><span aria-hidden="true">×</span><b>回客厅</b></button></div><div class="loft-panel-body"></div><nav class="loft-panel-nav" aria-label="内容导航"></nav>`
 document.body.append(root)
 const title = root.querySelector('#loft-panel-title')
 const body = root.querySelector('.loft-panel-body')
@@ -36,7 +50,7 @@ let opener = null,
 let journal = null,
   journalRequest = null,
   journalError = false,
-  videoDispose = null
+  leave = null
 const loaded = () => [
   'games',
   ...['films', 'learning', 'tools', 'diary'].filter((id) => content?.[id]?.length),
@@ -133,37 +147,89 @@ function roomHTML(route) {
   if (!items.length) return `<p>${esc(ROOMS[route.room].empty || '暂无公开工具项目。')}</p>`
   return `<div class="loft-panel-list">${items.map((item) => `<a class="loft-panel-card" href="${esc(item.url || homeHash({ room: route.room, note: item.id }))}">${item.cover ? `<img src="${esc(item.cover)}" alt="${esc(item.coverAlt)}" loading="lazy">` : ''}<strong>${esc(item.title)}</strong>${item.date ? `<time>${esc(item.date)}</time>` : ''}${item.description ? `<span>${esc(item.description)}</span>` : ''}<span>${item.url ? '打开原文 ↗' : '阅读笔记 ↗'}</span></a>`).join('')}</div>`
 }
-function television() {
-  body.innerHTML = `<p class="loft-panel-subtitle">收藏的预告片 · ${esc(TV_CONFIG.title)}</p>
-    <div class="loft-panel-tv-actions"><button type="button" data-tv-play>播放预告片</button>
-      <input type="range" aria-label="预告片进度（秒）" step="0.1" min="0" value="0" disabled>
-      <span role="status" data-tv-status></span>
-    </div>
-    <p class="loft-related"><a href="./game-journal/#game=${esc(TV_CONFIG.gameId)}&amp;inspect=open">打开游戏盒 ↗</a><a href="#poster">看挂画</a><a href="${esc(TV_CONFIG.officialURL)}" target="_blank" rel="noopener noreferrer">Steam 官方宣传片 ↗</a></p>`
-  return enlargeTelevision(body)
+
+function back() {
+  if (history.state?.[marker]?.depth > 1) history.back()
+  else close()
 }
-function posterHTML() {
-  return `<figure class="loft-panel-poster"><a href="./assets/art-study/sora2-official-portrait.jpg" target="_blank" rel="noopener noreferrer"><img src="./assets/art-study/sora2-official-portrait.jpg" alt="空之轨迹 the 2nd 官方竖版挂画"></a><figcaption>空之轨迹 the 2nd · 官方竖版挂画<br><a href="#tv">看预告片</a>　<a href="./game-journal/#game=${esc(TV_CONFIG.gameId)}&amp;inspect=open">打开游戏盒</a>　<a href="https://store.playstation.com/ja-jp/concept/10017650" target="_blank" rel="noopener noreferrer">©Falcom / 发行方 · 来源 ↗</a></figcaption></figure>`
+const motion = () => document.documentElement.dataset.motion === 'on'
+const ui = {
+  motion, open: navigate, back, close, insert: (id) => place(id, '', true),
+  replace(hash) {
+    history.replaceState(history.state, '', hash)
+    current = hash
+  },
+}
+function focusRoom(kind) {
+  const anchor = document.querySelector(interiors[kind][2])
+  const frame = anchor.getBoundingClientRect()
+  const x = frame.left + frame.width / 2
+  const y = frame.top + frame.height / 2
+  const scene = document.querySelector('.panorama')
+  const dx = x / innerWidth * 100
+  const dy = y / innerHeight * 100
+  scene.style.transformOrigin = dx + '% ' + dy + '%'
+  root.style.setProperty('--at-x', dx + '%')
+  root.style.setProperty('--at-y', dy + '%')
+  document.documentElement.dataset.focusRoom = kind
+}
+function dispose() {
+  const clean = leave
+  leave = null
+  clean?.()
+}
+// Nested views recreate the shelf and its controls. Keep the opener's stable
+// identity rather than a reference to a detached element.
+const returnTargets = new Map()
+let depth = 0
+function restoreTarget(target) {
+  if (!target) return
+  if (target.pick) return [...body.querySelectorAll('[data-pick]')].find((b) => b.dataset.pick === target.pick)
+  if (target.href) {
+    const links = [...body.querySelectorAll('a[href]')].filter((a) => a.getAttribute('href') === target.href)
+    return links.find((a) => a.className === target.classes) || links[0]
+  }
 }
 function render() {
   const route = panelRoute(location.hash)
   if (!route || !root.open) return
   const oldFocus = document.activeElement
-  if (videoDispose) {
-    videoDispose()
-    videoDispose = null
+  dispose()
+  const kind = route.kind
+  const interior = interiors[kind]
+  if (interior) {
+    root.dataset.inside = kind
+    title.textContent = interior[0]
+    focusRoom(kind)
+    const nested = history.state?.[marker]?.depth > 1
+    root.querySelector('.loft-panel-backstep').hidden = !nested
+    closeButton.setAttribute('aria-label', '回到客厅')
+    body.replaceChildren()
+    try {
+      leave = interior[1](body, route, ui)
+    } catch (error) {
+      console.error(error)
+      body.innerHTML = '<div class="recover"><p>这一页暂时没能打开。</p><a href="./game-journal/">去完整游戏柜 ↗</a></div>'
+    }
+    if (motion()) body.animate([
+      { opacity: 0, transform: 'scale(.8) translateY(12px)' },
+      { opacity: 1, transform: 'none' },
+    ], { id: 'arrive', duration: 440, easing: 'cubic-bezier(.2,.77,.2,1)' })
+  } else {
+    delete root.dataset.inside
+    delete document.documentElement.dataset.focusRoom
+    root.querySelector('.loft-panel-backstep').hidden = true
+    title.textContent = ROOMS[route.room].title
+    body.innerHTML = roomHTML(route)
+    renderNav(route)
   }
-  title.textContent =
-    route.kind === 'room'
-      ? ROOMS[route.room].title
-      : route.kind === 'poster'
-        ? '官方挂画'
-        : '电视 · 静音宣传片'
-  if (route.kind === 'room') body.innerHTML = roomHTML(route)
-  else if (route.kind === 'poster') body.innerHTML = posterHTML()
-  else videoDispose = television()
-  renderNav(route)
-  if (oldFocus && !oldFocus.isConnected) closeButton.focus({ preventScroll: true })
+  root.scrollTop = body.scrollTop = 0
+  const incoming = history.state?.[marker]?.depth || 1
+  const restore = incoming < depth && restoreTarget(returnTargets.get(incoming))
+  depth = incoming
+  if (restore) restore.focus({ preventScroll: true })
+  else if ((oldFocus && !oldFocus.isConnected) || document.activeElement === document.body)
+    closeButton.focus({ preventScroll: true })
 }
 function sync() {
   if (current === location.hash) return
@@ -182,23 +248,31 @@ function sync() {
       closeButton.focus({ preventScroll: true })
     }
     if (route.kind === 'room' && route.room === 'games' && !journal && !journalRequest) loadJournal()
-    if (!content && !contentError && !contentRequest) loadContent()
+    if (route.kind === 'room' && !content && !contentError && !contentRequest) loadContent()
     render()
   } else if (root.open) {
-    if (videoDispose) {
-      videoDispose()
-      videoDispose = null
-    }
+    dispose()
     root.close()
+    delete root.dataset.inside
+    delete document.documentElement.dataset.focusRoom
+    body.replaceChildren()
     document.body.style.overflow = overflow
     if (opener?.isConnected) opener.focus({ preventScroll: true })
     opener = null
+    depth = 0
+    returnTargets.clear()
   }
 }
 function navigate(hash, source) {
   if (hash === location.hash) return
   const prior = history.state?.[marker]
-  if (!root.open) opener = source
+  if (!root.open) opener = source || document.activeElement
+  else if (prior?.depth) {
+    const el = source || document.activeElement
+    returnTargets.set(prior.depth, {
+      pick: el?.dataset?.pick, href: el?.getAttribute('href'), classes: el?.className,
+    })
+  }
   const base = prior?.base || location.href
   history.pushState({ ...history.state, [marker]: { base, depth: (prior?.depth || 0) + 1 } }, '', hash)
   sync()
@@ -239,4 +313,46 @@ root.addEventListener('click', (event) => {
 })
 window.addEventListener('popstate', sync)
 window.addEventListener('hashchange', sync)
+
+root.querySelector('.loft-panel-backstep').onclick = back
+const place = (id, photo, insert = false) => {
+  const selected = lookup(id)
+  if (!selected) return
+  const start = body.querySelector('.case-preview, .print-card, .bookmark')?.getBoundingClientRect()
+  if (!exhibit(id, photo || '')) return
+  root.addEventListener('close', () => {
+    const landscape = document.querySelector('.panorama')
+    landscape.dispatchEvent(new Event('loft:cartridge'))
+    if (!motion()) return
+    const end = document.querySelector(insert ? '.console-slot' : photo ? '.framed' : '.floor-case').getBoundingClientRect()
+    const flight = document.createElement('img')
+    flight.className = 'carry-home'
+    if (insert) flight.classList.add(selected.platform.startsWith('Switch') ? 'loaded-card' : 'loaded-disc')
+    if (photo) flight.classList.add('loaded-shot')
+    flight.src = photo ? document.querySelector('.framed img').src : art(id)
+    const sx = start ? start.left + start.width / 2 : innerWidth / 2
+    const sy = start ? start.top + start.height / 2 : innerHeight / 2
+    const dx = end.left + end.width / 2, dy = end.top + end.height / 2
+    document.body.append(flight)
+    const a = flight.animate([
+      { left: sx + 'px', top: sy + 'px', transform: 'translate(-50%,-50%) rotateY(-31deg) rotate(-5deg) scale(1)' },
+      { left: (dx + sx)/2 + 'px', top: ((dy + sy)/2 - innerHeight * .13) + 'px',
+        transform: 'translate(-50%,-50%) rotateY(17deg) rotate(7deg) scale(.82)', offset: .44 },
+      { left: dx + 'px', top: dy + 'px', transform: 'translate(-50%,-50%) rotateX(' + (insert ? 81 : photo ? 0 : 48) + 'deg) scale(' + Math.max(.18, end.width / flight.offsetWidth) + ')', opacity: 0 },
+    ], { duration: 720, easing: 'cubic-bezier(.2,.6,.33,1)', fill: 'both' })
+    a.onfinish = a.oncancel = () => flight.remove()
+  }, {once:true})
+  close()
+}
+root.addEventListener('click', (event) => {
+  const action = event.target.closest('button[data-take]')
+  if (action) place(action.dataset.take, action.dataset.photoId)
+})
+const aliases = { './game-journal/':'#shelf', './game-journal/#journey':'#written', './game-journal/#album':'#frames' }
+for (const link of document.querySelectorAll('.mast.over nav a, .vista .doors a, .vista .collection')) {
+  const hash = aliases[link.getAttribute('href')]
+  if (hash) link.setAttribute('href', hash)
+}
+document.documentElement.setAttribute('data-apartment', '')
+window.scrollTo({top:0,behavior:'instant'})
 sync()

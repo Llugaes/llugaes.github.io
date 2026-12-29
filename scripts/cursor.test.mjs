@@ -153,6 +153,10 @@ test('滚轮朝行进方向翻跟头，轴线穿过左右肩，四肢尾巴在�
   }
   for (let i = 0; i < 34; i++)
     for (let j = 0; j < 3; j++) assert.ok(Math.abs(start.points[i][j] - end.points[i][j]) < 0.0001)
+  const forward = rig('roll', 0, 2, tumble(120).step(0.16))
+  const backward = rig('roll', 0, 2, tumble(-120).step(0.16))
+  assert.ok(forward.axes[2][1] < 0 && backward.axes[2][1] > 0)
+  assert.ok(forward.points[0][1] < backward.points[0][1] - 0.4)
 })
 test('单次 0.64 秒，连滚跨圈不展开，滚到一半换向不重启动作', () => {
   assert.deepEqual(clips.roll.slice(1), [0.64, 24])
@@ -195,5 +199,35 @@ test('备用连续整圈与首图都保留五个方向的过零收身姿势', as
       assert.equal(args[2], d)
       assert.equal(rig(...args).ball, 1)
     }
+  }
+})
+
+test('滚到快落地时反向或续滚，输入本身不会改动已经画出的姿势', () => {
+  for (const dy of [-120, 120]) {
+    for (const next of [dy, -dy]) {
+      const roll = tumble(dy)
+      const before = roll.step(0.6)
+      roll.input(next)
+      const after = roll.step(0)
+      assert.equal(after.at, before.at)
+      const first = rig('roll', 0, 2, before)
+      const second = rig('roll', 0, 2, after)
+      assert.ok(Math.abs(first.ball - second.ball) < 1e-9)
+      for (const [i, point] of first.points.entries())
+        for (const [j, coordinate] of point.entries())
+          assert.ok(Math.abs(coordinate - second.points[i][j]) < 1e-9)
+      assert.ok(roll.step(1.6).done)
+    }
+  }
+})
+
+test('高举右爪或双爪时，连续朝向跨过正负半圈仍是同一姿势', () => {
+  for (const key of ['right', 'both']) {
+    const before = rig(key, 5, 3.9999, { periodic: true })
+    const after = rig(key, 5, -3.9999, { periodic: true })
+    const end = [...after.points, ...after.axes]
+    for (const [i, point] of [...before.points, ...before.axes].entries())
+      for (const [j, coordinate] of point.entries())
+        assert.ok(Math.abs(coordinate - end[i][j]) < 0.001)
   }
 })

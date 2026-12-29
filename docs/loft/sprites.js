@@ -1,4 +1,4 @@
-import { clips, rig, bones, project, span, elevation, center, viewsFor } from './tabby.js?v=7'
+import { clips, rig, bones, project, span, elevation, center, viewsFor, rotateYaw, headAxes } from './tabby.js?v=8'
 import { firstFrames, firstFrame, firstSize, firstColumns } from './arrival.js?v=7'
 // Render at the current display time and angle. If this renderer is not
 // available (e.g. a stale offline mirror) the same poses have a WebP path.
@@ -6,7 +6,7 @@ let stroke = null
 export const liveModel =
   typeof window === 'undefined'
     ? Promise.resolve(false)
-    : import('./coat.js?v=11')
+    : import('./coat.js?v=12')
         .then(({ model }) => {
           stroke = model
           return true
@@ -175,9 +175,10 @@ export function renderPose(ctx, key, frame, direction, size, debug = false, opti
       const pose = rig(key, frame, direction, options)
       const state = options.state
       if (state) {
-        if (state.kind !== key) {
-          state.start = state.last
+        if (state.kind !== key || state.actionId !== options.actionId) {
+          state.start = state.last && { pose: state.last, direction: state.direction }
           state.kind = key
+          state.actionId = options.actionId
         }
         // Blend joints, never pixels. The active toe reaches its exact
         // strike pose before the impact flash even at a slow refresh rate.
@@ -189,13 +190,26 @@ export function renderPose(ctx, key, frame, direction, size, debug = false, opti
         if (state.start && options.elapsed < settle) {
           const t = Math.max(0, options.elapsed / settle)
           const u = t * t * (3 - 2 * t)
-          const from = state.start
-          for (let i = 0; i < pose.points.length; i++)
+          const { pose: from, direction: initial } = state.start
+          const rotation = ((direction - initial) * Math.PI) / 4
+          // Keep the previous joints in the current heading's coordinate system.
+          // Mixing across headings pulls the nose and tail through the torso.
+          for (let i = 0; i < pose.points.length; i++) {
+            const point = rotateYaw(from.points[i], rotation)
             for (let j = 0; j < 3; j++)
-              pose.points[i][j] = from.points[i][j] * (1 - u) + pose.points[i][j] * u
-          for (const k of ['lid', 'open', 'ear']) pose[k] = from[k] * (1 - u) + pose[k] * u
+              pose.points[i][j] = point[j] * (1 - u) + pose.points[i][j] * u
+          }
+          pose.angles = pose.angles.map((angle, i) => {
+            const a = from.angles[i] + (i === 0 ? rotation : 0)
+            const delta = Math.atan2(Math.sin(angle - a), Math.cos(angle - a))
+            return a + delta * u
+          })
+          pose.axes = headAxes(pose.angles)
+          ;[pose.yaw, pose.arc] = pose.angles
+          for (const k of ['lid', 'open', 'ear', 'ball', 'crouch']) pose[k] = from[k] * (1 - u) + pose[k] * u
         }
         state.last = pose
+        state.direction = direction
       }
       ctx.save()
       ctx.scale(size, size)

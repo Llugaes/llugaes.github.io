@@ -1,5 +1,5 @@
-import { clips, contactPoint, impactFrame, tumble } from './tabby.js?v=7'
-import { fetchPose, frameAt, renderPose, directionOf, liveModel, continuous } from './sprites.js?v=11'
+import { clips, contactPoint, impactFrame, tumble } from './tabby.js?v=8'
+import { fetchPose, frameAt, renderPose, liveModel, continuous } from './sprites.js?v=12'
 
 const root = document.documentElement
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -10,8 +10,11 @@ const clicks = ['left', 'both', 'right']
 const warm = ['idle', 'left', 'right', 'both', 'walk', 'run', 'roll']
 const pointerBox = 296
 const eighth = Math.PI / 4
-const angleDistance = (target, now) => ((((target - now + 28) % 8) + 8) % 8) - 4
+const angleDistance = (target, now) => ((target - now + 12) % 8) - 4
+const wrapHeading = (heading) => angleDistance(heading, 0)
 const gaits = ['walk', 'run', 'push']
+const pawViews = [-2, -1, 1, 2]
+const pounceViews = [-1, 1]
 
 export function playmate(canvas, button) {
   const pixel = canvas.getContext('2d')
@@ -34,19 +37,21 @@ export function playmate(canvas, button) {
   let x = 0,
     y = 0,
     speed = 0,
-    dir = -2,
     since = 0,
     clock = 0,
     lastMove = 0,
     previous = 0,
     raf = 0
   let task = '',
+    actionId = 0,
     start = 0,
     shown = '',
     hot = false,
     carrying = false
   let lastX = 0,
     lastY = 0,
+    aimX = 0,
+    aimY = 0,
     turnX = 0,
     turnY = 0,
     sign = 0,
@@ -140,17 +145,42 @@ export function playmate(canvas, button) {
   function tick() {
     if (ready && active && show() && !raf) raf = requestAnimationFrame(frame)
   }
+  const cursorSize = () => innerWidth < 800 ? (hot ? 99 : 131) : hot ? 124 : 171
+  function pawFacing(name, direction) {
+    const target = cursorSize()
+    const pad = target * 0.335
+    const side = Math.abs(heading) > 0.02 && Math.abs(heading) < 3.98
+      ? Math.sign(heading)
+      : x < innerWidth / 2 ? -1 : 1
+    const views = name === 'both' ? pounceViews : pawViews
+    let best = Infinity
+    let selected = side
+    for (const view of views) {
+      const body = name === 'push' ? x : x - target * contactPoint(name, view)[0]
+      const overflow = name === 'push' ? 0 : Math.max(0, pad - body, body + pad - innerWidth)
+      const cost = Math.abs(angleDistance(view, direction)) + overflow / (target * 0.12)
+      if (cost < best || (cost === best && Math.sign(view) === side)) {
+        best = cost
+        selected = view
+      }
+    }
+    return selected
+  }
   function action(name) {
     task = name
+    actionId++
     rising = false
     if (name === 'roll' || name === 'call') {
       lastMove = performance.now()
       speed = 0
     }
     if (clicks.includes(name)) {
-      const side = x < innerWidth / 2 ? -1 : 1
-      face = x < 105 || x > innerWidth - 105 || dir === 0 || Math.abs(dir) > 2 ? side * 2 : dir
-      if (name === 'both') face = Math.sign(face)
+      face = pawFacing(name, desired)
+      desired = face
+      // Tiny movements between clicks accumulate from the last press.
+      aimX = x
+      aimY = y
+      speed = 0
     }
     start = clock
     painted = ''
@@ -182,10 +212,9 @@ export function playmate(canvas, button) {
       canvas.width = canvas.height = Math.round(pointerBox * ratio)
       pixel.imageSmoothingQuality = 'high'
       clock = start = since = 0
-      lastX = turnX = x = e.clientX
-      lastY = turnY = y = e.clientY
-      dir = x < innerWidth / 2 ? -2 : 2
-      heading = desired = dir
+      lastX = aimX = turnX = x = e.clientX
+      lastY = aimY = turnY = y = e.clientY
+      heading = desired = x < innerWidth / 2 ? -2 : 2
       active = true
       size = 0
       if (!ready) change()
@@ -208,11 +237,13 @@ export function playmate(canvas, button) {
       else if (task === 'wake') rising = true
       const fast = d / dt
       speed = clamp(speed * 0.38 + fast * 0.62, 0, 4)
-      const angle = directionOf(dx, dy, dir)
-      const aim = Math.atan2(dx, dy) / eighth
-      const weight = d > 5 || now - lastMove > 76 ? 0.84 : 0.44
-      desired += angleDistance(aim, desired) * weight
-      dir = angle
+      const ax = e.clientX - aimX,
+        ay = e.clientY - aimY
+      if (Math.hypot(ax, ay) >= 6) {
+        desired = Math.atan2(ax, ay) / eighth
+        aimX = e.clientX
+        aimY = e.clientY
+      }
       lastX = e.clientX
       lastY = e.clientY
       const vx = e.clientX - turnX,
@@ -300,38 +331,43 @@ export function playmate(canvas, button) {
     const index = frameAt(next, duration)
     // The toe lands at the physical event coordinate. The canvas transform
     // tracks raw pointer events while the torso is free to turn around it.
-    const target = innerWidth < 800 ? (hot ? 99 : 131) : hot ? 124 : 171
+    const target = cursorSize()
     const rate = 1 - Math.exp(-dt * 25)
     const hit = clicks.includes(next)
-    let look = dir
-    if (hit) look = face
-    else if (carrying && (Math.abs(dir) >= 3 || dir === 0)) look = x < innerWidth * 0.5 ? -2 : 2
-    else if (!carrying && !motion && idle > 1.18 && Math.abs(dir) > 1) {
-      const side = dir === 4 ? (x < innerWidth / 2 ? -1 : 1) : Math.sign(dir)
-      look = side * Math.max(1, Math.abs(dir) - 1 - Math.floor((idle - 1.18) / 0.086))
+    let goal = desired
+    if (hit) goal = face
+    else if (carrying) goal = pawFacing('push', desired)
+    else if (next === 'roll') goal = rollHeading
+    else if (!motion && idle > 1.18 && Math.abs(desired) > 1) {
+      const side = desired === 4 || desired === -4 ? Math.sign(heading) : Math.sign(desired)
+      goal = side * Math.max(1, Math.abs(desired) - 1 - Math.floor((idle - 1.18) / 0.086))
     }
-    if (next === 'roll') look = rollHeading
-    const aimHeading = hit ? look : next === 'roll' ? rollHeading : motion && !carrying ? desired : look
-    const turn = angleDistance(aimHeading, heading)
-    const locked = hit && index >= impactFrame[next] - 1
-    heading += locked ? turn : turn * (1 - Math.exp(-dt * (hit ? 41 : motion ? 26 : 17)))
-    if (Math.abs(heading) > 4) heading -= 8 * Math.sign(heading)
-    if (Math.abs(desired) > 4) desired -= 8 * Math.sign(desired)
-    const view = continuous() ? heading : look
+    const turn = angleDistance(goal, heading)
+    const turnRate = hit ? 41 : motion ? 26 : 17
+    const step = turn * (1 - Math.exp(-dt * turnRate))
+    heading = wrapHeading(heading + clamp(step, -18 * dt, 18 * dt))
+    const vector = continuous()
+    const compass = Math.round(heading)
+    const look = hit ? face : carrying ? goal : compass === -4 ? 4 : compass
+    const view = vector ? heading : look
     const angle = view * eighth
     const reach = carrying ? 0.309 : next === 'roll' ? 0.247 : 0.321
-    const aim = hit ? contactPoint(next, look) : [reach * Math.sin(angle), 0.206 + 0.079 * Math.cos(angle)]
-    const bodyX = -target * aim[0],
-      bodyY = -target * aim[1]
-    const pad = target * 0.335
+    const at = duration / clips[next][1]
+    const impact = hit && index === impactFrame[next]
+    const aim = hit
+      ? contactPoint(next, view, vector && impact ? at : undefined, vector)
+      : [reach * Math.sin(angle), 0.206 + 0.079 * Math.cos(angle)]
+    const initialSize = !size
+    size = initialSize ? target : size + (target - size) * rate
+    const bodyX = -size * aim[0],
+      bodyY = -size * aim[1]
+    const pad = size * 0.335
     const cx = clamp(bodyX, pad - x, innerWidth - pad - x)
     const cy = clamp(y < 72 && hot ? target * 0.419 : bodyY, pad - y, innerHeight - pad - y)
-    if (!size) {
-      size = target
+    if (initialSize) {
       destX = cx
       destY = cy
     } else {
-      size += (target - size) * (locked ? 1 : rate)
       const lean = hit ? (index >= impactFrame[next] ? 1 : Math.max(rate, 0.47)) : rate
       destX += (cx - destX) * lean
       destY += (cy - destY) * lean
@@ -340,7 +376,7 @@ export function playmate(canvas, button) {
       next,
       index,
       look,
-      continuous() ? Math.floor(duration * (next === 'idle' || next === 'sleep' ? 36 : 240)) : 0,
+      vector ? Math.floor(duration * (next === 'idle' || next === 'sleep' ? 36 : 240)) : 0,
       Math.round(view * 200),
       Math.round(size),
       Math.round(destX * 2),
@@ -356,12 +392,13 @@ export function playmate(canvas, button) {
       pixel.save()
       pixel.translate(destX, destY)
       const complete = renderPose(pixel, next, index, view, size, false, {
-        at: duration / clips[next][1],
+        at,
+        periodic: true,
         windup: roll?.windup,
         remaining: roll?.remaining,
         state: poseState,
-        elapsed: clock - since,
-        dt,
+        elapsed: task && !carrying ? clock - start : clock - since,
+        actionId: task && !carrying ? actionId : null,
       })
       const visible = complete || renderPose(pixel, 'idle', 0, look, size)
       pixel.restore()
@@ -493,7 +530,7 @@ export function playmate(canvas, button) {
         return
       }
       rolling = tumble(e.deltaY)
-      rollHeading = continuous() ? heading : dir
+      rollHeading = heading
       respond('roll')
     },
     { passive: true }

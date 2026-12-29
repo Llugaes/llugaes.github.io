@@ -4,20 +4,22 @@ import { TV_CONFIG } from '../art-study-video-config.js?v=11'
 // player. Moving the video keeps the buffer, current time and user's pause.
 const film = document.createElement('video')
 film.id = 'tv-video'
-film.muted = film.defaultMuted = film.playsInline = film.loop = true
+film.muted = film.defaultMuted = film.playsInline = true
 film.crossOrigin = 'anonymous'
 film.preload = 'none'
-film.poster = new URL('./frames/steam-3814504880.webp', import.meta.url).href
 film.disablePictureInPicture = true
-film.setAttribute('aria-label', TV_CONFIG.title + ' · Steam 官方宣传片')
 const mount = document.createElement('div')
 mount.className = 'television-glass'
 mount.setAttribute('aria-hidden', 'true')
 mount.append(film)
-const leadIn = 32
-let engine, script, panel, owner, fallback, initialSeek
+const initialChannel = {
+  ...TV_CONFIG,
+  poster: new URL('./frames/steam-3814504880.webp', import.meta.url).href,
+  startSeconds: 32,
+}
+let channel = initialChannel
+let engine, script, panel, owner, observer, screen, initialSeek
 let visible = false,
-  edition = false,
   paused = false
 let state = 'idle',
   attempt = 0,
@@ -25,21 +27,39 @@ let state = 'idle',
   timeout = 0
 let requested = false,
   pending = false
+const edition = () => !!owner?.dataset.edition
 const wanted = () =>
-  !document.hidden && !paused && (panel ? requested : visible && !edition && !navigator.connection?.saveData)
+  channel &&
+  !document.hidden &&
+  !paused &&
+  (panel ? requested : visible && !edition() && !navigator.connection?.saveData)
+const hasDecodedFrame = () => film.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && film.videoWidth > 0
+
+function describeChannel() {
+  if (channel?.poster) film.poster = channel.poster
+  else film.removeAttribute('poster')
+  const label = channel?.src ? '本人实录' : 'Steam 官方宣传片'
+  film.setAttribute('aria-label', channel ? channel.title + ' · ' + label : '电视')
+}
+describeChannel()
+
+function releaseScreen() {
+  screen?.removeAttribute('data-video')
+  if (screen?.dataset.program === 'trailer') delete screen.dataset.program
+}
 
 function show() {
-  const onGlass = frame && !!fallback && !panel && !edition
+  const onGlass = frame && !!screen && !panel && !edition()
   mount.toggleAttribute('data-ready', onGlass)
-  if (fallback) {
-    fallback.toggleAttribute('data-video', onGlass)
-    if (onGlass) fallback.dataset.program = 'trailer'
-  }
+  if (onGlass) {
+    screen.setAttribute('data-video', '')
+    screen.dataset.program = 'trailer'
+  } else releaseScreen()
   if (!panel) return
   const playing = !film.paused && state === 'playing'
   const connecting = requested && state === 'loading'
   const unsupported = state === 'unsupported'
-  panel.button.hidden = panel.time.hidden = unsupported
+  panel.button.hidden = panel.time.hidden = !channel || unsupported
   panel.button.textContent = playing
     ? '暂停'
     : connecting
@@ -48,20 +68,28 @@ function show() {
         ? '重试播放'
         : frame
           ? '继续播放'
-          : '播放预告片'
+          : channel?.src
+            ? '播放实录'
+            : '播放预告片'
   panel.status.textContent = unsupported
     ? '这个浏览器无法播放这段视频，可以直接前往 Steam 观看。'
     : state === 'error'
-      ? '连接失败，可以重试或去 Steam 看预告片。'
+      ? channel?.src
+        ? '播放失败，可以重试。'
+        : '连接失败，可以重试或去 Steam 看预告片。'
       : state === 'blocked'
         ? '浏览器暂停了自动播放，点播放即可继续。'
         : playing
           ? '正在静音播放'
           : connecting
-            ? '正在连接 Steam…'
+            ? channel?.src
+              ? '正在加载实录…'
+              : '正在连接 Steam…'
             : frame
               ? '已暂停'
-              : '点击播放，全程静音。'
+              : channel
+                ? '点击播放，全程静音。'
+                : ''
   panel.time.disabled = !frame
 }
 function resetSource(next) {
@@ -74,13 +102,21 @@ function resetSource(next) {
   requested = false
   frame = false
   film.pause()
-  engine?.destroy()
+  const previous = engine
   engine = null
-  film.removeAttribute('src')
-  film.load()
+  previous?.destroy()
+  if (previous || film.hasAttribute('src')) {
+    film.removeAttribute('src')
+    film.load()
+  }
   show()
 }
-const fail = () => resetSource('error')
+function fail(reason = 'error') {
+  const failed = channel
+  const skip = !panel && wanted() && failed?.hlsURL
+  resetSource(reason)
+  if (skip) window.dispatchEvent(new CustomEvent('loft:no-signal', { detail: failed.gameId }))
+}
 function library() {
   if (window.Hls) return Promise.resolve(window.Hls)
   if (!script)
@@ -102,6 +138,7 @@ async function start() {
     pending ||
     !wanted() ||
     !film.paused ||
+    (film.ended && state === 'playing') ||
     state === 'error' ||
     state === 'blocked' ||
     state === 'unsupported'
@@ -109,6 +146,7 @@ async function start() {
     return
   pending = true
   const id = ++attempt
+  const { src, hlsURL, startSeconds: position = 0 } = channel
   if (!frame) state = 'loading'
   clearTimeout(timeout)
   timeout = setTimeout(() => {
@@ -117,8 +155,7 @@ async function start() {
   show()
   try {
     if (!engine && !film.hasAttribute('src')) {
-      const position = panel ? 0 : leadIn
-      if (film.canPlayType('application/vnd.apple.mpegurl')) {
+      if (src || film.canPlayType('application/vnd.apple.mpegurl')) {
         if (position) {
           initialSeek = () => {
             initialSeek = null
@@ -126,7 +163,7 @@ async function start() {
           }
           film.addEventListener('loadedmetadata', initialSeek, { once: true })
         }
-        film.src = TV_CONFIG.hlsURL
+        film.src = src || hlsURL
       } else {
         const Hls = await library()
         if (id !== attempt) return
@@ -135,7 +172,7 @@ async function start() {
           return
         }
         if (!Hls?.isSupported()) {
-          resetSource('unsupported')
+          fail('unsupported')
           return
         }
         const hls = (engine = new Hls({
@@ -150,13 +187,13 @@ async function start() {
         hls.on(Hls.Events.ERROR, (_, reason) => {
           if (reason.fatal && engine === hls) fail()
         })
-        hls.loadSource(TV_CONFIG.hlsURL)
+        hls.loadSource(hlsURL)
         hls.attachMedia(film)
       }
     }
     if (!wanted() || id !== attempt) return
     await film.play()
-    if (!wanted() && !film.paused) film.pause()
+    if (id === attempt && !wanted() && !film.paused) film.pause()
   } catch (e) {
     if (id !== attempt) return
     if (e.name === 'NotAllowedError') {
@@ -165,8 +202,10 @@ async function start() {
     } else if (e.name !== 'AbortError') fail()
     else if (wanted()) requestAnimationFrame(update)
   } finally {
-    if (id === attempt) pending = false
-    show()
+    if (id === attempt) {
+      pending = false
+      show()
+    }
   }
 }
 function update() {
@@ -182,6 +221,7 @@ film.addEventListener('playing', () => {
     film.pause()
     return
   }
+  if (film.paused || !hasDecodedFrame()) return
   clearTimeout(timeout)
   frame = true
   state = 'playing'
@@ -198,8 +238,26 @@ film.addEventListener('timeupdate', () => {
   panel.time.max = film.duration
   panel.time.value = film.currentTime
 })
+let previousTime = -1
+export function televisionBeat() {
+  if (!frame || panel || !wanted() || edition() || film.seeking || film.paused) return false
+  const now = film.currentTime
+  const from = previousTime
+  previousTime = now
+  return now > from && now - from < .36 && channel.inputs?.some((t) => t > from && t <= now)
+}
+film.addEventListener('ended', () => {
+  if (!channel || !frame || !film.ended) return
+  const id = attempt
+  window.dispatchEvent(new CustomEvent('loft:ended', { detail: String(channel.gameId) }))
+  if (id === attempt && wanted()) {
+    film.currentTime = 0
+    state = 'paused'
+    update()
+  }
+})
 film.addEventListener('error', () => {
-  if (state !== 'error' && film.error) fail()
+  if (channel && film.hasAttribute('src') && state !== 'error' && film.error) fail()
 })
 document.addEventListener('visibilitychange', update)
 window.addEventListener('pagehide', () => {
@@ -208,8 +266,11 @@ window.addEventListener('pagehide', () => {
 })
 window.addEventListener('pageshow', update)
 
-export function fitTelevision(view, screen) {
-  fallback = screen
+export function fitTelevision(view, nextScreen) {
+  if (screen !== nextScreen) {
+    releaseScreen()
+    screen = nextScreen
+  }
   Object.assign(mount.style, {
     transform: screen.style.transform,
     clipPath: screen.style.clipPath,
@@ -217,47 +278,68 @@ export function fitTelevision(view, screen) {
     width: screen.style.width,
     height: screen.style.height,
   })
-  if (!mount.isConnected) view.append(mount)
+  if (mount.parentElement !== view) view.append(mount)
   if (view !== owner) {
     owner = view
-    const swap = () => {
-      edition = !!view.dataset.edition
-      update()
-    }
-    new MutationObserver(swap).observe(view, { attributes: true, attributeFilter: ['data-edition'] })
-    swap()
+    observer?.disconnect()
+    observer = new MutationObserver(update)
+    observer.observe(view, { attributes: true, attributeFilter: ['data-edition'] })
+    update()
   }
   show()
   return mount.getBoundingClientRect()
 }
 export function clearTelevision() {
   visible = false
-  fallback = null
+  releaseScreen()
+  screen = null
   update()
 }
 export function liveTelevision(active) {
   visible = Boolean(active)
   update()
 }
+export function tuneTelevision(config, { play = false } = {}) {
+  const sameChannel =
+    config?.gameId === channel?.gameId && config?.src === channel?.src && config?.hlsURL === channel?.hlsURL
+  channel = config
+  if (!sameChannel) {
+    paused = false
+    previousTime = -1
+    resetSource('idle')
+  }
+  describeChannel()
+  if (panel && !sameChannel) {
+    panel.time.max = channel?.durationSeconds ?? 0
+    panel.time.value = 0
+  }
+  if (panel && channel && play) {
+    requested = true
+    paused = false
+    if (state === 'error' || state === 'blocked') state = 'idle'
+  }
+  update()
+}
 export function enlargeTelevision(body) {
   const controls = body.querySelector('.loft-panel-tv-actions')
   const button = controls.querySelector('button')
   const time = body.querySelector('input[type=range]')
-  panel = { button, status: controls.querySelector('[role=status]'), time }
+  const currentPanel = (panel = { button, status: controls.querySelector('[role=status]'), time })
   // Opening the poster temporarily pauses a playing TV. Going from there
   // to its trailer continues the same scene, unless the viewer paused it.
   requested =
     !paused &&
     (!film.paused ||
-      ((frame || state === 'loading') &&
+      ((frame || state === 'loading' || state === 'idle') &&
         state !== 'blocked' &&
         document.documentElement.dataset.motion === 'on' &&
         !navigator.connection?.saveData))
-  time.max = Number.isFinite(film.duration) ? film.duration : TV_CONFIG.durationSeconds
+  time.max = Number.isFinite(film.duration) ? film.duration : (channel?.durationSeconds ?? 0)
   time.value = film.currentTime
   film.className = 'loft-panel-video'
   controls.before(film)
   button.onclick = () => {
+    if (!channel || panel !== currentPanel) return
     if (requested && state === 'loading') {
       paused = true
       resetSource('idle')
@@ -274,10 +356,11 @@ export function enlargeTelevision(body) {
     update()
   }
   time.oninput = () => {
-    if (frame) film.currentTime = Number(time.value)
+    if (frame && panel === currentPanel) film.currentTime = Number(time.value)
   }
   update()
   return () => {
+    if (panel !== currentPanel) return
     panel = null
     requested = false
     film.className = ''

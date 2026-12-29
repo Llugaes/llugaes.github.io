@@ -1,5 +1,5 @@
 import { glassMatrix } from './compositions.js?v=11'
-import { fitTelevision } from './trailer.js?v=13'
+import { fitTelevision } from './trailer.js?v=14'
 import { fly } from './seaplane.js?v=7'
 import { brush, ease, clamp } from './paint.js'
 const { sin, cos, PI } = Math
@@ -185,31 +185,55 @@ export function television(fragment, frame, repaint) {
   if (!scenery.complete) scenery.addEventListener('load', repaint, { once: true })
   let prev,
     track,
-    onScreen = false
+    onScreen = '',
+    album = '',
+    stills = [],
+    origin = 0
   return (state, background) => {
     if (!background) return
     if (screen.hasAttribute('data-video')) {
+      onScreen = ''
       prev = state.time
       return
     }
-    const edition = screen.parentElement?.dataset.edition
+    const list = screen.parentElement?.dataset.stills || ''
+    if (album !== list) {
+      album = list
+      stills = list ? JSON.parse(list) : []
+      origin = state.time
+    }
+    const edition = screen.parentElement?.dataset.edition ||
+      (stills.length ? stills[Math.floor((state.time - origin) / 6) % stills.length] : '')
     if (edition && preview?.getAttribute('src') !== edition) {
       preview = new Image()
       preview.decoding = 'async'
+      preview.onload = repaint
       preview.src = edition
     }
     if (edition && preview?.complete && preview.naturalWidth) {
-      if (!onScreen) {
-        ctx.drawImage(preview, 0, 0, W, H)
+      if (onScreen !== edition) {
+        const w = preview.naturalWidth, h = preview.naturalHeight
+        const ratio = Math.min(W / w, H / h)
+        ctx.fillStyle = '#080e21'
+        ctx.fillRect(0, 0, W, H)
+        if (w / h < 1.5) {
+          ctx.save()
+          ctx.globalAlpha = 0.4
+          ctx.filter = 'blur(16px)'
+          ctx.drawImage(preview, -24, (H - (W + 48) * h / w) / 2, W + 48, (W + 48) * h / w)
+          ctx.restore()
+        }
+        ctx.drawImage(preview, (W - w * ratio) / 2, (H - h * ratio) / 2, w * ratio, h * ratio)
         screen.dataset.program = 'album'
-        onScreen = true
+        onScreen = edition
       }
       prev = state.time
       return
     }
     if (!scenery.naturalWidth) return
     if (onScreen || screen.dataset.program !== 'flight') screen.dataset.program = 'flight'
-    onScreen = false
+    if (edition && onScreen && !preview.complete) return
+    onScreen = ''
     track ??= state.time
     track += (state.time - (prev ?? state.time)) * (1 + state.leap * 2.65 + state.rally * 0.58)
     prev = state.time

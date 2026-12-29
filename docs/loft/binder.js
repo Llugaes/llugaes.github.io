@@ -1,5 +1,5 @@
-import { clips as actions } from './tabby.js?v=7'
-import { renderPose, fetchPose, slot, frameAt, liveModel, continuous } from './sprites.js?v=11'
+import { clips as actions } from './tabby.js?v=8'
+import { renderPose, fetchPose, slot, frameAt, liveModel, continuous } from './sprites.js?v=12'
 
 const tips = {
   idle: '停下鼠标，蛋白的耳朵和尾巴还在动。',

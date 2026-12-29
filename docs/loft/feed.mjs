@@ -64,7 +64,7 @@ export function playerHTML(value, games, offline = false) {
     const tag = row.stale ? '上次记录' : row.partial ? '部分记录' : ''
     const name = e(row.name)
     return `<a class="now-game" href="${e(href)}" data-key="${e(id)}" title="${name} · ${link}">
-        <div class="now-art"><span>${name}</span>${row.cover ? `<img alt="" width="460" height="215" src="${covers + row.cover}" decoding="async">` : ''}</div>
+        <div class="now-art"><span>${name}</span>${row.cover ? `<img alt="" width="460" height="215" src="${covers + row.cover}" loading="lazy" decoding="async">` : ''}</div>
         <div class="now-body"><h3>${name}</h3><div class="now-data">
           <span>${e(platform)}${tag ? ' · ' + tag : ''}</span><strong>${hours(row.minutes)}</strong>
         </div></div></a>`
