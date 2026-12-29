@@ -87,7 +87,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         p = qa.visit(browser,home,390 if touch else 1440,844 if touch else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE)
-        p.wait_for_function("async()=> (await import('./loft/furniture.js?v=15')).lookup('steam-1030300')?.shots.length > 0")
+        p.wait_for_function("async()=> (await import('./loft/furniture.js?v=16')).lookup('steam-1030300')?.shots.length > 0")
         return p
 
     def audio(page):
@@ -110,6 +110,13 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.locator('[data-headphones]').hover()
         page.mouse.wheel(0,80)
         page.wait_for_function("Math.abs(mix.gain.value-.86)<.006")
+        page.mouse.move(730,245)
+        page.wait_for_selector('html[data-player=active]')
+        page.mouse.click(730,245)
+        page.wait_for_function("mix.starts.some(x=>x[1]===0 && x[2]===1.9)")
+        page.wait_for_function("mix.starts.some(x=>x[1]===2 && x[2]===.27)")
+        page.mouse.click(770,245,button='right')
+        page.wait_for_function("mix.starts.some(x=>x[1]===2.37)")
         for sel,pose in [('[data-pet]','purr'),('[data-pad]','burst')]:
             page.mouse.move(*center(page,sel))
             page.mouse.down()
@@ -117,6 +124,8 @@ def exercise(qa, browser, home, dest=None, only=''):
             expect(page.locator('.lounger')).to_have_attribute('data-pose',pose,timeout=200)
             page.mouse.up()
         page.locator('[data-lamp]').click()
+        page.mouse.click(730,245)
+        page.wait_for_function("mix.starts.some(x=>x[1]===3.12)")
         page.mouse.click(715,464)
         page.wait_for_function("mix.starts.some(x=>x[1]===4.89)")
         page.locator('[data-weather]').click()
@@ -447,6 +456,10 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert params == dict(play=[qa.BLADE],wall=[qa.SILK],bay=['night-rain'],photo=[wall.split('/')[-1].split('.')[0]]), params
         page.locator('[data-view]').click()
         page.wait_for_selector('.mast.over',state='hidden')
+        page.wait_for_selector('html[data-resting]')
+        page.wait_for_function("getComputedStyle(document.querySelector('[data-companion]')).opacity==='0'")
+        page.mouse.move(840,312)
+        page.wait_for_function("getComputedStyle(document.querySelector('[data-companion]')).opacity==='1'")
         page.locator('[data-pet]').click()
         page.wait_for_selector('.lounger[data-pose=purr]')
         page.keyboard.press('Escape')
@@ -490,7 +503,67 @@ def exercise(qa, browser, home, dest=None, only=''):
                 another.close()
         qa.log('PASS postcard roundtrip in two isolated contexts, no motion/sound override, copy denial, H and Escape',link)
 
-    for action in [audio,move,touch,still,network,pad,sky,share]:
+    def keys(page):
+        page.locator('.collection').click()
+        qa.ready(page,'shelf')
+        page.wait_for_selector('.woodwork [data-pick]')
+        # Get a real short row from the current collection. In the original
+        # five-column layout the two steam-384… matches triggered a -1 index.
+        query = page.evaluate("""async()=>{
+          const {library}=await import('./loft/furniture.js?v=16')
+          const {selectBooks}=await import('./loft/collection.js?v=15')
+          const books=library(), cols=Number(document.querySelector('.woodwork').style.getPropertyValue('--columns'))
+          for(const b of books)for(let n=8;n<=11;n++){
+            const query=b.id.slice(0,n)
+            const count=selectBooks(books,{query}).length
+            if(count>1 && count<cols && cols%count!==0)return query
+          }
+        }""")
+        assert query
+        search=page.locator('.search-spine input')
+        search.fill(query)
+        picked=page.locator('[aria-pressed=true][data-pick]')
+        first=picked.get_attribute('data-pick')
+        picked.press('ArrowUp')
+        expect(picked).not_to_have_attribute('data-pick',first)
+        expect(picked).to_be_focused()
+        page.keyboard.press('ArrowDown')
+        expect(picked).to_have_attribute('data-pick',first)
+        search.fill(qa.BLADE)
+        picked.press('ArrowUp')
+        expect(picked).to_have_attribute('data-pick',qa.BLADE)
+        qa.close(page)
+        page.locator('.camera-roll').click()
+        qa.ready(page,'frames')
+        page.locator('.print-card').focus()
+        photos=page.locator('[data-photo-id]')
+        frames=[]
+        for key in ('ArrowRight','ArrowRight','Control+ArrowLeft','ArrowLeft'):
+            page.keyboard.press(key)
+            expect(page.locator('.print-card')).to_be_focused()
+            frames.append(photos.get_attribute('data-photo-id'))
+        assert frames[0]!=frames[1] and frames[1]==frames[2] and frames[0]==frames[3], frames
+        page.evaluate("location.hash='#frames=not-in-this-album'")
+        page.wait_for_selector('[data-first]')
+        page.locator('.turn-prev').click()
+        count=page.locator('.contact-strip button').count()
+        expect(page.locator('.print-label b')).to_have_text(f'{count:02} / {count:02}')
+        page.locator('.turn-next').click()
+        expect(page.locator('.print-label b')).to_have_text(f'01 / {count:02}')
+        qa.close(page)
+        page.locator('.tea').click()
+        qa.ready(page,'written')
+        page.locator('.bookmark').focus()
+        page.keyboard.press('ArrowRight')
+        expect(page.locator('.handwritten')).to_be_focused()
+        name=page.locator('.handwritten h3').inner_text()
+        page.keyboard.press('Control+ArrowLeft')
+        expect(page.locator('.handwritten h3')).to_have_text(name)
+        page.keyboard.press('ArrowRight')
+        expect(page.locator('.handwritten h3')).not_to_have_text(name)
+        qa.log('PASS one-row shelf, repeated photo and journal turns, modifiers, stale photo and last-to-first wrap')
+
+    for action in [audio,move,touch,still,network,pad,sky,share,keys]:
         if only and only!=action.__name__:
             continue
         p = new(action==touch, action==still)

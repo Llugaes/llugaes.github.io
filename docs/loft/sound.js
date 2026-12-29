@@ -5,6 +5,8 @@ const cues = {
   plastic: [.661, .28], catch: [1.041, .372], slide: [1.513, .549], click: [2.162, .275],
   sheet: [2.537, .541], stamp: [3.178, .359], close: [3.637, .503], cup: [4.24, .55],
   splash: [4.89, 1.06], mew: [6.05, .93], chirp: [7.08, .619], purr: [7.799, 5.718], train: [13.617, 6.5],
+  flight: [0, 1.9, 'air'], left: [2, .27, 'air'], right: [2.37, .29, 'air'],
+  both: [2.76, .26, 'air'], meteor: [3.12, 1.72, 'air'],
 }
 const root = document.documentElement
 const view = document.querySelector('.panorama')
@@ -70,13 +72,14 @@ export function cue(name, amount = .34, pan = 0, delay = 0, rate = 1) {
   if (!ctx || hidden() || !cues[name]) return
   const now = performance.now()
   const id = generation
-  if (now - (recent.get(name) ?? -Infinity) < 72) return
+  const interval = name === 'flight' || name === 'meteor' ? 870 : 72
+  if (now - (recent.get(name) ?? -Infinity) < interval) return
   recent.set(name, now)
-  load('touch').then((buffer) => {
+  const [start, length, pack = 'touch'] = cues[name]
+  load(pack).then((buffer) => {
     if (!buffer || hidden() || generation !== id || performance.now() - now > 800) return
     const source = ctx.createBufferSource()
     const gain = ctx.createGain()
-    const [start, length] = cues[name]
     source.buffer = buffer
     source.playbackRate.value = rate
     gain.gain.value = amount
@@ -84,7 +87,7 @@ export function cue(name, amount = .34, pan = 0, delay = 0, rate = 1) {
     if (pan && ctx.createStereoPanner) {
       const stereo = ctx.createStereoPanner()
       stereo.pan.value = pan
-      if (name === 'train') stereo.pan.linearRampToValueAtTime(-pan, ctx.currentTime + length)
+      if (['train','flight','meteor'].includes(name)) stereo.pan.linearRampToValueAtTime(-pan, ctx.currentTime + length)
       gain.connect(stereo).connect(bus)
     } else gain.connect(bus)
     if (name === 'purr') {
@@ -115,6 +118,7 @@ function sync() {
   }
   ctx.resume().catch(() => {})
   load('touch')
+  load('air')
   bed('bay')
   bed('night')
   if (raining()) bed('rain')
@@ -235,6 +239,26 @@ function listen() {
   new MutationObserver(blend).observe(document.body, { subtree: true, attributeFilter: ['open'] })
 
   let stroke = 0, voice = 0
+  // Listen just until this paw reaches the painted touch point. The real
+  // animation may still be finishing an earlier tap when input arrives.
+  const pointer = document.querySelector('[data-companion]')
+  let landing, pan = 0
+  const contact = new MutationObserver(() => {
+    const { action, frame } = pointer.dataset
+    const index = { left: 8, right: 8, both: 10 }[action]
+    if (Number(frame) !== index || pointer.hidden) return
+    cue(action, action === 'both' ? .24 : .17, pan)
+    contact.disconnect()
+    clearTimeout(landing)
+  })
+  document.querySelector('.vista').addEventListener('pointerdown', (ev) => {
+    if (hidden() || !pointer || root.dataset.player !== 'active' || ev.pointerType !== 'mouse' ||
+        ev.target !== ev.currentTarget || ev.button > 2) return
+    pan = (ev.clientX / innerWidth - .5) * 1.32
+    contact.observe(pointer, { attributeFilter: ['data-frame'] })
+    clearTimeout(landing)
+    landing = setTimeout(() => contact.disconnect(), 740)
+  }, { passive: true })
   const pet = document.querySelector('[data-pet]')
   pet.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0) return

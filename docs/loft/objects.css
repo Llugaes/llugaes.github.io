@@ -444,6 +444,7 @@ html[data-apartment], [data-apartment] body {
   outline: none;
 }
 html[data-resting] .vista .restore-room:not(:hover) { opacity: 0 }
+html[data-resting] [data-companion] { opacity: 0; transition: opacity .4s ease-out }
 @media (any-pointer:coarse), (hover:none) {
   html[data-resting] .vista .restore-room {
     opacity: .76;

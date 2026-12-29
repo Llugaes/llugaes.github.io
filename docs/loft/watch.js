@@ -2,8 +2,8 @@ import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
 import { enlargeTelevision } from './trailer.js?v=15'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=15'
-import { lookup, presented, station, switchTo, hop, cycling, cycle, print, onWall, wallGame, pinned } from './furniture.js?v=15'
-import { cue } from './sound.js?v=15'
+import { lookup, presented, station, switchTo, hop, cycling, cycle, print, onWall, wallGame, pinned } from './furniture.js?v=16'
+import { cue } from './sound.js?v=16'
 
 function listen(node, f) {
   node.addEventListener('keydown', f)
@@ -132,7 +132,8 @@ export function screening(body, route, ui) {
     }
   }
   const unlisten = listen(body.parentElement, (ev) => {
-    if (ev.target.matches('input') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey ||
+        ev.target.matches('input') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
     ev.preventDefault()
     if (isFilm()) hop(ev.key === 'ArrowLeft' ? -1 : 1, true)
     else choose(Math.max(0, station()))

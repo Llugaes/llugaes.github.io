@@ -6,8 +6,8 @@ import { recliner } from './lounge.js?v=11'
 import { habits } from './habits.js?v=15'
 import { tide } from './tide.js?v=11'
 import { outdoors } from './outdoors.js?v=15'
-import { roomSounds } from './sound.js?v=15'
-import { windowPlay } from './weather.js?v=15'
+import { roomSounds } from './sound.js?v=16'
+import { windowPlay } from './weather.js?v=16'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')

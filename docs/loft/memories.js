@@ -1,16 +1,23 @@
 import { escapeHTML as e, gameLink } from '../content.js'
 import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=15'
-import { library, lookup, presented } from './furniture.js?v=15'
+import { library, lookup, presented } from './furniture.js?v=16'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { manuscript, originalArticle } from './manuscript.js?v=14'
 
-function register(body, refresh, keydown) {
+function register(body, refresh, turn) {
   const target = body.parentElement
-  if (keydown) target.addEventListener('keydown', keydown)
+  const keydown = (ev) => {
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey ||
+        ev.target.closest('input,select,textarea,[contenteditable]') ||
+        !['ArrowLeft','ArrowRight'].includes(ev.key)) return
+    ev.preventDefault()
+    turn(ev.key === 'ArrowLeft' ? -1 : 1)
+  }
+  target.addEventListener('keydown', keydown)
   window.addEventListener('loft:library', refresh)
   return () => {
     window.removeEventListener('loft:library', refresh)
-    if (keydown) target.removeEventListener('keydown', keydown)
+    target.removeEventListener('keydown', keydown)
   }
 }
 let photoId, noteId, noteFilter = ''
@@ -28,6 +35,7 @@ export function album(body, route, ui) {
   function draw(direction) {
     const item = photos[index]
     if (!item) return
+    const refocus = paper.contains(document.activeElement) || actions.contains(document.activeElement)
     photoId = item.id
     const g = lookup(item.gameId)
     paper.innerHTML = '<button class="print-card" type="button" aria-label="翻看照片背面">' +
@@ -39,6 +47,7 @@ export function album(body, route, ui) {
       (item.comments || []).map((comment) => '<span class="print-comment">' + e(comment) + '</span>').join('') +
       '</span></button>'
     const card = paper.firstElementChild
+    if (refocus) card.focus({ preventScroll: true })
     back = false
     const tags = ['<button type="button" data-take="' + item.gameId + '" data-photo-id="' + item.id + '" class="gold">挂到墙上</button>',
       '<a href="' + boxLink(item.gameId) + '">开游戏盒</a>']
@@ -83,9 +92,13 @@ export function album(body, route, ui) {
     ui.replace(photoLink(requested))
     draw(direction)
   }
-  room.querySelector('.turn-prev').onclick = () => change(index - 1, -1)
+  function turn(direction) {
+    // An outdated deep link leaves the album between the last and first shot.
+    change(index < 0 ? (direction < 0 ? photos.length - 1 : 0) : index + direction, direction)
+  }
+  room.querySelector('.turn-prev').onclick = () => turn(-1)
   actions.onclick = (ev) => { if (ev.target.closest('[data-first]')) change(0, 1) }
-  room.querySelector('.turn-next').onclick = () => change(index + 1, 1)
+  room.querySelector('.turn-next').onclick = () => turn(1)
   strip.onclick = (ev) => {
     const btn = ev.target.closest('button')
     if (btn) change(Number(btn.dataset.shot), Math.sign(Number(btn.dataset.shot) - index))
@@ -94,15 +107,10 @@ export function album(body, route, ui) {
   paper.ontouchend = (ev) => {
     if (!start || ev.touches.length || paper.querySelector('[data-carried]')) return
     const dx = ev.changedTouches[0].clientX - start.clientX
-    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(ev.changedTouches[0].clientY - start.clientY)) change(index - Math.sign(dx), -Math.sign(dx))
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(ev.changedTouches[0].clientY - start.clientY)) turn(-Math.sign(dx))
   }
   refresh()
-  return register(body, refresh, (ev) => {
-    if (!['ArrowLeft','ArrowRight'].includes(ev.key)) return
-    ev.preventDefault()
-    const delta = ev.key === 'ArrowLeft' ? -1 : 1
-    change(index + delta, delta)
-  })
+  return register(body, refresh, turn)
 }
 
 const bookmarks = new Map()
@@ -129,6 +137,8 @@ export function journal(body, route, ui) {
     reading = ''
   }
   function unfold(n, clicked) {
+    const refocus = paper.contains(document.activeElement) || links.contains(document.activeElement) ||
+      (clicked && list.contains(document.activeElement) && room.classList.contains('list-open'))
     mark()
     if (!entries.length || (!clicked && n < 0)) {
       const waiting = !journalForGame() || (!search.value && desired)
@@ -168,6 +178,7 @@ export function journal(body, route, ui) {
     links.innerHTML = '<a href="' + boxLink(g.id) + '">开游戏盒</a>' +
       (g.shots.length ? '<a href="' + photoLink(g.shots[0].id) + '">看截图</a>' : '') +
       '<button data-take="' + g.id + '">放进客厅</button><a href="' + e(originalArticle(g)) + '">原文 ↗</a>'
+    if (refocus) paper.focus({ preventScroll: true })
     if (clicked && ui.motion()) paper.animate([
       { transform: 'perspective(960px) rotateY(-24deg)', opacity: .3 }, { transform: 'none', opacity: 1 }
     ], { duration: 440, easing: 'cubic-bezier(.2,.72,.24,1)' })
@@ -201,10 +212,7 @@ export function journal(body, route, ui) {
   }
   search.oninput = () => { noteFilter = search.value; refresh() }
   refresh()
-  const unregister = register(body, refresh, (ev) => {
-    if (ev.target === search || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return
-    ev.preventDefault(); unfold(page + (ev.key === 'ArrowLeft' ? -1 : 1), true)
-  })
+  const unregister = register(body, refresh, (delta) => unfold(page + delta, true))
   return () => { mark(); unregister() }
 }
 

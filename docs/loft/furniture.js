@@ -2,7 +2,7 @@ import { byId, byStation, channels, featured, filmLabel, stationId } from './pro
 import { art, books, boxLink, number, original, validId } from './collection.js?v=15'
 import { tuneTelevision } from './trailer.js?v=15'
 import { journalForGame } from './welcome.js?v=14'
-import { cue } from './sound.js?v=15'
+import { cue } from './sound.js?v=16'
 
 const scene = document.querySelector('.vista')
 const view = scene.querySelector('.panorama')

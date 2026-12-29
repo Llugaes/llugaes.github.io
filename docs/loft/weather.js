@@ -1,5 +1,5 @@
 import { brush, clamp, ease, shape } from './paint.js'
-import { cue } from './sound.js?v=15'
+import { cue } from './sound.js?v=16'
 
 const { sin, cos, PI } = Math
 const root = document.documentElement
@@ -137,15 +137,23 @@ function rain(ctx, m, box, marks) {
     oval(x - r * .32, y - ry * .34, r * .39, ry * .26, '#ecfcffce')
     oval(x + r * .09, y + ry * .58, r * .62, r * .24, '#b6e5ffaf')
   }
+  // Group the samples by age so overlapping points don't leave a row of
+  // dark dots. A fingertip clears the centre and smears the edges.
   ctx.globalCompositeOperation = 'destination-out'
-  for (const { x, y, from, at } of marks) {
-    const fade = 1 - ease(1, 4.6, time - at)
-    ctx.strokeStyle = 'rgba(0,0,0,' + fade + ')'
-    ctx.lineWidth = 34 + 8 * fade
-    ctx.beginPath()
-    ctx.moveTo(from.x, from.y)
-    ctx.lineTo(x, y)
-    ctx.stroke()
+  for (let i = 0; i < marks.length;) {
+    const start = marks[i]
+    const fade = 1 - ease(1, 4.6, time - start.at)
+    const path = new Path2D()
+    path.moveTo(start.from.x, start.from.y)
+    do {
+      path.lineTo(marks[i].x, marks[i].y)
+      i++
+    } while (marks[i]?.from === marks[i - 1].end && marks[i].at - start.at < .38)
+    for (const [width, amount] of [[41,.13], [34,.28], [28,.48], [21,.88]]) {
+      ctx.strokeStyle = 'rgba(0,0,0,' + amount * fade + ')'
+      ctx.lineWidth = width * (.62 + .38 * fade)
+      ctx.stroke(path)
+    }
   }
 }
 
@@ -253,6 +261,7 @@ export function windowPlay(room, view, active, scrub) {
     const kind = target === 'water' ? 'water' : root.dataset.light === 'off' ? 'stars' : 'birds'
     const size = .8 + clamp((p.y - area.plan.horizon) / 110) * .72
     if (kind === 'water') cue('splash', .25, ((p.x - x) / w - .5) * .75, 0, .94 + (++turn % 4) * .054)
+    else cue(kind === 'birds' ? 'flight' : 'meteor', kind === 'birds' ? .15 : .095, -direction * .33)
     events.push({ ...p, kind, direction, at: last, size })
     if (events.length > 6) events.shift()
   }
@@ -277,7 +286,7 @@ export function windowPlay(room, view, active, scrub) {
     touch.moved = true
     clearTimeout(hold)
     if (wet()) {
-      marks.push({ ...p, from: touch.previous, at: last })
+      marks.push({ ...p, from: touch.previous, at: last, end: p })
       if (marks.length > 260) marks.shift()
     } else if (touch.target === 'sky' && !touch.held) {
       // Start in either direction. Retracing the same arc winds the room

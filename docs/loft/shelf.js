@@ -1,6 +1,6 @@
 import { escapeHTML as e } from '../content.js'
 import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './collection.js?v=15'
-import { library, presented, lookup } from './furniture.js?v=15'
+import { library, presented, lookup } from './furniture.js?v=16'
 
 const session = 'loft-cabinet-v1'
 const read = () => {
@@ -181,7 +181,11 @@ export function shelf(body, route, ui) {
     }
   }
   rack.onkeydown = (event) => {
-    const delta = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols}[event.key]
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
+    // A short search result only has one row. Moving up by the full row
+    // width can produce a negative JS remainder and lose the selection.
+    const stride = display.length <= cols ? 1 : cols
+    const delta = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -stride, ArrowDown: stride}[event.key]
     if (!delta || !display.length) return
     browse()
     event.preventDefault()

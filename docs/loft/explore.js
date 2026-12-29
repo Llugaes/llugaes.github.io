@@ -1,6 +1,6 @@
 import { geometry } from './compositions.js?v=15'
-import { roomLink, hideTag } from './furniture.js?v=15'
-import { cue } from './sound.js?v=15'
+import { roomLink, hideTag } from './furniture.js?v=16'
+import { cue } from './sound.js?v=16'
 
 // The little star in the title is the key to the room. All of the marks
 // point to the real objects. No duplicate navigation or click-through layer.
@@ -115,6 +115,12 @@ export function explore(room, view) {
       cue('sheet', .16)
     }
   }
+  function rest() {
+    if (back.hidden) return
+    root.removeAttribute('data-resting')
+    clearTimeout(timer)
+    timer = setTimeout(() => root.setAttribute('data-resting',''), 2400)
+  }
   function scenery(on) {
     unfold(false)
     clearTimeout(timer)
@@ -123,7 +129,7 @@ export function explore(room, view) {
     root.removeAttribute('data-resting')
     if (on) {
       back.focus({preventScroll: true})
-      timer = setTimeout(() => root.setAttribute('data-resting',''), 2400)
+      rest()
     } else star.focus({preventScroll: true})
   }
   function dismiss() {
@@ -151,8 +157,10 @@ export function explore(room, view) {
     }
   }
   document.addEventListener('pointerdown', (ev) => {
+    rest()
     if (!map.hidden && !map.contains(ev.target) && ev.target !== star) unfold(false)
   }, true)
+  document.addEventListener('pointermove', rest, { passive: true })
   document.addEventListener('keydown', (ev) => {
     if (ev.defaultPrevented || ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey ||
         room.hasAttribute('data-lifting') || document.querySelector('dialog[open]')) return
