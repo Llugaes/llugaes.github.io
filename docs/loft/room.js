@@ -13,7 +13,6 @@ import { leafThrough } from './daybook.js?v=22'
 const root = document.documentElement
 const room = document.querySelector('.vista')
 const view = room.querySelector('.panorama')
-const sunset = view.querySelector('img')
 const box = room.querySelector('.floor-case')
 const toggle = room.querySelector('[data-player-switch]')
 const big = room.querySelector('[data-pet]')
@@ -40,7 +39,6 @@ function ready() {
     hint.as = 'document'
     document.head.append(hint)
   }
-  const moon = view.querySelector('.night img')
   const calendar = room.querySelector('.today')
   const date = calendar.querySelector('time')
   function updateDate() {
@@ -119,7 +117,6 @@ function ready() {
       if (selector === '.today' && plan.w === plan.h && room.clientWidth < 465) top -= 14
       if (selector === '.collection') left = Math.min(left, room.clientWidth - w)
       a.hidden =
-        !(sunset.naturalWidth || moon.naturalWidth) ||
         h < 28 ||
         top + h < 24 ||
         top > room.clientHeight - 23 ||
@@ -148,9 +145,6 @@ function ready() {
   geometry.observe(room)
   geometry.observe(room.querySelector('.welcome p'))
   window.addEventListener('resize', position)
-  sunset.addEventListener('load', position)
-  sunset.addEventListener('error', position)
-  moon.addEventListener('load', position)
   document.fonts.ready.then(position)
   position()
 

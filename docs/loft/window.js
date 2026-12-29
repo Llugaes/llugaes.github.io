@@ -5,7 +5,7 @@ import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=
 import { recliner } from './lounge.js?v=23'
 import { habits } from './habits.js?v=23'
 import { tide } from './tide.js?v=11'
-import { outdoors } from './outdoors.js?v=15'
+import { fitsBay, outdoors } from './outdoors.js?v=24'
 import { cue, roomSounds } from './sound.js?v=20'
 import { windowPlay } from './weather.js?v=20'
 
@@ -224,9 +224,8 @@ function sync() {
   cat.switchTo(dark, !animateLight)
   if (animateLight) until = performance.now() + 1450
   else if (scene) scene.render(cat.step(0), true)
-  const onlyMoon = Boolean(!sunset.naturalWidth && moon.naturalWidth)
   view.setAttribute('role', 'img')
-  view.setAttribute('aria-label', onlyMoon || (dark && moon.naturalWidth) ? nightAlt : alt)
+  view.setAttribute('aria-label', dark ? nightAlt : alt)
   touch.setAttribute('aria-label', dark ? '摸摸通宵打游戏的蛋白' : '摸摸蛋白')
   touch.hidden = paused || !scene || !focus?.visible
   pad.hidden = paused || !scene || !controller?.visible
@@ -260,11 +259,28 @@ function position(button, rect, area) {
   }
 }
 function layout() {
-  stop()
   const { clientWidth: w, clientHeight: h } = view
   const area = dimensions(view)
-  positionLight(area)
   const { plan, x, y, scale } = area
+  // Day and night sharpen independently. A late load or a failed request
+  // must never release a held paw, reset a drawing or interrupt the TV.
+  view.style.setProperty('--bay-focus', getComputedStyle(sunset).objectPosition)
+  day.toggleAttribute('data-preview', !fitsBay(sunset, plan))
+  sky.toggleAttribute('data-preview', !fitsBay(moon, plan))
+  const key = [plan.w, w, h, x, y, view.offsetLeft, view.offsetTop, devicePixelRatio].join('/')
+  if (scene?.key === key) {
+    scene.render(cat.step(0), true)
+    return
+  }
+  stop()
+  if (!w || !h || !root.dataset.light) {
+    hideLayers()
+    lamp.hidden = true
+    view.removeAttribute('role')
+    view.removeAttribute('aria-label')
+    return
+  }
+  positionLight(area)
   const [l, t, k] = plan.cat
   Object.assign(character.style, {
     left: x + l * scale + 'px',
@@ -272,21 +288,6 @@ function layout() {
     width: 1199 * scale * k + 'px',
     height: 1312 * scale * k + 'px',
   })
-  const ready = (img) =>
-    img.complete &&
-    img.naturalWidth &&
-    Math.abs(img.naturalWidth / img.naturalHeight - plan.w / plan.h) < 0.01
-  sky.classList.toggle('broken', moon.complete && !moon.naturalWidth)
-  const useMoon = ready(moon)
-  const useSunset = ready(sunset)
-  sunset.style.visibility = sunset.complete && !sunset.naturalWidth ? 'hidden' : ''
-  if (!w || !h || !root.dataset.light || !(useMoon || useSunset)) {
-    hideLayers()
-    lamp.hidden = true
-    view.removeAttribute('role')
-    view.removeAttribute('aria-label')
-    return
-  }
   const hit = hitBounds(plan)
   position(lamp, hit.lamp, area)
   position(cloud, plan.cloud, area)
@@ -302,14 +303,8 @@ function layout() {
     const areaOnScreen = position(el, [l + cx*k, t + fy*k, fw*k, fh*k], area)
     el.toggleAttribute('data-reachable', areaOnScreen.visible)
   }
-  if (!useSunset || !useMoon || typeof Path2D !== 'function') {
+  if (typeof Path2D !== 'function') {
     hideLayers()
-    if (!useSunset && useMoon) sky.style.opacity = '1'
-    sync()
-    return
-  }
-  const key = [plan.w, w, h, area.x, area.y, devicePixelRatio].join('/')
-  if (scene?.key === key) {
     sync()
     return
   }

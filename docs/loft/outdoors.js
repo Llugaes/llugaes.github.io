@@ -49,13 +49,18 @@ function cloudMask(plan) {
   cloudMasks.set(plan, mask)
   return mask
 }
+// A <picture> may still contain the last orientation's decoded image.
+// Only paint its pixels when the crop matches the current projection.
+export function fitsBay(img, plan) {
+  return img.complete && img.naturalWidth > 0 && Math.abs(img.naturalWidth / img.naturalHeight - plan.w / plan.h) < .01
+}
 function clouds(ctx, m, plan, images) {
   const [x, y, w, h] = plan.bounds
   const speed = 22 * sin(m.time * 0.144) + 9 * sin(m.time * 0.32)
   const dark = ease(0.2, 0.84, m.light)
   const margin = 65
   for (const [i, img] of images.entries()) {
-    if ((i === 1 && !dark) || (i === 0 && dark === 1)) continue
+    if ((i === 1 && !dark) || (i === 0 && dark === 1) || !fitsBay(img, plan)) continue
     ctx.globalAlpha = i === 1 ? dark : 1
     const offset = speed * (i ? 1.12 : 1) + 24 * sin(m.light * PI)
     const rx = img.naturalWidth / plan.w,

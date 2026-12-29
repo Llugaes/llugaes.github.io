@@ -85,8 +85,8 @@ def exercise(qa, browser, home, dest=None, only=''):
     def picture(tag):
         return dest/(tag+'.png') if dest else None
 
-    def new(touch=False,reduced=False):
-        p = qa.visit(browser,home,390 if touch else 1440,844 if touch else 900,
+    def new(touch=False,reduced=False,portrait=False):
+        p = qa.visit(browser,home,390 if touch or portrait else 1440,844 if touch or portrait else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE)
         p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=21')}")
@@ -174,6 +174,111 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.locator('.tea').tap()
         qa.ready(page,'written')
         qa.log('PASS independent toes and tail using touch, cancellation, grip and nearby coffee still reachable')
+
+    def turn_bay(page):
+        # Rotate while BOTH full-resolution images are stalled. Waiting longer
+        # cannot fix this case. The same video and pointer must stay alive.
+        def press(selector):
+            if page.context.browser.browser_type.name=='chromium':
+                page.locator(selector).tap()
+            else:
+                page.locator(selector).click()
+        qa.movie(page,'blade')
+        page.wait_for_function("""[...document.querySelectorAll('.still img')].every(i=>i.complete&&i.naturalWidth)""")
+        wide=re.compile(r'/loft/bay/(?:day|night)\.webp(?:\?|$)')
+        held={}
+        page.route(wide,lambda r:held.setdefault(Path(urlsplit(r.request.url).path).stem,r))
+        page.evaluate("""()=>{
+          const v=window.rotatingFilm=document.querySelector('#tv-video')
+          window.dropouts=[]
+          for(const n of ['pause','emptied','abort','loadstart']) v.addEventListener(n,()=>dropouts.push(n))
+        }""")
+        with page.expect_request('**/loft/bay/night.webp*'), page.expect_request('**/loft/bay/day.webp*'):
+            page.set_viewport_size(dict(width=568,height=320))
+        expect(page.locator('.still[data-preview]')).to_have_count(2)
+        assert page.evaluate("""()=>[...document.querySelectorAll('.still')].every(e=>
+          getComputedStyle(e).backgroundImage.includes('data:image/webp') &&
+          getComputedStyle(e).backgroundPosition===getComputedStyle(e.querySelector('img')).objectPosition)""")
+        for s in ['[data-pet]','[data-pad]','[data-poke=tail]','.stereo','.floor-case','.tea','.today']:
+            expect(page.locator(s)).to_be_visible()
+        for foot in ['far','near']:
+            press('[data-poke='+foot+']')
+            page.wait_for_function("""f=>{const t=document.getElementById('foot-'+f).transform.baseVal
+              return t.numberOfItems && t.getItem(0).angle>6}""",arg=foot)
+        press('[data-pad]')
+        expect(page.locator('.lounger')).to_have_attribute('data-pose','burst')
+        press('[data-lamp]')
+        page.wait_for_function("!!document.querySelector('.night').style.maskImage")
+        page.wait_for_function("""document.querySelector('.night').style.opacity==='1' &&
+          !document.querySelector('.night').style.maskImage && document.querySelector('.still').style.visibility==='hidden'""")
+        qa.movie(page,'blade')
+        qa.take_image(page,dest,'rotating-preview')
+        page.evaluate("""()=>{
+          window.glass=document.querySelector('canvas[data-video]')
+          document.querySelector('[data-pet]').addEventListener('pointerdown',e=>window.captured=e.pointerId)
+        }""")
+        x,y=center(page,'[data-pet]')
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x-16,y,steps=4)
+        expect(page.locator('.lounger')).to_have_attribute('data-pose','purr')
+        held['day'].fallback()
+        expect(page.locator('.still[data-preview]')).to_have_count(1)
+        held['night'].abort()
+        page.wait_for_function("document.querySelector('.night img').complete && !document.querySelector('.night img').naturalWidth")
+        page.mouse.move(x+18,y,steps=5)
+        page.wait_for_timeout(220)
+        assert page.evaluate("""()=>document.querySelector('[data-pet]').hasPointerCapture(captured) &&
+          glass && glass===document.querySelector('canvas[data-video]') &&
+          !!document.querySelector('.night[data-preview]') && !dropouts.length &&
+          rotatingFilm===document.querySelector('.television-glass[data-ready] #tv-video')""")
+        page.mouse.up()
+        page.unroute(wide)
+        qa.movie(page,'blade')
+        press('.stereo')
+        qa.ready(page,'tv')
+        page.locator('[data-tv-play]').click()
+        page.wait_for_function('rotatingFilm.paused')
+        at=page.evaluate('rotatingFilm.currentTime')
+        page.set_viewport_size(dict(width=390,height=844))
+        page.wait_for_function("!document.querySelector('.still[data-preview]')")
+        assert page.evaluate("t=>rotatingFilm.paused && Math.abs(rotatingFilm.currentTime-t)<.15",at)
+        qa.close(page)
+        assert page.evaluate('rotatingFilm.paused')
+        qa.log('PASS two stalled backgrounds, uninterrupted TV, feet, lighting, held head, partial failure and paused rotation')
+
+    def turn_dark(page):
+        # Even on a cold start with both images missing the app must respect
+        # reduced motion, then allow the visitor to start the room manually.
+        wide=re.compile(r'/loft/bay/(?:day|night)\.webp(?:\?|$)')
+        page.route(wide,lambda r:r.abort())
+        page.set_viewport_size(dict(width=568,height=320))
+        page.emulate_media(reduced_motion='reduce')
+        page.goto(home+'?bay=night&play='+qa.BLADE,wait_until='domcontentloaded')
+        page.wait_for_function("[...document.querySelectorAll('.still img')].every(i=>i.complete&&!i.naturalWidth)")
+        expect(page.locator('.still[data-preview]')).to_have_count(2)
+        expect(page.locator('html')).to_have_attribute('data-motion','off')
+        expect(page.locator('[data-poke]:visible')).to_have_count(0)
+        assert page.evaluate("document.querySelector('#tv-video').paused")
+        page.locator('[data-pause-scene]').tap()
+        qa.movie(page,'blade')
+        page.locator('[data-lamp]').tap()
+        page.wait_for_function("document.querySelector('.night').style.opacity==='0'")
+        qa.take_image(page,dest,'cold-preview')
+        for foot in ['near','far']:
+            page.locator('[data-poke='+foot+']').tap()
+            page.wait_for_function("""f=>{const t=document.getElementById('foot-'+f).transform.baseVal
+              return t.numberOfItems && t.getItem(0).angle>6}""",arg=foot)
+        page.locator('[data-pad]').tap()
+        expect(page.locator('.lounger')).to_have_attribute('data-pose','burst')
+        page.locator('[data-pet]').tap()
+        expect(page.locator('.lounger')).to_have_attribute('data-pose','purr')
+        page.locator('.tea').tap()
+        qa.ready(page,'written')
+        page.wait_for_function("document.querySelector('#tv-video').paused")
+        qa.close(page)
+        qa.movie(page,'blade')
+        qa.log('PASS cold reduced motion with two missing backgrounds, touch controls, modal pause and return')
 
     def audio(page):
         page.add_init_script(probe)
@@ -1418,10 +1523,12 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert not any(u.endswith('/loft/replays/sword.mp4') for u in page.requests)
         qa.log('PASS simulated Data Saver, deliberate playback in foreground, no background advance')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone]:
+    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark]:
         if only and only!=action.__name__:
             continue
-        p = new(action in (touch,day_phone,sofa_phone), action==still)
+        # Firefox suppresses mouse PointerEvents in touch-only emulation.
+        hybrid = action==turn_bay and browser.browser_type.name=='chromium'
+        p = new(hybrid or action in (touch,day_phone,sofa_phone,turn_dark), action==still, action==turn_bay)
         try:
             action(p)
             qa.track(p)

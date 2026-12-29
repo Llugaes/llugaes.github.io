@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, access } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import {
   normalizeJournal,
   latestAuthoredEntries,
@@ -13,9 +14,31 @@ import { playerHTML, checkActivity, activityKey, postsHTML } from '../docs/loft/
 import { habits } from '../docs/loft/habits.js'
 import { readPad } from '../docs/loft/controller.js'
 import { tint } from '../docs/loft/paint.js'
+import { fitsBay } from '../docs/loft/outdoors.js'
 import { plans, projection, hitBounds, glassMatrix, surfaceMatrix } from '../docs/loft/compositions.js'
 
 const documentAt = (name) => new URL('../docs/' + name, import.meta.url)
+
+test('云层只取当前画幅中解码完成的底图，忽略转屏前的图片和失败请求', () => {
+  for (const plan of Object.values(plans)) {
+    for (const img of Object.values(plans)) {
+      const bitmap = { naturalWidth: img.w, naturalHeight: img.h, complete: true }
+      assert.equal(fitsBay(bitmap, plan), plan === img)
+      assert.equal(fitsBay({ ...bitmap, complete: false }, plan), false)
+      assert.equal(fitsBay({ ...bitmap, naturalWidth: 0 }, plan), false)
+    }
+  }
+})
+
+test('横、方、竖三种画幅的日夜预览均与当前原图对应', async () => {
+  const sheet = await readFile(documentAt('loft/bay-preview.css'), 'utf8')
+  assert.equal(sheet.match(/data:image\/webp;base64,/g)?.length, 6)
+  for (const name of ['day', 'night', 'square', 'square-night', 'tall', 'tall-night']) {
+    const original = await readFile(documentAt('loft/bay/' + name + '.webp'))
+    const digest = createHash('sha256').update(original).digest('hex')
+    assert.ok(sheet.includes('/* ' + name + '.webp ' + digest + ' */'), '请执行 node scripts/bay-preview.mjs 更新预览')
+  }
+})
 
 test('从天空拖到黄昏可停住，放开后向设定方向继续，摸头和连按持续到松手', () => {
   const cat = habits(0, () => .5)

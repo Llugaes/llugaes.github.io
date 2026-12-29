@@ -121,9 +121,6 @@
     will-change: transform;
   }
 }
-.panorama .night.broken {
-  visibility: hidden;
-}
 .vista [data-lamp]:hover {
   background: radial-gradient(closest-side, #ffedac55, transparent);
 }
