@@ -1,3 +1,4 @@
+import { tapActions } from './tap.js?v=22'
 import { escapeHTML as e } from '../content.js'
 import { art, number } from './collection.js?v=15'
 import { byStation, filmLabel } from './programs.js?v=15'
@@ -199,30 +200,7 @@ export function showLineup(desk, ui) {
     lineup.hold(!lineup.paused)
     cue('key', .2)
   }
-  // On a touch screen the first tap after a scroll or a reorder can deliver
-  // both touch events but no compatibility click. Only take over a stationary
-  // single-finger tap on a row action. Swipes still belong to the scroller.
-  let tap
-  row.addEventListener('touchstart', (ev) => {
-    const button = ev.target.closest('[data-remove],[data-first]')
-    tap = button && !button.disabled && ev.touches.length === 1
-      ? { button, finger: ev.touches[0] } : null
-  }, { passive: true })
-  function moved(finger) {
-    return !finger || finger.identifier !== tap.finger.identifier ||
-      Math.hypot(finger.clientX - tap.finger.clientX, finger.clientY - tap.finger.clientY) > 10
-  }
-  row.addEventListener('touchmove', (ev) => {
-    if (tap && (ev.touches.length !== 1 || moved(ev.touches[0]))) tap = null
-  }, { passive: true })
-  row.addEventListener('touchcancel', () => { tap = null }, { passive: true })
-  row.addEventListener('touchend', (ev) => {
-    const button = tap && !ev.touches.length && !moved(ev.changedTouches[0]) && tap.button
-    tap = null
-    if (!button || !ev.cancelable || !row.contains(button)) return
-    ev.preventDefault()
-    button.click()
-  }, { passive: false })
+  tapActions(row, '[data-remove],[data-first]')
   row.onclick = (ev) => {
     const item = ev.target.closest('li')
     const button = ev.target.closest('button')

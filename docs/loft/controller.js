@@ -183,6 +183,11 @@ export function controller() {
       }
       if (input === 'a') hit('.bookmark')
       if (input === 'x') hit('details.spoiler summary')
+    } else if (inside === 'calendar') {
+      if (shoulder || arrow) key(find('.daybook'), shoulder ? previous ? 'ArrowLeft' : 'ArrowRight' : input)
+      if (input === 'a') hit('[data-day-open]')
+      if (input === 'x') hit('.daybook [data-take]')
+      if (input === 'y') hit('.daybook [href^="#box"]')
     } else if (inside === 'poster') {
       if (input === 'a') hit('.book-edges [href^="#tv"]')
       if (input === 'x') hit('.book-edges [href^="#frames"]')
@@ -205,6 +210,7 @@ export function controller() {
       tv: 'A　播放　 ·　 LB / RB　换台　 ·　 RT　接播' + (scene.querySelector('[data-snap]:not([hidden])') ? '　 ·　 LT　挂画' : ''),
       frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图',
       written: '上下　阅读　 ·　 左右　换篇　 ·　 A　开盒',
+      calendar: '左右　翻日历　 ·　 上下　换记录　 ·　 A　查看　 ·　 Y　开盒',
       poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒',
     }[scene.dataset.inside]
     show((line ? line + '　 ·　 ' : '') + 'B　返回')

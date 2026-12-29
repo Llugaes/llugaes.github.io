@@ -2,6 +2,7 @@ import { presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, o
 import { stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=20'
 import { takePicture } from './trailer.js?v=21'
+import { dropDate } from './dates.js?v=22'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.
@@ -18,6 +19,7 @@ export function carry(room, friend, open, putAway, goHome) {
   const coffee = room.querySelector('.tea')
   const album = room.querySelector('.camera-roll')
   const rack = room.querySelector('.painted-rack')
+  const calendar = room.querySelector('.today')
   let drag, ignoreClick, overCover = false
   function tune() {
     if (drag?.source === television) return
@@ -44,6 +46,7 @@ export function carry(room, friend, open, putAway, goHome) {
   function cancel() {
     if (!drag) return
     const { source, id, moved, dialog, ghost, targets } = drag
+    clearTimeout(drag.liftTimer)
     drag = null
     source.removeAttribute('data-carrying')
     if (moved) {
@@ -65,7 +68,7 @@ export function carry(room, friend, open, putAway, goHome) {
   document.addEventListener('pointerdown', (e) => {
     if (drag || e.button !== 0 || !e.isPrimary || !e.pointerType || e.ctrlKey || e.metaKey || e.shiftKey) return
     ignoreClick = null
-    const source = e.target.closest('.floor-case,.painted-rack a,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording]')
+    const source = e.target.closest('.floor-case,.painted-rack a,.collection,.case-preview,[data-pick],.print-card:not(.reverse),.stereo[data-recording],[data-keepsake]')
     if (!source) return
     const touch = e.pointerType === 'touch'
     const dialog = source.closest('dialog')
@@ -79,6 +82,12 @@ export function carry(room, friend, open, putAway, goHome) {
       const rect = rack.getBoundingClientRect()
       const i = Math.max(0, Math.min(5, Math.floor(6 * (e.clientX - rect.left) / rect.width)))
       game = lookup(rack.children[i]?.dataset.game)
+    } else if (source.matches('[data-keepsake]')) {
+      game = lookup(source.dataset.keepsake)
+      if (source.dataset.snapId) {
+        shot = game?.shots.find(s => s.id === source.dataset.snapId)
+        if (!shot) return
+      }
     } else if (source.matches('.print-card')) {
       const action = dialog.querySelector('[data-photo-id]')
       game = lookup(action?.dataset.take)
@@ -88,6 +97,13 @@ export function carry(room, friend, open, putAway, goHome) {
     if (!game) return
     drag = { source, dialog, game, shot, touch, id: e.pointerId, x: e.clientX, y: e.clientY }
     source.setPointerCapture(e.pointerId)
+    // A quick sideways swipe turns the album page. A deliberate hold lifts
+    // the picture first, so a target at the same height remains reachable.
+    if (touch && source.matches('.print-card')) drag.liftTimer = setTimeout(() => {
+      if (drag?.source !== source || drag.moved || !source.isConnected) return
+      begin()
+      floatAt(e)
+    }, 320)
   })
   document.addEventListener('click', (e) => {
     if (ignoreClick && e.detail && (ignoreClick.contains(e.target) || e.target === document.querySelector('dialog[open]'))) {
@@ -119,6 +135,7 @@ export function carry(room, friend, open, putAway, goHome) {
     if (game.film && !shot) zones.push([stack, lineup.ids.includes(stationId(discFilm(game))) ? '已在片单里' : '接着放'])
     if (game.written) zones.push([coffee, '读游历'])
     if (game.shots.length && !shot) zones.push([album, '看截图'])
+    if (!source.matches('[data-keepsake]') && dropDate(game,shot)) zones.push([calendar, '翻到那天'])
     drag.targets = []
     for (const [el, label] of source === television ? [[picture, '挂在这里']] : zones) {
       if (el.hidden || !el.offsetWidth) continue
@@ -158,22 +175,27 @@ export function carry(room, friend, open, putAway, goHome) {
         if (!print || print.film.gameId !== drag.game.id) return cancel()
         drag.shot = print
         cue('catch', .24, -.38, 0, 1.42)
-      } else if (drag.touch && drag.shot && Math.abs(x) > Math.abs(y)) return cancel() // swipe through photos
+      } else if (drag.touch && drag.source.matches('.print-card') && Math.abs(x) > Math.abs(y)) return cancel()
       begin()
     }
+    if (Math.hypot(x,y) >= 13) drag.travelled = true
+    floatAt(e)
+  }, { passive: true })
+  function floatAt(e) {
+    const x = e.clientX - drag.x
     const lean = Math.max(-11, Math.min(11, x / 19))
     const above = e.clientY > drag.ghost.offsetHeight + 22
     const lift = !above ? '14%' : drag.touch ? '-113%' : '-102%'
     drag.ghost.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY +
       'px,0) translate(-50%,' + lift +
       ') perspective(460px) rotateY(-21deg) rotateZ(' + lean + 'deg)'
-    const zone = dropZone(e)
+    const zone = !drag.touch || drag.travelled ? dropZone(e) : null
     if (zone !== drag.zone) {
       drag.zone = zone
       for (const el of drag.targets) el.classList.toggle('waiting', el === zone)
       if (zone) cue('key', .14, e.clientX / innerWidth - .5, 0, 1.16)
     }
-  }, { passive: true })
+  }
   function land(ghost, destination) {
     if (root.dataset.motion !== 'on') return
     const r = destination.getBoundingClientRect()
@@ -195,7 +217,7 @@ export function carry(room, friend, open, putAway, goHome) {
   document.addEventListener('pointerup', (e) => {
     if (!drag || e.pointerId !== drag.id) return
     const { game, shot, moved, source, dialog } = drag
-    const zone = moved && dropZone(e)
+    const zone = moved && (!drag.touch || drag.travelled) && dropZone(e)
     if (zone === picture || zone === slot || zone === television || zone === stack) land(drag.ghost, zone)
     if (drag.touch && moved && shot) {
       source.setAttribute('data-carried', '')
@@ -234,6 +256,9 @@ export function carry(room, friend, open, putAway, goHome) {
       if (insert) {
         if (exhibit(game.id, true)) view.dispatchEvent(new CustomEvent('loft:cartridge', { detail: { insert } }))
       } else if (hang(game.id, photo)) view.dispatchEvent(new Event('loft:hang'))
+    } else if (zone === calendar) {
+      cue('sheet',.26,.42)
+      open(dropDate(game,shot), source)
     } else if (zone === coffee) open('#written=' + game.id, source)
     else if (zone === album) open('#frames=' + game.shots[0].id, source)
     else if (dialog) open('#box=' + game.id, source)

@@ -3,7 +3,9 @@ import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './coll
 import { library, lookup, presented } from './furniture.js?v=21'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { manuscript, originalArticle } from './manuscript.js?v=14'
-import { showLineup } from './next-cases.js?v=21'
+import { showLineup } from './next-cases.js?v=22'
+import { openDaybook } from './daybook.js?v=22'
+import { dayLink } from './dates.js?v=22'
 
 function register(body, refresh, turn) {
   const target = body.parentElement
@@ -55,7 +57,10 @@ export function album(body, route, ui) {
     if (g?.written) tags.push('<a href="' + articleLink(g.id) + '">读游历</a>')
     tags.push('<a href="' + e(item.source || item.url) + '" target="_blank" rel="noopener noreferrer">原图 ↗</a>')
     const local = !journalForGame() || journalForGame().mode === 'bundled'
-    actions.innerHTML = '<b>' + (local ? '本地选片 · ' : '') + e(item.title) + '</b>' + tags.join('')
+    const day = dayLink(item.date, item.id)
+    actions.innerHTML = '<b>' + (local ? '本地选片 · ' : '') + e(item.title) +
+      (day ? ' <a class="photo-stamp" href="' + day + '" title="翻到日历上的这一天">' +
+        e(item.date.replaceAll('-','.')) + '</a>' : '') + '</b>' + tags.join('')
     card.onclick = () => {
       back = !back
       card.classList.toggle('reverse', back)
@@ -165,7 +170,16 @@ export function journal(body, route, ui) {
           list.scrollTop = a.offsetTop - list.clientHeight / 3
       } else a.removeAttribute('aria-current')
     }
-    room.querySelector('time').textContent = g.written.replaceAll('-', '.') + '　·　' + (g.review ? g.platform : '本地摘要')
+    const stamp = room.querySelector('time')
+    stamp.textContent = g.written.replaceAll('-', '.') + '　·　' + (g.review ? g.platform : '本地摘要')
+    const date = dayLink(g.written,g.id)
+    if (date) {
+      const link = document.createElement('a')
+      link.href = date
+      link.textContent = stamp.textContent
+      link.title = '翻到日历上的这一天'
+      stamp.replaceChildren(link)
+    }
     const details = [g.playtime, g.review?.verdict].filter(Boolean)
     paper.innerHTML = '<div class="entry-start"><a class="bookmark" href="' + boxLink(g.id) + '" aria-label="打开游戏盒">' + jacket(g) +
       '</a><h3>' + e(g.title) + '</h3><small>' + e(details.join('　/　')) + '</small></div>' +
@@ -252,15 +266,7 @@ export function desk(body, route, ui) {
     now ? '<a href="#shelf">去游戏柜</a><a href="#written">翻翻游历</a>' :
     '<a href="./player.html">蛋白动作册</a><a href="#room=tools">工具</a><a href="#room=films">影视</a><a href="#room=learning">学习笔记</a><a href="#room=diary">日常</a>'
   wrapper.append(post)
-  const off = now && showLineup(wrapper, ui)
-  if (calendar) {
-    const date = new Date()
-    const page = document.createElement('time')
-    page.className = 'calendar-day'
-    page.innerHTML = '<small>' + date.getFullYear() + ' 年 ' + (date.getMonth()+1) + ' 月</small><b>' + date.getDate() +
-      '</b><span>星期' + '日一二三四五六'[date.getDay()] + '</span>'
-    node.prepend(page)
-  }
+  const off = calendar ? openDaybook(wrapper,node,route,ui) : now && showLineup(wrapper, ui)
   if (now) wrapper.onclick = (ev) => {
     const a = ev.target.closest('.now-game')
     if (a && lookup(a.dataset.key) && ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
@@ -270,7 +276,6 @@ export function desk(body, route, ui) {
   }
   return () => {
     if (off) off()
-    node.querySelector('.calendar-day')?.remove()
     parent.insertBefore(node, next)
     document.body.append(toast)
   }

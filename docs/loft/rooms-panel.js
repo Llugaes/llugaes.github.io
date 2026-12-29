@@ -9,9 +9,9 @@ import {
 } from '../content.js'
 import { routing, art } from './collection.js?v=15'
 import { exhibit, hang, lookup } from './furniture.js?v=21'
-import { shelf } from './shelf.js?v=21'
-import { screening, framed, inspect } from './watch.js?v=21'
-import { journal as notebook, album, desk } from './memories.js?v=21'
+import { shelf } from './shelf.js?v=22'
+import { screening, framed, inspect } from './watch.js?v=22'
+import { journal as notebook, album, desk } from './memories.js?v=22'
 
 const interiors = {
   shelf: ['游戏柜', shelf, '.collection'],
@@ -318,7 +318,7 @@ root.querySelector('.loft-panel-backstep').onclick = back
 export const place = (id, photo, insert = false, follow = false, dropped) => {
   const selected = lookup(id)
   if (!selected) return
-  const start = body.querySelector('.case-preview, .print-card, .bookmark')?.getBoundingClientRect()
+  const start = body.querySelector('.case-preview, .print-card, .bookmark, .day-picture')?.getBoundingClientRect()
   const picture = follow || photo !== undefined
   if (!(picture ? hang(follow ? '' : id, photo) : exhibit(id, insert))) return
   // Going back in history is asynchronous. Keep the shelf out of view

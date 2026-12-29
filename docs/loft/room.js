@@ -4,10 +4,11 @@ import { playmate } from './player.js?v=18'
 import { journalForGame } from './welcome.js?v=14'
 import { drawPrize } from './ticket.js'
 import { placeFurniture } from './furniture.js?v=21'
-import { carry } from './carry.js?v=21'
-import { navigate, place, close as goHome } from './rooms-panel.js?v=21'
-import { controller } from './controller.js?v=21'
-import { explore } from './explore.js?v=21'
+import { carry } from './carry.js?v=22'
+import { navigate, place, close as goHome } from './rooms-panel.js?v=22'
+import { controller } from './controller.js?v=22'
+import { explore } from './explore.js?v=22'
+import { leafThrough } from './daybook.js?v=22'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -50,6 +51,7 @@ function ready() {
     calendar.title = '蛋白单机日历 · ' + Number(month) + ' 月 ' + Number(day) + ' 日'
   }
   updateDate()
+  leafThrough(calendar, updateDate)
   window.addEventListener('pageshow', updateDate)
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) updateDate()

@@ -1,0 +1,176 @@
+/* A tear-off calendar and a loose print. Day navigation belongs to the paper;
+   the photograph itself is available for carrying back into the room. */
+[data-motion=on] .today[data-browsing]:is(:hover,:focus-visible) b { transform:none }
+.today[data-browsing] b { color:#9a3525 }
+.leaf header time a { color:inherit; text-decoration:underline dotted #9d6a4ea0; text-underline-offset:4px }
+.leaf header time a:hover { color:#963427 }
+.album-actions .photo-stamp { display:inline-block; font:500 12px/1.5 var(--body); color:var(--sand); border-bottom:1px dotted #ebc98f99; vertical-align:middle }
+.desk-pad.with-days {
+  flex-direction:row; flex-wrap:wrap; justify-content:center;
+  gap:3.2svh clamp(34px,5.8vw,130px); align-content:safe center;
+  padding:3svh 3vw 5svh;
+}
+.with-days > #calendar {
+  flex:none; margin:0; width:clamp(295px,29vw,406px);
+  padding:clamp(50px,7svh,74px) min(2.6vw,38px) clamp(24px,4svh,48px);
+  transform:rotate(-2deg);
+}
+.with-days .profile-links { margin:0; flex-basis:100%; font-size:14px }
+.with-days :is(.calendar-day,.turning-sheet) {
+  display:grid; position:relative; transform-origin:center top; padding:5px 0 9px;
+  user-select:none; -webkit-user-select:none; touch-action:pinch-zoom; cursor:grab; isolation:isolate;
+  background:linear-gradient(130deg,#fcf4e6,#fff9ed); border-radius:3px;
+  box-shadow:0 7px 16px -9px #93542158;
+}
+.with-days .calendar-day:active { cursor:grabbing }
+.with-days .calendar-day::after {
+  content:""; position:absolute; right:0; bottom:0; width:22px; height:22px;
+  background:linear-gradient(135deg,#ddb58400 47%,#efd4ad 50%,#fff5db 96%);
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+}
+.with-days .turning-sheet { position:absolute; inset:0; z-index:1; pointer-events:none; backface-visibility:hidden }
+.with-days .turning-sheet { width:100%; font:500 15px/1.5 var(--body) }
+.daybook {
+  --width:min(50vw,70svh,780px);
+  width:var(--width); min-width:348px; color:var(--cream);
+  text-align:center; margin:0; position:relative; padding-inline:clamp(6px,.6vw,12px);
+}
+.daybook header { display:flex; align-items:center; justify-content:center; gap:16px; margin:0 0 3svh }
+.with-days :is(button,select) { touch-action:manipulation }
+.daybook header button {
+  width:39px; height:39px; font:400 24px/1 var(--body);
+  border:1px solid #e3bd7e68; border-radius:50%; color:#ffe5b1;
+}
+.daybook header button:enabled:hover { background:#ffe5b119 }
+.daybook header button:disabled { opacity:.33; cursor:default }
+.daybook select {
+  border:0; border-radius:0; font:550 15px/1.55 var(--body); color:#ffdda5;
+  background:transparent; text-align:center; padding:6px 3px; cursor:pointer;
+  font-variant-numeric:tabular-nums;
+}
+.daybook option, .daybook optgroup { color:#fff4de; background:#211e30 }
+.day-pocket { perspective:920px; position:relative; margin:0 0 clamp(17px,2.6svh,30px); rotate:1.5deg }
+.day-picture {
+  display:block; padding:clamp(8px,1vw,16px); border-radius:3px; position:relative;
+  background:linear-gradient(106deg,#f2dcc0,#fff8e6 67%,#f4eacf);
+  box-shadow:0 2px 1px #c1a88b, 0 23px 32px -9px #0506179c, 0 0 48px #07061b62;
+  touch-action:pinch-zoom; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+.day-picture::after {
+  content:""; width:24%; height:6%; position:absolute; top:-2.5%; left:37%; transform:rotate(-4deg);
+  background:linear-gradient(170deg,#ffedc8c7,#eac78b9e); border-block:1px solid #fff0b882;
+  box-shadow:0 1px 2px #311a282a; clip-path:polygon(0 4%,100% 0,99% 19%,100% 35%,99% 64%,100% 95%,0 100%,1% 72%,0 48%,1% 26%);
+}
+.day-picture > span { display:grid; place-items:center; width:100%; aspect-ratio:16/9; background:radial-gradient(ellipse,#4f3f54,#141626); overflow:hidden }
+.day-picture img { width:100%; height:100%; object-fit:contain; pointer-events:none; min-height:0 }
+.day-picture:not([data-snap-id]) > span {
+  grid-template-columns:40% minmax(0,1fr); grid-template-rows:100%; gap:6%; padding:4%;
+  background:linear-gradient(109deg,#773f2021,transparent 32%,#fff4db48),
+    repeating-linear-gradient(0deg,#ad825322 0 1px,transparent 1px 24px),#ede3ce;
+  border:1px solid #ad825343; box-shadow:inset 0 2px 4px #9f622638;
+}
+.day-picture:not([data-snap-id]) img {
+  object-fit:cover; width:auto; height:96%; aspect-ratio:2/3; max-width:100%; rotate:-4deg;
+  border:1px solid #fffaeb; box-shadow:2px 4px 0 #5e3833, 3px 6px 0 #2d1d25,4px 13px 14px #29152065
+}
+.review-slip { display:grid; width:100%; gap:clamp(6px,1.3svh,18px); text-align:left; color:#442d32 }
+.review-slip em { justify-self:start; color:#883d29; border:1px solid #a15036aa; padding:.22em .65em; font:650 clamp(11px,1.15vw,18px)/1.25 var(--body); rotate:-3deg }
+.review-slip q { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; font:550 clamp(13px,1.27vw,21px)/1.73 var(--display); quotes:none }
+.review-slip q:empty { display:none }
+.review-slip i { justify-self:end; font:italic 560 clamp(15px,1.5vw,23px)/1 var(--signature); color:#744735 }
+.day-picture small {
+  display:block; font:560 clamp(11px,1.2vw,16px)/1.45 var(--body); font-variant-numeric:tabular-nums;
+  color:#8e4934; margin:1.5% 0 .35%;
+}
+.day-picture strong {
+  display:block; color:#402835; font:650 clamp(15px,1.6vw,25px)/1.4 var(--display);
+  padding-inline:3px; overflow-wrap:anywhere;
+}
+.day-strip:not([hidden]) {
+  display:flex; align-items:center; justify-content:safe center; gap:7px;
+  overflow-x:auto; overscroll-behavior:contain; position:relative;
+  padding:5px 4px; margin:0 auto 1.4svh; scrollbar-width:thin;
+}
+.day-strip button {
+  flex:none; width:clamp(42px,calc((100% - 49px)/8),95px); aspect-ratio:1.6; min-height:33px; position:relative;
+  background:#251c30; border-radius:2px; opacity:.79; box-shadow:0 6px 13px #0408194d;
+}
+.day-strip button img { width:100%; height:100%; object-fit:cover; border-radius:inherit }
+.day-strip button b {
+  position:absolute; right:0; bottom:0; color:#fff7e9; background:#141326df;
+  padding:2px 5px; border-top-left-radius:3px; font:600 11px/1.2 var(--body)
+}
+.day-strip button[aria-pressed=true] { outline:2px solid #ffcd86; outline-offset:2px; opacity:1 }
+.day-strip button:hover { opacity:1 }
+.daybook .book-edges { gap:8px 27px }
+.daybook .book-edges a.gold { min-height:38px; padding:7px 17px; color:#271a20 }
+.day-source:not(:empty) { display:block; color:#ffe1ac; font:500 13px/1.5 var(--body); margin-top:9px }
+@media (max-height:685px) and (min-width:741px) {
+  .with-days > #calendar { padding:40px 24px 18px; gap:13px }
+  .with-days .calendar-day b { font-size:70px }
+  .with-days > #calendar > div { padding-top:11px }
+  .with-days > #calendar h3 { font-size:22px }
+  .with-days > #calendar p { font-size:13px; margin-block:4px 8px }
+  .daybook header { margin-bottom:17px }
+  .daybook .day-strip { margin-bottom:5px }
+  .daybook .day-pocket { margin-bottom:14px }
+}
+@media (max-width:800px) {
+  .desk-pad.with-days { padding:15px 3vw max(21px,env(safe-area-inset-bottom)); gap:16px }
+  .with-days > #calendar {
+    display:grid; grid-template-columns:32% 1fr; align-items:center; gap:8px;
+    padding:26px 12px 14px; width:min(91vw,540px); transform:none; margin:0;
+  }
+  .with-days > #calendar::before,.with-days > #calendar::after { width:3%; top:-7px; height:22px }
+  .with-days > #calendar > div { padding:0 0 0 9px; border-top:0; border-left:1px dashed #ae77515e }
+  .with-days > #calendar .kind { display:none }
+  .with-days > #calendar h3 { font-size:17px }
+  .with-days > #calendar p { font-size:12px; margin:3px 0 7px; line-height:1.55 }
+  .with-days > #calendar .copy { padding:7px 14px; font-size:13px }
+  .with-days .calendar-day { font-size:12px; padding:5px 0 }
+  .with-days .calendar-day b { font-size:clamp(46px,12vw,67px) }
+  .with-days .calendar-day small { font-size:clamp(11px,3vw,13px); letter-spacing:0 }
+  .with-days .calendar-day::after { width:13px; height:13px }
+  .daybook { width:min(89vw,63svh,540px); min-width:min(89vw,360px) }
+  .review-slip { gap:7px }
+  .review-slip q { -webkit-line-clamp:4; line-height:1.5 }
+  .daybook header { margin:5px 0 14px; gap:12px }
+  .daybook header button { width:34px; height:34px }
+  .daybook select { font-size:14px }
+  .day-picture strong { font-size:15px }
+  .daybook .day-pocket { margin-bottom:14px; rotate:1deg }
+  .day-strip:not([hidden]) { gap:8px; margin-bottom:9px }
+  .daybook .book-edges { gap:4px 17px; font-size:13px }
+  .daybook .book-edges .gold { padding:7px 12px; font-size:13px; min-height:34px }
+  .with-days .profile-links { font-size:12px }
+}
+@media (max-width:370px) {
+  .review-slip q { -webkit-line-clamp:3 }
+  .with-days > #calendar p { font-size:11px }
+}
+@media (max-height:470px) and (min-width:520px) {
+  .desk-pad.with-days { padding:12px 1.3vw; gap:12px 3vw; }
+  .with-days > #calendar { grid-template-columns:1fr; width:min(36vw,220px); padding:20px 10px 11px; gap:6px; transform:none }
+  .with-days > #calendar :is(.calendar-day,.turning-sheet) { padding:3px; display:flex; align-items:center; justify-content:space-evenly; font-size:11px }
+  .with-days .calendar-day b { font-size:29px }
+  .with-days .calendar-day small { font-size:11px; letter-spacing:0 }
+  .with-days > #calendar .kind { display:none }
+  .with-days > #calendar > div { padding:4px 0; border:0 }
+  .with-days > #calendar p { font-size:12px; margin:4px 0 }
+  .with-days > #calendar h3 { font-size:16px }
+  .with-days > #calendar .copy { font-size:12px; padding:7px 13px }
+  .daybook { width:min(52vw,83vh); min-width:250px }
+  .daybook header { gap:6px; margin:0 0 9px }
+  .daybook header button { width:29px; height:29px; font-size:18px }
+  .daybook header select { font-size:12px; padding-block:2px }
+  .day-picture { padding:6px }
+  .day-picture small { display:none }
+  .day-picture strong { font-size:12px; padding-top:5px }
+  .review-slip { gap:4px }
+  .review-slip q { font-size:12px; -webkit-line-clamp:3; line-height:1.4 }
+  .review-slip i { font-size:12px }
+  .day-strip:not([hidden]) { margin-bottom:1px; gap:6px }
+  .daybook .day-pocket { margin-bottom:8px }
+  .daybook .book-edges { gap:2px 12px; font-size:12px }
+  .daybook .book-edges a.gold { font-size:12px; padding:5px 10px; min-height:28px }
+}

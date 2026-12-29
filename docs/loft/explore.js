@@ -55,6 +55,7 @@ export function explore(room, view) {
       ['[data-weather]', rain ? '点云放晴' : '点云下雨', .8, -.85],
       ['[data-pet]', '按住摸摸头', -1, -.86],
       ['.painted-rack', '抽一盒', .7, 1],
+      !small && ['.today', '翻看评测和截图的日期', -.8, -.85],
       ['.line-stop', '抽张车票', .9, .88],
       ['.stereo', print ? dial + ' · 上拖挂画' : dial, -.7, .55],
       ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' : '把相片挂在这', .92, -.86],

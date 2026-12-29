@@ -3,7 +3,7 @@ import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './
 import { library, presented, lookup, discFilm, setSide, otherSide } from './furniture.js?v=21'
 import { stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=20'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=21'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=22'
 
 const session = 'loft-cabinet-v1'
 const read = () => {
