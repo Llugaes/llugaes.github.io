@@ -90,7 +90,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         p = qa.visit(browser,home,390 if touch or portrait else 1440,844 if touch or portrait else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE)
-        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=29')}")
+        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
         p.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length > 0")
         return p
 
@@ -904,8 +904,8 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Get a real short row from the current collection. In the original
         # five-column layout the two steam-384… matches triggered a -1 index.
         query = page.evaluate("""async()=>{
-          const {library}=await import('./loft/furniture.js?v=29')
-          const {selectBooks}=await import('./loft/collection.js?v=15')
+          const {library}=await import('./loft/furniture.js?v=30')
+          const {selectBooks}=await import('./loft/collection.js?v=30')
           const books=library(), cols=Number(document.querySelector('.woodwork').style.getPropertyValue('--columns'))
           for(const b of books)for(let n=8;n<=11;n++){
             const query=b.id.slice(0,n)
@@ -2259,7 +2259,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         row=[qa.BLADE,qa.SILK,still,sora,sword,initial[-1]]
         page.goto(home+'?motion=on&play='+qa.BLADE+'&next='+sword+'.'+qa.SILK+'&hold=1&rack='+'.'.join(row)+'#rack',wait_until='domcontentloaded')
         qa.movie(page,'blade')
-        page.evaluate("async()=>{window.lib=await import('./loft/furniture.js?v=29');window.film=document.querySelector('#tv-video')}")
+        page.evaluate("async()=>{window.lib=await import('./loft/furniture.js?v=30');window.film=document.querySelector('#tv-video')}")
         page.wait_for_function("lib.lookup('switch-0100770008dd8000') && lib.lookup('steam-1030300')?.shots.length")
         assert shelf_row(page)==row
         assert page.evaluate('lib.lineup.paused && !lib.lookup("switch-0100770008dd8000").film')
@@ -2316,7 +2316,7 @@ def exercise(qa, browser, home, dest=None, only=''):
     def slides(page):
         qa.movie(page,'blade')
         page.evaluate("""async()=>{
-          const mod=await import('./loft/filmstrip.js?v=28')
+          const mod=await import('./loft/filmstrip.js?v=30')
           window.ids=mod.photographs(libraryCheck.library()).map(x=>x.id)
           window.original=document.querySelector('#tv-video')
           libraryCheck.lineup.add('steam-1030300')
@@ -2411,7 +2411,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         qa.ready(page,'frames')
         page.locator('[data-shot]').first.wait_for()
         page.evaluate("""async key=>{
-          const {photographs}=await import('./loft/filmstrip.js?v=28')
+          const {photographs}=await import('./loft/filmstrip.js?v=30')
           const i=photographs(libraryCheck.library()).findIndex(s=>s.id===key)
           document.querySelector('[data-shot="'+i+'"]').click()
           // Simulate a rotate/resize before history.go has closed the album.
@@ -2541,8 +2541,8 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.goto(home+'?motion=on&play='+qa.BLADE+'&screen=down&slide='+key,wait_until='domcontentloaded')
         page.wait_for_function("async()=>(await import('./loft/welcome.js?v=14')).journalForGame()?.mode==='live'",timeout=18000)
         ids=page.evaluate("""async()=>{
-          const {photographs}=await import('./loft/filmstrip.js?v=28')
-          const {library}=await import('./loft/furniture.js?v=29')
+          const {photographs}=await import('./loft/filmstrip.js?v=30')
+          const {library}=await import('./loft/furniture.js?v=30')
           return photographs(library()).map(photo=>photo.id)
         }""")
         n=ids.index(key)
@@ -2982,7 +2982,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         base=home+'?motion=on&bay=night-rain&play='+qa.BLADE+'&next='+qa.SILK+'&wall='+qa.SILK
         page.goto(base,wait_until='domcontentloaded')
         qa.movie(page,'blade')
-        page.evaluate("async()=>{window.program=await import('./loft/furniture.js?v=29')}")
+        page.evaluate("async()=>{window.program=await import('./loft/furniture.js?v=30')}")
         page.wait_for_function("program.lookup('steam-1030300')?.review")
         page.locator('.stereo').click()
         qa.ready(page,'tv')
@@ -3013,6 +3013,17 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.add_init_script("Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true})")
         page.goto(base+'&ticket='+qa.SILK+'&face=note&snap=steam-831523880',wait_until='domcontentloaded')
         expect(page.locator('.ticket[open] .coupon')).to_have_attribute('data-snap-id','steam-3566322202',timeout=18000)
+        # A native close queues its close event on a later frame. Keyboard
+        # focus must already be back on the bridge for an immediate turn.
+        assert page.evaluate("""async()=>{
+            document.querySelector('.ticket').close()
+            await Promise.resolve()
+            return document.activeElement===document.querySelector('.line-stop') && !document.querySelector('.vista').inert
+        }""")
+        page.keyboard.press('Home')
+        expect(page.locator('.station-board')).to_be_visible()
+        page.keyboard.press('Enter')
+        expect(page.locator('.ticket[open]')).to_have_attribute('data-station','steam-211420')
         page.keyboard.press('Escape')
         qa.apartment(page)
         n=len(page.requests)
@@ -3168,12 +3179,332 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert page.evaluate('k=>localStorage.getItem(k)',shelf_key)=='.'.join(personal)
         qa.log('PASS preview during a delayed journal, no personal overwrite, reduced motion, denied local storage')
 
-    for action in [audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
+    def cabinet(page,game,mode='open'):
+        route={'open':'box','media':'media','leaf':'leaf'}[mode]
+        page.evaluate("hash=>location.hash=hash",route+'='+game)
+        return inspector(page,game,mode)
+
+    def inspector(page,game,mode):
+        qa.ready(page,'box')
+        expect(page.locator('.case-frame')).to_have_attribute('src','./game-journal/?embed=loft#game='+game+'&inspect='+mode)
+        expect(page.locator(qa.DIALOG)).to_have_attribute('data-arrival','ready',timeout=21000)
+        f=page.frame_locator('.case-frame')
+        expect(f.locator('.bench')).to_have_attribute('data-holding',mode)
+        expect(f.locator('.bench-stage[data-slot]')).to_have_attribute('data-settled','true',timeout=10000)
+        assert f.locator('.bench-stage').evaluate("""el=>{
+          const info=el.closest('.bench').querySelector('.bench-pass')
+          return info?.offsetHeight && info.getBoundingClientRect().right<=innerWidth+1 &&
+            info.getBoundingClientRect().bottom<=innerHeight+1 &&
+            [...document.querySelectorAll('.bench-row button,.bench-controls,.bench-hint,.bench-title h2')].every(
+              b=>b.scrollWidth<=b.clientWidth+2 && b.getBoundingClientRect().right<=innerWidth+1)
+        }""")
+        return f
+
+    def transfer(page,f,kind,target=None,*,touch=False,cancel=None,tag=None,back=False):
+        stage=f.locator('.bench-stage')
+        expect(stage).to_have_attribute('data-settled','true')
+        r=stage.bounding_box()
+        x,y=r['x']+r['width']/2,r['y']+r['height']/2
+        mode=f.locator('.bench').get_attribute('data-holding')
+        if mode=='open':
+            # The card sits below the tray centre, on a narrower box than a disc.
+            size=min(r['width']*.45,r['height']*.72)
+            x+=size*({'disc':.5,'leaf':-.48,'card':.35}[kind])
+            if kind=='card':y+=size*.17
+        original=page.evaluate("""()=>[location.hash,libraryCheck.presented().id,libraryCheck.lineup.ids,
+          libraryCheck.print(),document.querySelector('#tv-video').currentSrc]""")
+        assert stage.evaluate("""(el,kind)=>{
+          window.realStage=el
+          const face=el.querySelector(':scope > canvas') || el.querySelector('.paper-'+(kind==='leaf'?'slip':kind)+' canvas')
+          return face.width>1 && face.height>1 && face.getBoundingClientRect().width>1
+        }""",kind)
+        if touch:
+            session=page.context.new_cdp_session(page)
+            def send(k,a=0,b=0):
+                points=[] if k in ('End','Cancel') else [dict(x=a,y=b,id=1)]
+                session.send('Input.dispatchTouchEvent',dict(type='touch'+k,touchPoints=points))
+            send('Start',x,y)
+            send('Move',x+2,y+1)
+        else:
+            page.mouse.move(x,y)
+            page.mouse.down()
+        prop=page.locator('dialog[open] .in-hand')
+        expect(prop).to_have_attribute('data-piece',kind,timeout=3900)
+        assert prop.evaluate("el=>el.hasAttribute('data-back')")==back
+        assert prop.locator('canvas').evaluate("""el=>{
+            const ctx=el.getContext('2d')
+            return el.width>200 && el.height>200 && ctx.getImageData(45,40,1,1).data[3]>0
+        }""")
+        expect(page.locator('html[data-passing] .vista[data-picking][data-lifting]')).to_have_count(1)
+        if tag:
+            qa.take_image(page,dest,tag+'-hold')
+        u,v=center(page,target) if target else (int(page.viewport_size['width']*.62),22)
+        if touch:
+            for n in range(1,13):send('Move',x+(u-x)*n/12,y+(v-y)*n/12)
+        else:page.mouse.move(u,v,steps=13)
+        if target:
+            expect(page.locator(target)).to_have_class(re.compile(r'\bwaiting\b'))
+            if target=='.console-slot':expect(prop).to_have_attribute('data-aligned','')
+        else:expect(page.locator('.waiting[data-destination]')).to_have_count(0)
+        if tag:qa.take_image(page,dest,tag+'-over')
+        if cancel=='Escape':page.keyboard.press('Escape')
+        if cancel=='resize':
+            page.set_viewport_size(dict(width=page.viewport_size['width']-12,height=page.viewport_size['height']))
+        if cancel=='blur':page.evaluate("window.dispatchEvent(new Event('blur'))")
+        if cancel=='navigate':page.go_back()
+        if touch:
+            send('Cancel' if cancel=='pointercancel' else 'End')
+            session.detach()
+        else:page.mouse.up()
+        page.wait_for_function("!document.querySelector('[data-carrying],.in-hand,.waiting,[data-passing],[data-lifting],[data-picking],[data-destination]')")
+        if cancel and cancel!='navigate':
+            expect(f.locator('.bench')).to_have_attribute('data-holding',mode)
+            assert stage.evaluate("el=>el===window.realStage&&!el.classList.contains('is-held')")
+            assert original==page.evaluate("""()=>[location.hash,libraryCheck.presented().id,libraryCheck.lineup.ids,
+                libraryCheck.print(),document.querySelector('#tv-video').currentSrc]""")
+
+    def pull_drive(page,how='out',touch=False,tag=None):
+        x,y=center(page,'.console-slot')
+        item=page.locator('.ejecting')
+        if touch:
+            session=page.context.new_cdp_session(page)
+            def press(k,d=0):
+                session.send('Input.dispatchTouchEvent',dict(type='touch'+k,touchPoints=[] if k=='End' else [dict(x=x,y=y+d,id=1)]))
+            press('Start')
+            for n in range(1,10):press('Move',n*7)
+        else:
+            page.mouse.move(x,y)
+            page.mouse.down()
+            page.mouse.move(x,y+96,steps=12)
+        expect(item).to_be_visible()
+        expect(item).to_have_attribute('data-piece',page.locator('.console-slot').get_attribute('data-medium'))
+        if tag:qa.take_image(page,dest,tag)
+        if how=='push':
+            if touch:press('Move',5)
+            else:page.mouse.move(x,y+4,steps=8)
+        elif how=='esc':page.keyboard.press('Escape')
+        if touch:
+            press('End')
+            session.detach()
+        else:page.mouse.up()
+        expect(item).to_have_count(0)
+        expect(page.locator('[data-ejecting],[data-picking]')).to_have_count(0)
+        if how!='out':
+            page.wait_for_timeout(180)
+            qa.apartment(page)
+
+    def media(page):
+        page.add_init_script(probe)
+        page.reload(wait_until='domcontentloaded')
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
+        qa.movie(page,'blade')
+        assert not [u for u in page.requests if '/loft/sound/' in u]
+        page.locator('[data-headphones]').click()
+        page.wait_for_function("mix.samples.some(x=>x>.002)")
+        pull_drive(page,'push')
+        pull_drive(page,'esc')
+        qa.movie(page,'blade')
+        page.locator('.console-slot').click()
+        qa.ready(page,'shelf')
+        page.locator('.search-spine input').fill(qa.SILK)
+        page.locator('.case-preview').click()
+        f=qa.open_box(page,qa.SILK)
+        stage=f.locator('.bench-stage')
+        expect(stage).to_have_attribute('data-slot','')
+        page.evaluate("libraryCheck.lineup.add('steam-3920660')")
+        # A long hold and a short swipe must not choose the same gesture.
+        page.mouse.move(901,390)
+        page.mouse.down()
+        page.mouse.move(978,410,steps=6)
+        page.wait_for_timeout(400)
+        assert not page.locator('[data-passing]').count()
+        page.mouse.up()
+        f.locator('.bench-reset').click()
+        expect(stage).to_have_attribute('data-settled','true')
+        transfer(page,f,'disc','.console-slot',cancel='Escape')
+        transfer(page,f,'disc',cancel='miss')
+        transfer(page,f,'disc','.stereo',cancel='blur')
+        qa.take_image(page,dest,'box-print')
+        page.wait_for_function("document.querySelector('#tv-video').paused")
+        page.evaluate("""window.shelfTime=document.querySelector('#tv-video').currentTime;
+           window.heldFrames=new Set();new MutationObserver(()=>{
+              if(document.querySelector('.in-hand'))heldFrames.add(document.querySelector('#shades').getAttribute('transform'))
+           }).observe(document.querySelector('#shades'),{attributeFilter:['transform']})""")
+        page.mouse.move(901,390)
+        page.mouse.down()
+        page.wait_for_selector('.in-hand')
+        page.mouse.move(450,310,steps=6)
+        page.wait_for_function("heldFrames.size>3")
+        assert page.evaluate("Math.abs(document.querySelector('#tv-video').currentTime-shelfTime)<.12")
+        page.keyboard.press('Escape')
+        page.mouse.up()
+        transfer(page,f,'disc','.console-slot',tag='silver')
+        qa.apartment(page)
+        qa.coupled(page,qa.SILK)
+        qa.movie(page,'silk')
+        assert page.evaluate("libraryCheck.lineup.ids")==['steam-3920660']
+        pull_drive(page,tag='eject')
+        f=inspector(page,qa.SILK,'media')
+        f.locator('.bench-row button:last-child').click()
+        transfer(page,f,'disc','.console-slot',cancel='resize',back=True)
+        expect(f.locator('.bench-row button:last-child')).to_have_text('转回正面')
+        transfer(page,f,'disc','.stack',back=True,tag='silver-back')
+        qa.apartment(page)
+        assert page.evaluate("libraryCheck.lineup.ids")==['steam-3920660',qa.SILK]
+        qa.movie(page,'silk')
+        page.keyboard.press('e')
+        f=inspector(page,qa.SILK,'media')
+        f.get_by_role('button',name='放回光盘').click()
+        expect(f.locator('.bench')).to_have_attribute('data-holding','open')
+        f.locator('.bench-stage').press('Escape')
+        qa.apartment(page)
+        f=cabinet(page,qa.SWITCH)
+        transfer(page,f,'card','.console-slot',tag='pin')
+        qa.apartment(page)
+        qa.coupled(page,qa.SWITCH)
+        qa.movie(page)
+        pull_drive(page)
+        f=inspector(page,qa.SWITCH,'media')
+        f.get_by_role('button',name='翻到背面').click()
+        transfer(page,f,'card','.stereo',tag='pin-back',back=True)
+        qa.apartment(page)
+        qa.movie(page)
+        page.wait_for_function("""[0,.38,.8,1.27,1.76,2.38].every(i=>mix.starts.some(x=>x[1]===i&&Math.abs(x[3]-4.18)<.08))""")
+        qa.log('PASS reversible disc/card, real printed surfaces, pause while cat follows, all six drive sounds, media and queue')
+
+    def inserts(page):
+        qa.movie(page,'blade')
+        page.wait_for_function("libraryCheck.lookup('steam-1030300').review")
+        first=page.evaluate("libraryCheck.lookup('steam-1030300').shots[0]")
+        f=cabinet(page,qa.SILK)
+        transfer(page,f,'leaf','.framed',tag='leaf-wall')
+        qa.apartment(page)
+        assert page.evaluate('libraryCheck.onWall()?.id')==first['id']
+        qa.movie(page,'blade')
+        for el,kind in [('.today','calendar'),('.camera-roll','frames'),('.tea','written')]:
+            f=cabinet(page,qa.SILK,'leaf')
+            f.locator('.bench-row button:last-child').click()
+            transfer(page,f,'leaf',el,back=True)
+            qa.ready(page,kind)
+            assert (qa.SILK if kind=='written' else first['id']) in page.url
+            qa.close(page)
+        f=cabinet(page,qa.SILK,'leaf')
+        transfer(page,f,'leaf','.line-stop')
+        expect(page.locator('.ticket[open]')).to_have_attribute('data-station',qa.SILK)
+        page.keyboard.press('Escape')
+        qa.apartment(page)
+        f=cabinet(page,qa.SILK,'leaf')
+        transfer(page,f,'leaf','.screen-pull')
+        projection_print(page,first['id'])
+        page.locator('.screen-pull').click()
+        qa.movie(page,'blade')
+        qa.log('PASS the actual insert goes to its photo, date, review, ticket, projector and frame')
+
+    def media_side(page):
+        qa.movie(page,'blade')
+        page.locator('.collection').click()
+        page.locator('.search-spine input').fill(qa.SILK)
+        page.locator('[data-side="'+qa.SILK+'-pv"]').click()
+        page.locator('.case-preview').click()
+        f=qa.open_box(page,qa.SILK)
+        transfer(page,f,'disc','.console-slot')
+        qa.apartment(page)
+        qa.movie(page)
+        assert any('/1030300/' in s for s in qa.track(page))
+        assert page.evaluate("libraryCheck.presented().id==='steam-1030300' && !libraryCheck.discFilm(libraryCheck.presented()).src")
+        f=cabinet(page,qa.BLADE,'media')
+        transfer(page,f,'disc','.screen-pull')
+        expect(page.locator('.vista[data-theater]')).to_have_count(1)
+        qa.movie(page,'blade')
+        page.locator('.screen-pull').click()
+        qa.movie(page,'blade')
+        assert not [s for s in page.requests if '/loft/sound/' in s]
+        qa.log('PASS selected video-only PV, projection of a different recording and silent entry')
+
+    def media_data(page):
+        # A reloaded 3D view must borrow from the new document. On Save
+        # Data, neither inspecting nor cancelling a handoff starts a stream.
+        page.add_init_script("Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true})")
+        page.goto(home+'?motion=on&play='+qa.BLADE+'&next=steam-3974650#media='+qa.SILK,wait_until='domcontentloaded')
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
+        f=inspector(page,qa.SILK,'media')
+        expect(page.locator('.waiting-cases')).to_have_attribute('data-top','steam-3974650')
+        assert page.eval_on_selector('video','v=>v.paused&&!v.currentSrc')
+        n=len(page.requests)
+        stage=f.locator('.bench-stage')
+        stage.evaluate("el=>el.ownerDocument.documentElement.dataset.previous='yes'")
+        page.locator('.case-frame').evaluate("el=>el.contentWindow.location.reload()")
+        expect(f.locator('html[data-previous]')).to_have_count(0)
+        f=inspector(page,qa.SILK,'media')
+        transfer(page,f,'disc','.console-slot',cancel='Escape')
+        assert page.eval_on_selector('video','v=>v.paused&&!v.currentSrc')
+        assert not any(s.endswith(('.mp4','.m3u8','.mp3')) for s in page.requests[n:])
+        transfer(page,f,'disc','.console-slot')
+        qa.ready(page,'tv')
+        expect(page.locator('[data-cycle]')).to_have_text('单次放映')
+        qa.movie(page,'silk')
+        assert page.evaluate("libraryCheck.lineup.ids")==['steam-3974650']
+        page.eval_on_selector('video','v=>v.currentTime=v.duration-.36')
+        page.wait_for_function("document.querySelector('video').ended")
+        qa.close(page)
+        assert page.eval_on_selector('video','v=>v.paused')
+        assert page.evaluate("libraryCheck.lineup.ids")==['steam-3974650']
+        assert not any(s.endswith(('sword.mp4','blade.mp4','.mp3')) for s in page.requests[n:])
+        qa.log('PASS refreshed case, no media while inspecting with Save Data, explicit disc play and single ending')
+
+    def media_touch(page):
+        for w,h in [(390,844),(568,320),(320,568)]:
+            page.set_viewport_size(dict(width=w,height=h))
+            qa.movie(page,'blade')
+            pull_drive(page,'push',True)
+            pull_drive(page,touch=True)
+            f=inspector(page,qa.BLADE,'media')
+            transfer(page,f,'disc','.console-slot',touch=True,cancel='pointercancel')
+            f.get_by_role('button',name='看看盘底').tap()
+            transfer(page,f,'disc','.console-slot',touch=True,tag='phone-silver-'+str(w),back=True)
+            qa.apartment(page)
+            qa.movie(page,'blade')
+            f=cabinet(page,qa.SWITCH,'media')
+            transfer(page,f,'card','.stack',touch=True,tag='phone-card-'+str(w))
+            qa.apartment(page)
+            qa.movie(page,'blade')
+            f=cabinet(page,qa.SILK,'leaf')
+            transfer(page,f,'leaf','.framed',touch=True,tag='phone-leaf-'+str(w))
+            qa.apartment(page)
+            first=page.evaluate("libraryCheck.lookup('steam-1030300').shots[0].id")
+            assert page.evaluate("libraryCheck.onWall().id")==first
+            qa.log('PASS native touch, eject/cancel/flip/re-grab, insert, queue and exact print',w,h)
+
+    def media_paper(page):
+        page.add_init_script("""const native=HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:native.call(this,type,...args)}""")
+        page.reload(wait_until='domcontentloaded')
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=30')}")
+        page.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length>0")
+        expect(page.locator('html')).to_have_attribute('data-motion','off')
+        f=cabinet(page,qa.SILK,'media')
+        expect(f.locator('.bench')).to_have_attribute('data-mode','paper')
+        transfer(page,f,'disc','.console-slot',cancel='navigate')
+        qa.apartment(page)
+        f=cabinet(page,qa.SILK,'media')
+        transfer(page,f,'disc','.console-slot',cancel='Escape')
+        transfer(page,f,'disc','.console-slot')
+        qa.apartment(page)
+        qa.movie(page,'silk')
+        assert not page.locator('.in-hand,[data-passing]').count()
+        f=cabinet(page,qa.SWITCH,'media')
+        transfer(page,f,'card','.console-slot')
+        qa.apartment(page)
+        qa.movie(page)
+        qa.log('PASS reduced motion, WebGL fallback paper lens, back during handoff, Escape, explicit replay')
+
+
+    for action in [media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
         if only and only!=action.__name__:
             continue
         # Firefox suppresses mouse PointerEvents in touch-only emulation.
         hybrid = action==turn_bay and browser.browser_type.name=='chromium'
-        p = new(hybrid or action in (touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (still,reel_modes,slide_modes), action==turn_bay)
+        p = new(hybrid or action in (media_touch,touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (media_paper,still,reel_modes,slide_modes), action==turn_bay)
         try:
             action(p)
             qa.track(p)

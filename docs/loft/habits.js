@@ -176,12 +176,15 @@ export function habits(initial, random = Math.random) {
       if (time - stroke > 1.52) combo = time
       nextAttack = time + between(4.3, 7.5) - 0.83 * night
     }
-    const anticipation = ease(0.59, 0, nextAttack - time)
+    // Ease the idle pose out as the chin rises. The next attack can still
+    // pass on the clock, but its wind-up shouldn't fight a hand on the head.
+    const p = time - stroke
+    const pleased = ease(0, 0.18, p) * (1 - ease(0.84, 1.42, p))
+    const toward = 1 - pleased
+    const anticipation = ease(0.59, 0, nextAttack - time) * toward
     const down = 0.086 * night + 0.182 * anticipation + 0.077 * pulse(time - combo - 0.53, 1.08)
     const flinch = 0.67 * pulse(time - lastLight, 0.308)
 
-    const p = time - stroke
-    const pleased = ease(0, 0.18, p) * (1 - ease(0.84, 1.42, p))
     if (time > wink + 0.3) {
       wink = time + (double ? 0.036 : between(3.25, 7.45))
       double = !double && random() < 0.26
@@ -206,7 +209,6 @@ export function habits(initial, random = Math.random) {
       look = time + between(1.1, 3.75)
     }
     const watching = !station && player && time < watchUntil
-    const toward = 1 - pleased
     const train = station ? {pos:station.pos,direction:station.direction} : crossing(railTime)
     const distance = -train.direction * (train.pos + 8)
     const passing = ease(3, 15, distance) * (1 - ease(48, 70, distance))
@@ -228,7 +230,7 @@ export function habits(initial, random = Math.random) {
       (pulse(time - tap, 0.22) + (doubleTap ? pulse(time - tap - 0.235, 0.21) : 0)) * toward * (1 - glance)
     )
     const ear = (t) => pulse(t, 0.16) - 0.41 * pulse(t - 0.16, 0.21) + 0.2 * pulse(t - 0.37, 0.19)
-    const twitch = ear(time - flick) * (1 - 0.44 * down)
+    const twitch = ear(time - flick) * (1 - 0.44 * down) * toward
     const inhale =
       (sin(time * 1.84 + 0.22 * sin(time * 0.8)) + 0.11 * sin(time * 3.68)) * (1 - down) +
       (sin(time * 1.34) + 0.15 * sin(time * 2.68 + 0.45)) * down

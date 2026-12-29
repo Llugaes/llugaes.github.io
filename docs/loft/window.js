@@ -1,14 +1,14 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { projector } from './projector.js?v=29'
+import { projector } from './projector.js?v=30'
 import { television } from './television.js?v=21'
 import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=21'
 import { recliner } from './lounge.js?v=23'
-import { habits } from './habits.js?v=29'
+import { habits } from './habits.js?v=30'
 import { tide } from './tide.js?v=11'
 import { fitsBay, outdoors } from './outdoors.js?v=24'
-import { cue, roomSounds } from './sound.js?v=29'
-import { windowPlay } from './weather.js?v=29'
+import { cue, roomSounds } from './sound.js?v=30'
+import { windowPlay } from './weather.js?v=30'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -212,7 +212,8 @@ function stop() {
   outside.reset()
 }
 function alive() {
-  return scene && visible && !document.hidden && !paused && !room.inert && !modal
+  return scene && visible && !document.hidden && !paused && !room.inert &&
+    (!modal || root.hasAttribute('data-passing'))
 }
 function animate(now) {
   frame = 0
@@ -232,7 +233,9 @@ function animate(now) {
   frame = requestAnimationFrame(animate)
 }
 function resume() {
-  liveTelevision(!cinema.held && (alive() || (explicitPlay && scene && visible && !room.inert && !modal)))
+  // Let the cat and bay follow a borrowed object. Never advance the old
+  // screening or consume the next queued film during a tentative handoff.
+  liveTelevision(!modal && !cinema.held && (alive() || (explicitPlay && scene && visible && !room.inert)))
   if (!alive()) {
     stop()
     return
@@ -372,6 +375,8 @@ new MutationObserver(() => {
   resume()
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
 new MutationObserver(resume).observe(room, { attributes: true, attributeFilter: ['inert'] })
+new MutationObserver(resume).observe(root, { attributeFilter: ['data-passing'] })
+room.addEventListener('loft:follow', e => follow(e.detail))
 function pat(e) {
   if (!alive()) return
   const rect = touch.getBoundingClientRect()

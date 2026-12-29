@@ -1,10 +1,10 @@
 import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
 import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=21'
-import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=15'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=29'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=29'
-import { cue } from './sound.js?v=29'
+import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=30'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=30'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=30'
+import { cue } from './sound.js?v=30'
 import { readStill, frameStep } from './stills.js?v=21'
 
 function listen(node, f) {
@@ -335,22 +335,22 @@ export function framed(body, route, ui) {
   }
 }
 
-export function inspect(body, {id}, ui) {
+export function inspect(body, {id,inspect: mode = 'open'}, ui) {
   const origin = location.origin
   const game = lookup(id)
   body.innerHTML = '<div class="arriving"><div>' +
     (game ? jacket(game, 'big-sleeve') : '') + '</div><p role="status">正在取出游戏盒…</p><a href="./game-journal/#game=' +
-    id + '&amp;inspect=open">去游戏柜打开 ↗</a></div>'
+    id + '&amp;inspect=' + mode + '">去游戏柜打开 ↗</a></div>'
   const frame = document.createElement('iframe')
   frame.className = 'case-frame'
   frame.title = (game?.title || '收藏') + ' · 立体游戏盒'
-  frame.src = './game-journal/?embed=loft#game=' + id + '&inspect=open'
+  frame.src = './game-journal/?embed=loft#game=' + id + '&inspect=' + mode
   const fail = () => {
     body.querySelector('.arriving p').textContent = '游戏盒暂时没能打开。'
     body.parentElement.dataset.arrival = 'error'
   }
   const timer = setTimeout(fail, 16000)
-  let sounds
+  let sounds, unplug, linkedStage
   function receive(ev) {
     const message = ev.data
     if (ev.source !== frame.contentWindow || ev.origin !== origin || message?.type !== 'loft:case' || message.gameId !== id) return
@@ -359,6 +359,26 @@ export function inspect(body, {id}, ui) {
       body.parentElement.dataset.arrival = 'ready'
       frame.focus({ preventScroll: true })
       const model = frame.contentDocument?.querySelector('[data-holding]')
+      const stage = model?.querySelector('.bench-stage')
+      if (linkedStage !== stage) unplug?.()
+      if (stage && !linkedStage) {
+        // Only a verified same-origin, matching game may lend its canvas.
+        // Keep the pointer captured by the inspector until release.
+        const borrow = (event) => {
+          if (stage.ownerDocument !== frame.contentDocument || !frame.isConnected) return
+          frame.dispatchEvent(new CustomEvent('loft:borrow', { bubbles:true, detail:{ id, item:event.detail } }))
+        }
+        linkedStage = stage
+        stage.addEventListener('loft:take-out', borrow)
+        stage.dispatchEvent(new Event('loft:slot'))
+        unplug = () => {
+          linkedStage = null
+          sounds?.disconnect()
+          sounds = unplug = null
+          stage.removeEventListener('loft:take-out', borrow)
+          frame.dispatchEvent(new Event('loft:return', { bubbles:true }))
+        }
+      }
       if (model && !sounds) {
         cue('plastic', .24)
         sounds = new MutationObserver(() => {
@@ -380,6 +400,7 @@ export function inspect(body, {id}, ui) {
   return () => {
     clearTimeout(timer)
     sounds?.disconnect()
+    unplug?.()
     window.removeEventListener('message', receive)
     frame.remove()
     delete body.parentElement.dataset.arrival

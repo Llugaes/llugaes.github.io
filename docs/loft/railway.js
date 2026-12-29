@@ -1,10 +1,10 @@
 import { drawPrize } from './ticket.js'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
-import { dayPages, dayOf } from './dates.js?v=22'
-import { timetable, markAt, bridgePosition, memento } from './timetable.js?v=29'
-import { hideTag, library, lookup, presented, showTag } from './furniture.js?v=29'
-import { cue } from './sound.js?v=29'
-import { validId } from './collection.js?v=15'
+import { dayPages, dayOf } from './dates.js?v=30'
+import { timetable, markAt, bridgePosition, memento } from './timetable.js?v=30'
+import { hideTag, library, lookup, presented, showTag } from './furniture.js?v=30'
+import { cue } from './sound.js?v=30'
+import { validId } from './collection.js?v=30'
 import { tapActions } from './tap.js?v=22'
 
 const motion = () => document.documentElement.dataset.motion === 'on'
@@ -280,7 +280,10 @@ export function railway(room, ticket, friend, roomLink, navigate) {
     e.preventDefault()
     ride(e.key)
   })
-  ticket.addEventListener('close',()=>{
+  // Native Escape and the gamepad can close the dialog directly. Its close
+  // event is queued for a later frame. Release the room before the very next
+  // input so a rapid Home or second press doesn't disappear into inert UI.
+  new MutationObserver(()=>{
     if (ticket.open) return
     pending = false
     settle()
@@ -290,7 +293,7 @@ export function railway(room, ticket, friend, roomLink, navigate) {
     active = null
     if (!document.querySelector('dialog[open]') && !room.hasAttribute('data-shelf-out'))
       bridge.focus({preventScroll:true})
-  })
+  }).observe(ticket,{attributeFilter:['open']})
   copy.onclick = async()=>{
     if (!active) return
     const token = stamp

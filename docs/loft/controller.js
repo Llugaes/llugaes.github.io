@@ -51,7 +51,8 @@ export function controller(shelf) {
     target.setAttribute('data-pointed', '')
     const name = Object.keys(home).find((s) => target.matches(s))
     const label = target.matches('.stack') && target.firstElementChild ? '片单和最近在玩' : home[name]
-    show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : '　 ·　 Y　游戏柜　 ·　 View　书架　 ·　 LT　投影　 ·　 LB / RB　换台'))
+    show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : target.matches('.console-slot') ?
+      '　 ·　 X　取出来看看' : '　 ·　 Y　游戏柜　 ·　 View　书架　 ·　 LT　投影　 ·　 LB / RB　换台'))
   }
   function aim(direction) {
     const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight'
@@ -135,7 +136,8 @@ export function controller(shelf) {
         click(room.querySelector('.restore-room:not([hidden]),.room-map:not([hidden]) [data-fold]'))
         clear()
       }
-      if (input === 'x') click(room.querySelector(target?.matches('[data-weather]') ? '[data-leave-note]' : '[data-pad]'))
+      if (input === 'x' && target?.matches('.console-slot')) key(target,'e')
+      else if (input === 'x') click(room.querySelector(target?.matches('[data-weather]') ? '[data-leave-note]' : '[data-pad]'))
       if (input === 'y') click(room.querySelector('.collection'))
       if (input === 'queue') click(room.querySelector('.stack'))
       if (input === 'snap') {

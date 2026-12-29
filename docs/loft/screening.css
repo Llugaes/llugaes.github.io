@@ -20,6 +20,104 @@
 [data-arrival=ready] .case-frame { opacity:1; pointer-events:auto }
 [data-arrival=ready] .arriving { visibility:hidden }
 [data-motion=on] .case-frame { transition: opacity .24s }
+/* Keep both modal layers and the original pointer capture alive while
+   the texture crosses the frame. Only the carried print stays in focus. */
+.in-hand {
+  position: fixed;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 52;
+  width: clamp(74px, min(14vw, 22svh), 225px);
+  filter: drop-shadow(0 12px 10px #02051685);
+}
+.in-hand > div {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.in-hand canvas { display: block; width: 100%; height: 100% }
+.in-hand > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(122deg, transparent calc(var(--gloss) - 22%), #fff2db42 var(--gloss), transparent calc(var(--gloss) + 12%));
+  box-shadow: inset 1px 1px 2px #fffde072, inset -1px -2px 2px #1e193275;
+}
+.in-hand[data-piece=disc] {
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 0 #7a819c) drop-shadow(0 16px 10px #04082585);
+}
+.in-hand[data-piece=disc] > div {
+  border: 2px solid #d9d8df;
+  mask: radial-gradient(circle closest-side,transparent 12.5%,black 13.5%);
+}
+.in-hand[data-piece=disc] > div::after {
+  background:
+    radial-gradient(circle closest-side,transparent 13%,#fff9 13.4%,transparent 15%,transparent 24%,#fff5 25%,transparent 26%),
+    conic-gradient(from var(--glint),#ffffff19,transparent 14%,#87cdff33,#fff2dc52,#ff919630,transparent 27%,transparent 49%,#fdd3c83d,transparent 58%,#89f2ef19,#ffe7b24a,transparent 77%,#ffffff19);
+  mix-blend-mode: screen;
+}
+.in-hand[data-piece=disc][data-back] > div::after { mix-blend-mode: color-dodge }
+.in-hand[data-piece=card] {
+  width: clamp(49px, min(7.2vw, 13svh),116px);
+  padding: 5px 4px 8px;
+  background: linear-gradient(123deg,#484859,#201f2c 36%,#0e0f17);
+  box-shadow: inset 0 0 0 1px #68657b, 2px 3px #100d1c;
+  border-radius: 8% 8% 5% 5%;
+}
+.in-hand[data-piece=card][data-back] { padding: 3px }
+.in-hand[data-piece=card]:not([data-back])::after {
+  content: '';
+  position: absolute;
+  width: 13%;
+  bottom: 2.6%;
+  left: 43.5%;
+  height: 3px;
+  background: #777386;
+  clip-path: polygon(0 0,100% 0,50% 100%);
+}
+.in-hand[data-piece=leaf] {
+  border-radius: 2px;
+  box-shadow: -1px 2px #bf8e68, 0 8px 21px #26112847;
+}
+[data-motion=on] .in-hand { transition: transform 65ms ease-out }
+[data-motion=on] .in-hand[data-aligned] { transition-duration: 160ms }
+.in-hand[data-aligned] { filter: drop-shadow(0 4px 4px #050311b3) drop-shadow(0 0 6px #f1c673b7) }
+.console-slot { touch-action: none; -webkit-touch-callout: none; user-select:none }
+.ejecting {
+  position: fixed;
+  z-index: 39;
+  pointer-events: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid #e4edff;
+  box-shadow: inset 0 -2px #7286b6;
+  mask: radial-gradient(circle closest-side, transparent 13%, black 14%);
+  background:
+    radial-gradient(circle closest-side, transparent 20%, #58658c 21%, #b1becf 31%, #8087ac 32%, transparent 34%),
+    conic-gradient(from var(--angle),#8991b1,#eefbff,#c8eff3,#dfb4f4,#7d7f97,#ffecd2,#bec7ec,#a0ebff,#6a7893,#8991b1);
+}
+.ejecting[data-piece=card] {
+  aspect-ratio: 25/33;
+  border: 2px solid #111526;
+  border-radius: 8%;
+  mask: none;
+  background: linear-gradient(#313445 0 46%,transparent 49%),
+    repeating-linear-gradient(90deg,#d6a850 0 6%,#151526 6% 8.33%);
+}
+.vista[data-ejecting] .console-slot {
+  box-shadow: inset 0 -2px 8px #ffd08055, 0 0 18px #ffd0804d;
+}
+html[data-passing][data-focus-room=box] .vista > :is(.framed,.painted-rack,.stack,.screen-pull) { opacity:1 }
+html[data-motion=on][data-focus-room=box] .loft-panel-body { transition: opacity .17s }
+html[data-motion=on][data-passing][data-focus-room=box] .loft-panel-body { transition-duration: .13s }
+html[data-motion=on] .in-hand > div { animation: catch-print .23s cubic-bezier(.18,.71,.29,1) }
+@keyframes catch-print {
+  from { translate: 0 42%; scale: 1.46; opacity: .46 }
+  to { translate: 0 0; scale: 1; opacity: 1 }
+}
 [data-inside=tv].loft-rooms-panel::backdrop {
   background: linear-gradient(98deg,#0c0f24cf,#0c0a19f0 83%), #090c2291;
 }

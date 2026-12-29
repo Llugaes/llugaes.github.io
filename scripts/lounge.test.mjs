@@ -85,6 +85,35 @@ test('摸头和压手柄跟手转向，快速反向不跳变，松开后手柄�
   cat.hold()
   assert.ok(Math.abs(cat.step(.75).bank) < .001)
 })
+test('在准备出招和抖耳时摸头，往两边蹭的幅度仍然跟手', () => {
+  for (const night of [0, 1]) for (const [seed, start, hz] of [[484, 1.8, 20], [12, 1.2, 30], [1108, 6.4, 60]]) {
+    for (const direction of [-1, 1]) {
+      const cat = habits(night, createSeededRandom(seed))
+      const wait = seconds => {
+        for (let i = 0; i < Math.round(seconds * hz); i++) cat.step(1 / hz)
+      }
+      wait(start)
+      cat.hold('pet')
+      function glide(from, to, steps, settle) {
+        for (let i = 1; i <= steps; i++) {
+          cat.guide(from + (to - from) * i / steps, 0)
+          cat.step(1 / 60)
+        }
+        wait(settle)
+        const { head } = restingPose(cat.step(0), { left: 0, right: 0 })
+        return Number(head.match(/rotate\(([^ ]+)/)[1])
+      }
+      const a = glide(0, -direction, 7, .41)
+      const b = glide(-direction, direction, 9, .37)
+      assert.ok(direction * (b - a) > 8, JSON.stringify({ night, seed, direction, a, b }))
+      cat.hold()
+      wait(1.55)
+      cat.play()
+      assert.ok(cat.step(.08).rally > .9)
+    }
+  }
+})
+
 test('点手柄后连按，左右爪各自带动对应手指，白天和夜里均可触发', () => {
   for (const night of [0, 1]) {
     const actor = habits(night, createSeededRandom(12))

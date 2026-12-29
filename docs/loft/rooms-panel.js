@@ -7,11 +7,12 @@ import {
   latestAuthoredEntries,
   JOURNAL_BASE,
 } from '../content.js'
-import { routing, art } from './collection.js?v=15'
-import { exhibit, hang, lookup } from './furniture.js?v=29'
-import { shelf } from './shelf.js?v=29'
-import { screening, framed, inspect } from './watch.js?v=29'
-import { journal as notebook, album, desk } from './memories.js?v=29'
+import { routing, art, medium } from './collection.js?v=30'
+import { exhibit, hang, lookup, discFilm } from './furniture.js?v=30'
+import { stationId } from './programs.js?v=15'
+import { shelf } from './shelf.js?v=30'
+import { screening, framed, inspect } from './watch.js?v=30'
+import { journal as notebook, album, desk } from './memories.js?v=30'
 
 const interiors = {
   shelf: ['游戏柜', shelf, '.collection'],
@@ -320,6 +321,13 @@ export const place = (id, photo, insert = false, follow = false, dropped) => {
   if (!selected) return
   const start = body.querySelector('.case-preview, .print-card, .bookmark, .day-picture')?.getBoundingClientRect()
   const picture = follow || photo !== undefined
+  // Like a deliberate selection from the queue, a disc belongs in the
+  // foreground player on Save Data. Nothing autoplays behind the case.
+  if (!picture && insert && navigator.connection?.saveData && discFilm(selected)) {
+    navigate('#tv=' + stationId(discFilm(selected)), dropped)
+    exhibit(id, true)
+    return
+  }
   if (!(picture ? hang(follow ? '' : id, photo) : exhibit(id, insert))) return
   // Going back in history is asynchronous. Keep the shelf out of view
   // between the pointer release and the close event, even on a slow frame.
@@ -333,7 +341,7 @@ export const place = (id, photo, insert = false, follow = false, dropped) => {
     const end = document.querySelector(insert ? '.console-slot' : picture ? '.framed' : '.floor-case').getBoundingClientRect()
     const flight = document.createElement('img')
     flight.className = 'carry-home'
-    if (insert) flight.classList.add(selected.platform.startsWith('Switch') ? 'loaded-card' : 'loaded-disc')
+    if (insert) flight.classList.add('loaded-'+medium(selected))
     if (photo) flight.classList.add('loaded-shot')
     flight.src = picture ? document.querySelector('.framed img').src : art(id)
     const sx = start ? start.left + start.width / 2 : innerWidth / 2

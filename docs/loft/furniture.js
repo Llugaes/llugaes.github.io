@@ -1,8 +1,8 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
-import { art, books, boxLink, number, original, validId } from './collection.js?v=15'
+import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=30'
 import { tuneTelevision, continuousPlayback } from './trailer.js?v=21'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
-import { cue } from './sound.js?v=29'
+import { cue } from './sound.js?v=30'
 import { Lineup } from './lineup.js?v=19'
 import { surfaceMatrix } from './compositions.js?v=25'
 import { readStill, develop } from './stills.js?v=21'
@@ -157,7 +157,8 @@ scene.append(album)
 const consoleSlot = document.createElement('a')
 consoleSlot.className = 'piece console-slot'
 consoleSlot.href = '#shelf'
-consoleSlot.setAttribute('aria-label', '从主机选一款游戏放进客厅')
+consoleSlot.draggable = false
+consoleSlot.setAttribute('aria-keyshortcuts','E')
 scene.append(consoleSlot)
 
 function paintWall() {
@@ -237,6 +238,10 @@ function label() {
   if (film?.src) tv.dataset.tag += ' · 往上拖到画框留一帧'
   tv.setAttribute('aria-label', '放大电视，' + tv.dataset.tag)
   box.href = boxLink(g.id)
+  consoleSlot.dataset.medium = medium(g)
+  const piece = medium(g) === 'card' ? '卡带' : '光盘'
+  consoleSlot.setAttribute('aria-label','主机，点按换游戏，下拉或按 E 取出《'+g.title+'》的'+piece)
+  consoleSlot.dataset.tag = '下拉取出'+piece+' · E　轻点换游戏'
   box.setAttribute('aria-label', '打开地上的《' + g.title + '》游戏盒')
   box.dataset.tag = '开盒 · ' + g.title
   const jacket = view.querySelector('.rug-model')
@@ -490,7 +495,7 @@ export function placeFurniture({ plan, scale, x, y }, panorama) {
   }
 }
 const signs = {
-  '.collection': '挑一盒游戏', '.stack': '最近在玩', '.camera-roll': '游戏相册', '.console-slot': '主机 · 换游戏',
+  '.collection': '挑一盒游戏', '.stack': '最近在玩', '.camera-roll': '游戏相册',
   '.tea': '翻游戏游历', '.today': '蛋白单机日历', '[data-lamp]': '切换昼夜',
   '[data-pet]': '摸摸蛋白', '[data-pad]': '按住手柄 · 帮蛋白连按',
 }

@@ -11,6 +11,7 @@ export const photoPath = (src) =>
     : ''
 export const channelNumber = (id) => channels.findIndex((s) => s.gameId === id) + 1
 export const boxLink = (id) => '#box=' + encodeURIComponent(id)
+export const medium = (g) => /^(Switch|PS ?Vita)/i.test(g.platform) ? 'card' : 'disc'
 export const articleLink = (id) => '#written=' + encodeURIComponent(id)
 export const photoLink = (id) => '#frames=' + encodeURIComponent(id)
 export const gameKey = (text) => String(text || '').normalize('NFKC').toLowerCase().replaceAll('亰', '京').replace(/[\s・:：]/g, '')
@@ -68,6 +69,7 @@ export function routing(hash) {
   if (!/^#[a-z]+(?:=[a-z0-9-]+)?$/.test(hash)) return null
   const [target, id = ''] = hash.slice(1).split('=')
   if (id && !validId(id)) return null
+  if (id && (target==='media' || target==='leaf')) return { kind:'box', id, inspect:target }
   const kind = ({ shelf: 'shelf', playing: 'playing', album: 'frames', frames: 'frames',
     written: 'written', journey: 'written', about: 'about', calendar: 'calendar',
     box: 'box', tv: 'tv', poster: 'poster' })[target]

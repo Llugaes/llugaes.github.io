@@ -1,12 +1,12 @@
 import { escapeHTML as e, gameLink } from '../content.js'
-import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=15'
-import { library, lookup, presented } from './furniture.js?v=29'
+import { number, gameKey, articleLink, boxLink, photoLink, jacket } from './collection.js?v=30'
+import { library, lookup, presented } from './furniture.js?v=30'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { manuscript, originalArticle } from './manuscript.js?v=14'
-import { showLineup } from './next-cases.js?v=29'
-import { openDaybook } from './daybook.js?v=29'
-import { dayLink } from './dates.js?v=22'
-import { photographs } from './filmstrip.js?v=28'
+import { showLineup } from './next-cases.js?v=30'
+import { openDaybook } from './daybook.js?v=30'
+import { dayLink } from './dates.js?v=30'
+import { photographs } from './filmstrip.js?v=30'
 import { tapActions } from './tap.js?v=22'
 
 function register(body, refresh, turn) {

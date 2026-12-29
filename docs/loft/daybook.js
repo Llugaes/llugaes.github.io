@@ -1,9 +1,9 @@
 import { escapeHTML as e } from '../content.js'
-import { boxLink } from './collection.js?v=15'
-import { cue } from './sound.js?v=29'
-import { library, showTag, hideTag } from './furniture.js?v=29'
+import { boxLink } from './collection.js?v=30'
+import { cue } from './sound.js?v=30'
+import { library, showTag, hideTag } from './furniture.js?v=30'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
-import { dayLink, dayPages, locateDay, openingLine } from './dates.js?v=22'
+import { dayLink, dayPages, locateDay, openingLine } from './dates.js?v=30'
 import { tapActions } from './tap.js?v=22'
 
 const pages = () => dayPages(journalForGame(), library())

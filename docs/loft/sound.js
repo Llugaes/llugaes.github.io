@@ -9,6 +9,8 @@ const cues = {
   both: [2.76, .26, 'air'], meteor: [3.12, 1.72, 'air'],
   flap: [0, .22, 'station'], issue: [.32, 1.2, 'station'], snip: [1.62, .68, 'station'],
   ding: [2.4, 1.85, 'station'], punch: [4.35, .24, 'station'],
+  unclip: [0, .28, 'drive'], seat: [.38, .32, 'drive'], hub: [.8, .37, 'drive'],
+  lock: [1.27, .39, 'drive'], rollers: [1.76, .52, 'drive'], whir: [2.38, 1.7, 'drive'],
 }
 const root = document.documentElement
 const view = document.querySelector('.panorama')
@@ -167,7 +169,10 @@ function sync() {
   ctx.resume().catch(() => {})
   load('touch')
   load('air')
-  if (!navigator.connection?.saveData) load('station')
+  if (!navigator.connection?.saveData) {
+    load('station')
+    load('drive')
+  }
   bed('bay')
   bed('night')
   if (raining()) bed('rain')
@@ -345,8 +350,14 @@ function listen() {
   view.addEventListener('loft:hang', () => cue('sheet', .27, -.34))
   view.addEventListener('loft:cartridge', (ev) => {
     const insert = ev.detail?.insert
-    cue(insert ? 'slide' : 'sheet', .27, insert ? -.29 : 0)
-    if (insert) cue('catch', .29, -.38, root.dataset.motion === 'on' ? .56 : .22)
+    if (!insert) return cue('sheet', .27)
+    if (document.querySelector('.console-slot')?.dataset.medium === 'card') {
+      cue('slide', .16, -.29, 0, 1.68)
+      cue('seat', .34, -.38, .24)
+      return
+    }
+    cue('rollers', .33, -.32)
+    cue('whir', .066, -.37, .29)
   })
 }
 listen()

@@ -109,6 +109,9 @@ test('相册保留公开图说，限制图片来源，封套中的文字按纯�
 test('房间链接与旧入口兼容，未验证的片段不能进入页面', () => {
   assert.deepEqual(routing('#shelf=steam-4115450'), {kind:'shelf', id:'steam-4115450'})
   assert.deepEqual(routing('#album'), {kind:'frames', id:''})
+  assert.deepEqual(routing('#media=steam-4115450'), {kind:'box', id:'steam-4115450', inspect:'media'})
+  assert.deepEqual(routing('#leaf=steam-1030300'), {kind:'box', id:'steam-1030300', inspect:'leaf'})
+  for (const bad of ['#media', '#leaf=', '#leaf=a&other=x', '#media=../x']) assert.equal(routing(bad), null)
   assert.deepEqual(routing('#journey'), {kind:'written', id:''})
   for (const hash of ['#box','#box=', '#shelf=a=b', '#tv=../../a','#tv=3&mode=4', '#__proto__','#frames=%22', 'xabout','#room=games'])
     assert.equal(routing(hash),null)

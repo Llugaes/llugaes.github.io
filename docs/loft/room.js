@@ -1,14 +1,15 @@
 import { fitCase } from './carpet.js?v=15'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
 import { playmate } from './player.js?v=29'
-import { railway } from './railway.js?v=29'
-import { placeFurniture } from './furniture.js?v=29'
-import { carry } from './carry.js?v=29'
-import { pullShelf } from './rack.js?v=29'
-import { navigate, place, close as goHome } from './rooms-panel.js?v=29'
-import { controller } from './controller.js?v=29'
-import { explore } from './explore.js?v=29'
-import { leafThrough } from './daybook.js?v=29'
+import { railway } from './railway.js?v=30'
+import { placeFurniture } from './furniture.js?v=30'
+import { carry } from './carry.js?v=30'
+import { pullShelf } from './rack.js?v=30'
+import { navigate, place, close as goHome } from './rooms-panel.js?v=30'
+import { controller } from './controller.js?v=30'
+import { eject } from './inlay.js?v=30'
+import { explore } from './explore.js?v=30'
+import { leafThrough } from './daybook.js?v=30'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -116,6 +117,7 @@ function ready() {
   explore(room, view, shelf.share)
   controller(shelf)
   const slot = room.querySelector('.console-slot')
+  eject(room,slot,friend,navigate,prepare)
   view.addEventListener('loft:cartridge', (ev) => {
     if (!ev.detail?.insert || root.dataset.motion !== 'on') return
     slot.getAnimations().filter((a) => a.id === 'load-game').forEach((a) => a.cancel())

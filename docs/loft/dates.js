@@ -1,4 +1,4 @@
-import { articleLink, photoLink, validId } from './collection.js?v=15'
+import { articleLink, photoLink, validId } from './collection.js?v=30'
 
 // A screenshot date is the date supplied by the album. Neither last-played
 // nor an edit to a review is evidence of a new event on the calendar.

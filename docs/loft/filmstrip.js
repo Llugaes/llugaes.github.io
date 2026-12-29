@@ -1,4 +1,4 @@
-import { validId } from './collection.js?v=15'
+import { validId } from './collection.js?v=30'
 
 // Use exactly the same stable order on the wall, in the album and on screen.
 export function photographs(catalog) {
