@@ -176,8 +176,10 @@
 .panorama[data-beaming] > :is(.television-glass,canvas[data-detail=flight]) {
   transform: var(--beam-plane) !important;
   clip-path: inset(0 0 var(--covered) 0) !important;
-  z-index: 3;
 }
+/* The fallback is inserted after the video. Keep its stacking level out
+   of :is(), whose canvas specificity would put both planes at level 3. */
+.panorama[data-beaming] > canvas[data-detail=flight] { z-index: 3 }
 .panorama[data-beaming] > .television-glass { z-index: 4 }
 .panorama[data-beaming] > .television-glass::after {
   box-shadow: inset 0 1px 25px #100d2550;

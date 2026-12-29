@@ -1,6 +1,7 @@
 """Real inputs and decoded audio for the optional interactive loft checks."""
 from pathlib import Path
 from playwright.sync_api import expect
+import base64
 import json
 import re
 from urllib.parse import parse_qs, urlsplit
@@ -1566,6 +1567,37 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert not any(u.endswith('/loft/replays/sword.mp4') for u in page.requests)
         qa.log('PASS simulated Data Saver, deliberate playback in foreground, no background advance')
 
+    def visible_film(page):
+        # Check the browser's composited result. A decoded video can still
+        # be entirely hidden by the canvas displaying the fallback poster.
+        glass=page.locator('.panorama[data-beaming] .television-glass[data-ready]')
+        expect(glass).to_be_visible()
+        rect=glass.bounding_box()
+        clip={k:round(rect[k]+rect[dim]*.24) for k,dim in [('x','width'),('y','height')]}
+        clip.update({k:round(rect[k]*.52) for k in ('width','height')})
+        def screen_pixels():
+            png=page.screenshot(clip=clip)
+            return page.evaluate("""async raw=>{
+                const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0))
+                const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}))
+                const tile=document.createElement('canvas')
+                tile.width=48;tile.height=27
+                const context=tile.getContext('2d')
+                context.drawImage(image,0,0,48,27)
+                image.close()
+                return Array.from(context.getImageData(0,0,48,27).data)
+            }""",base64.b64encode(png).decode('ascii'))
+        first=screen_pixels()
+        deltas=[]
+        for _ in range(4):
+            page.wait_for_timeout(470)
+            other=screen_pixels()
+            deltas.append(round(sum(abs(x-y) for x,y in zip(first,other))/len(first),2))
+            if deltas[-1]>3:break
+        layers=glass.evaluate("""g=>[g,g.parentElement.querySelector('canvas[data-detail=flight]')].map(e=>Number(getComputedStyle(e).zIndex))""")
+        assert max(deltas)>3 and layers[0]>layers[1],(deltas,layers)
+        qa.log('PASS projected image pixels change on screen, above fallback',deltas,layers)
+
     def project(page):
         # The existing video changes planes, even when caught mid-travel.
         start = qa.movie(page,'blade')
@@ -1608,6 +1640,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert all(b>a for a,b in zip(start,advanced)) and page.evaluate("""!pauses &&
              reel===document.querySelector('.panorama .television-glass video') && document.querySelectorAll('video').length===1""")
         qa.take_image(page,dest,'project')
+        visible_film(page)
         page.keyboard.press('?')
         expect(page.locator('.room-map')).to_be_visible()
         page.keyboard.press('Escape')
@@ -1752,6 +1785,7 @@ def exercise(qa, browser, home, dest=None, only=''):
             other.eval_on_selector('#tv-video','v=>v.currentTime=v.duration-.48')
             qa.movie(other,'silk')
             expect(other.locator('.cinema-deck strong')).to_contain_text('丝之歌')
+            visible_film(other)
             expect(other.locator('.framed')).to_have_attribute('data-game',qa.BLADE)
             expect(other.locator('.waiting-cases')).to_be_hidden()
             qa.track(other)
@@ -1863,6 +1897,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         qa.apartment(page)
         qa.movie(page)
         expect(page.locator('.cinema-deck small')).to_have_text('Steam 官方预告')
+        visible_film(page)
         expect(page.locator('.screen-face')).not_to_have_attribute('data-recording','')
         expect(page.locator('.panorama')).to_have_attribute('data-channel','6')
         assert any('/'+qa.SILK.split('-')[1]+'/' in path for path in qa.track(page))
@@ -2022,6 +2057,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.wait_for_timeout(530)
         pointer(page,'[data-slot="1"]','.screen-face')
         qa.movie(page,'silk')
+        visible_film(page)
         page.keyboard.press('r')
         expect(page.locator('[data-slot="1"]')).to_have_attribute('data-on','')
         page.wait_for_timeout(510)
