@@ -10,6 +10,10 @@
 
 ## 屋里有什么
 
+- [从《影之刃零》第四招开始看](https://llugaes.github.io/?motion=on&bay=night&play=steam-4115450&beat=blade-4&screen=down)。找电视柜里主机右边的白手柄。轻点重看刚才那一招，按住会慢到四分之一速，左右挑选，松手放映。蛋白会前倾、压下右爪，再甩一下尾巴。点书架上的耳机能听到拨杆和扳机声。
+- 白手柄直接上推，把眼前这一帧做成明信片。横拨选好再上推，带走选中的那一帧。松开前往回拉可以取消制卡。电视和幕布共用同一段视频。五段实录有 26 个按键时刻，其他能定位的宣传片按三秒一格回看。
+- 键盘按住 `V` 慢放，配合左右键挑招，按 `M` 留下实录画面，`Esc` 取消。手柄用菜单键接管客厅后，按住右摇杆（R3）左右拨，方向键也行。X 制卡，B 取消。只在手柄选招重播时向支持双马达的设备请求一次轻震。普通观看和打开链接不会震动。
+- [《丝之歌》第三招](https://llugaes.github.io/?motion=on&bay=night&play=steam-1030300&beat=silk-3&screen=down)　[《空之轨迹 the 1st》第二招](https://llugaes.github.io/?motion=on&bay=night&play=steam-3920660&beat=sora-2&screen=down)　[《鬼武者：剑之道》试玩版第三招](https://llugaes.github.io/?motion=on&bay=night&play=steam-3974650&beat=sword-3&screen=down)　[再战源义经](https://llugaes.github.io/?motion=on&bay=night&play=steam-2638890&beat=duel-4&screen=down)。动画关闭、手动暂停、幻灯片和省流状态下，白手柄不会抢走播放控制。
 - [收一张《丝之歌》的海湾明信片](https://llugaes.github.io/#post=steam-3567356758-ink-1-1586-221)。按住海上挂红旗的小船，横拖挑张截图，松手冲印。把画框、相册、车票背面、夹页、日历或投影幕上的照片送给船也行。按 `M` 先从电视正在放的本人实录里取一帧。
 - 轻点邮票换晴湾、月夜或雨港，拖到喜欢的位置再保存 1800 × 1260 图片。把整张卡按住约三分之一秒，拖向天空换天气、拖到墙上换画，或让电视[从《影之刃零》的这一帧接着放](https://llugaes.github.io/#post=steam-4115450-at-blade-372-ink-0-1510-237)。松在空处或按 `Esc` 回到卡片。
 - 轻点照片或按 `F` 翻面看手记，能回到游戏盒、相册当天和已有的游历。横滑正面换图或逐帧挑选。用方向键移动选中的邮票，加 Shift 微调。手柄在相册按 RT 制卡，LB / RB 换图，方向键移票，A 换票，X 保存，Y 看原片，RT 复制。按 LT 翻面，背面 A 放映、X 挂画、Y 换天气、RT 开盒。

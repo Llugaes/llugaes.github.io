@@ -31,6 +31,13 @@ let state = 'idle',
 let requested = false,
   pending = false
 let jump
+let transport = 0
+// The same element can be retuned (or given a new frame in the same
+// recording) while a grip is in flight. A previous grip must not seek it.
+export function onGlass() {
+  return frame && !paused && !panel && !edition() && channel && !film.error && !film.ended &&
+    mount.hasAttribute('data-ready') ? { film, channel, transport } : null
+}
 function seekToPrint() {
   if (jump == null || !channel?.src || film.readyState < 1) return
   film.currentTime = jump
@@ -116,6 +123,8 @@ function show() {
   }
 }
 function resetSource(next) {
+  transport++
+  if (film.playbackRate !== 1) film.playbackRate = 1
   attempt++
   jump = undefined
   if (initialSeek) film.removeEventListener('loadedmetadata', initialSeek)
@@ -370,6 +379,7 @@ function rewindEndedFilm() {
   } else film.currentTime = 0
 }
 export function tuneTelevision(config, { play = false, seek } = {}) {
+  if (play || Number.isFinite(seek)) transport++
   const sameChannel =
     config?.gameId === channel?.gameId && config?.src === channel?.src && config?.hlsURL === channel?.hlsURL
   channel = config

@@ -13,6 +13,8 @@ const cues = {
   lock: [1.27, .39, 'drive'], rollers: [1.76, .52, 'drive'], whir: [2.38, 1.7, 'drive'],
   ferry: [0, 1.85, 'harbor'], card: [1.95, .85, 'harbor'],
   seal: [2.9, .45, 'harbor'], mail: [3.45, .9, 'harbor'],
+  trigger: [0, .22, 'trigger'], stick: [.32, .21, 'trigger'],
+  dilate: [.63, 1, 'trigger'], returnTime: [1.73, 1.27, 'trigger'],
 }
 const root = document.documentElement
 const view = document.querySelector('.panorama')
@@ -23,6 +25,17 @@ const Context = window.AudioContext || window.webkitAudioContext
 let ctx, bus, enabled = false, level = .58, sleep, purring
 const cache = new Map()
 const beds = new Map()
+const loops = new Set()
+let breeze = 1
+export function slowRoom(speed) {
+  const target = .65 + .35 * speed
+  if (target === breeze || (target !== 1 && Math.abs(target-breeze)<.025)) return
+  breeze = target
+  for (const source of loops) {
+    source.playbackRate.cancelScheduledValues(ctx.currentTime)
+    source.playbackRate.setTargetAtTime(target,ctx.currentTime,.085)
+  }
+}
 const recent = new Map()
 const effects = new Set()
 const raining = () => root.hasAttribute('data-rain') && root.dataset.motion === 'on'
@@ -70,6 +83,8 @@ async function bed(name) {
   gain.gain.value = 0
   source.buffer = buffer
   source.loop = true
+  source.playbackRate.value = breeze
+  loops.add(source)
   source.connect(gain).connect(bus)
   source.start()
   beds.set(name, gain)
@@ -175,6 +190,7 @@ function sync() {
     load('station')
     load('drive')
     load('harbor')
+    load('trigger')
   }
   bed('bay')
   bed('night')

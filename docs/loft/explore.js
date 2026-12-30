@@ -1,6 +1,6 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup } from './furniture.js?v=31'
-import { cue } from './sound.js?v=31'
+import { hideTag, lineup } from './furniture.js?v=33'
+import { cue } from './sound.js?v=33'
 
 // The little star in the title is the key to the room. All of the marks
 // point to the real objects. No duplicate navigation or click-through layer.
@@ -52,6 +52,7 @@ export function explore(room, view, roomLink) {
     const water = [plan.boat[0] + plan.boat[2] * .32, plan.boat[1]]
     const marks = [
       ['.floor-case', compact ? '开盒 · 长按取盘' : '开盒后按住光盘或夹页拖出来', -1, -.8],
+      moving && !slide && ['[data-slow]', compact ? '按住慢放' : print ? '按住慢放 · 横拨挑招 · V' : '按住慢放 · 横拨回看 · V', .84, 1.05],
       !compact && ['.console-slot','下拉取出 · E', -.41, 1.22],
       ['.screen-pull', projecting ? '收起投影幕 · C' : '拉下投影幕 · C', .7, -.9],
       ['.painted-rack', small || matchMedia('(pointer:coarse)').matches ? '长按抽盒' : '长按拉出书架 · R', .7, 1],

@@ -1,10 +1,10 @@
-import { library, wallStill } from './furniture.js?v=31'
+import { library, wallStill } from './furniture.js?v=33'
 import { loadingLibrary } from './welcome.js?v=14'
-import { cue } from './sound.js?v=31'
+import { cue } from './sound.js?v=33'
 import { develop, frameStep } from './stills.js?v=21'
 import { address, photos, wrap, seal, mailLink, readMail, freshPrint } from './postage.js?v=31'
 import { tapActions } from './tap.js?v=22'
-import { reverse } from './postback.js?v=32'
+import { reverse } from './postback.js?v=33'
 
 const names = ['晴湾','月夜','雨港']
 const same = (a,b) => a.style===b.style && a.x===b.x && a.y===b.y

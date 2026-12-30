@@ -1,10 +1,10 @@
 import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
-import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=21'
+import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=33'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=31'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=31'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=31'
-import { cue } from './sound.js?v=31'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=33'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=33'
+import { cue } from './sound.js?v=33'
 import { readStill, frameStep } from './stills.js?v=21'
 
 function listen(node, f) {

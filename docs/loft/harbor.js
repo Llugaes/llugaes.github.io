@@ -1,6 +1,6 @@
-import { cue } from './sound.js?v=31'
-import { library, presented, onWall, wallStill, hideTag, showTag } from './furniture.js?v=31'
-import { takePicture } from './trailer.js?v=21'
+import { cue } from './sound.js?v=33'
+import { library, presented, onWall, wallStill, hideTag, showTag } from './furniture.js?v=33'
+import { takePicture } from './trailer.js?v=33'
 import { photos, sendPrint, wrap } from './postage.js?v=31'
 import { tapActions } from './tap.js?v=22'
 
@@ -9,6 +9,10 @@ import { tapActions } from './tap.js?v=22'
 export function harbor(room, view, open, friend) {
   const root = document.documentElement
   const boat = room.querySelector('.mail-boat')
+  const remote = room.querySelector('[data-slow]')
+  remote.addEventListener('loft:print-beat',e=>{
+    if (e.detail?.token) sendPrint(open,e.detail,remote)
+  })
   const line = document.createElement('div')
   line.className = 'harbor-line'
   line.hidden = true

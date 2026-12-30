@@ -1,6 +1,6 @@
-import { cue } from './sound.js?v=31'
+import { cue } from './sound.js?v=33'
 import { tapActions } from './tap.js?v=22'
-import { presented, hideTag, showTag } from './furniture.js?v=31'
+import { presented, hideTag, showTag } from './furniture.js?v=33'
 
 // A copy of the actual print from the 3D case. Never detach the original
 // texture, request the cover again, or read back the WebGL context.

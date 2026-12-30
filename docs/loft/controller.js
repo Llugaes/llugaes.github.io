@@ -10,13 +10,15 @@ const home = {
   '.mail-boat': '做明信片',
 }
 const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
-const commands = ['a','b','x','y','prev','next','snap','queue','rack','menu','','',...directions]
-export function readPad(pad) {
+const commands = ['a','b','x','y','prev','next','snap','queue','rack','menu','','slow',...directions]
+export function readPad(pad, picking=false) {
   const down = (i) => pad.buttons[i]?.pressed
   const [x = 0, y = 0] = pad.axes
   const result = new Set()
   for (const [i, key] of commands.entries()) if (key && down(i)) result.add(key)
-  if (Math.max(Math.abs(x), Math.abs(y)) > .6) {
+  if (picking && down(11) && Math.abs(pad.axes[2] || 0)>.62) {
+    result.add(pad.axes[2]<0 ? 'ArrowLeft' : 'ArrowRight')
+  } else if (Math.max(Math.abs(x), Math.abs(y)) > .6) {
     result.add(Math.abs(x) > Math.abs(y) ? x < 0 ? 'ArrowLeft' : 'ArrowRight' : y < 0 ? 'ArrowUp' : 'ArrowDown')
   }
   return result
@@ -26,6 +28,8 @@ export function controller(shelf) {
   if (!navigator.getGamepads) return
   const room = document.querySelector('.vista')
   const scene = document.querySelector('.loft-rooms-panel')
+  const remote = room.querySelector('[data-slow]')
+  const stick = detail => !remote.dispatchEvent(new CustomEvent('loft:stick',{detail,cancelable:true}))
   const rail = document.createElement('div')
   rail.className = 'controller-hint'
   rail.setAttribute('role', 'status')
@@ -53,7 +57,8 @@ export function controller(shelf) {
     const name = Object.keys(home).find((s) => target.matches(s))
     const label = target.matches('.stack') && target.firstElementChild ? '片单和最近在玩' : home[name]
     show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : target.matches('.console-slot') ?
-      '　 ·　 X　取出来看看' : '　 ·　 Y　游戏柜　 ·　 View　书架　 ·　 LT　投影　 ·　 LB / RB　换台'))
+      '　 ·　 X　取出来看看' : '　 ·　 Y　游戏柜　 ·　 View　书架　 ·　 LT　投影　 ·　 LB / RB　换台' +
+        (target.matches('.stereo') && !remote.hidden ? '　 ·　 R3　慢放' : '')))
   }
   function aim(direction) {
     const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight'
@@ -80,12 +85,22 @@ export function controller(shelf) {
   }
   function action(input) {
     if (input === 'menu') {
+      stick('cancel')
       connected = !connected
       if (connected) guide()
       else { clear(); show('已放下手柄') }
       return
     }
     if (!connected || room.hasAttribute('data-picking')) return
+    if (input==='slow') {
+      if (stick('down')) clear()
+      return
+    }
+    if (last.has('slow') && stick('held')) {
+      const cmd = {b:'cancel',ArrowLeft:'prev',ArrowRight:'next',prev:'prev',next:'next',x:'print'}[input]
+      if (cmd) stick(cmd)
+      return
+    }
     const arrow = directions.includes(input)
     if (document.documentElement.hasAttribute('data-writing')) {
       if (input === 'b') click(room.querySelector('[data-done]'))
@@ -288,7 +303,20 @@ export function controller(shelf) {
   function pads() {
     try { return [...navigator.getGamepads()] } catch { return [] }
   }
+  // Only a replay deliberately started with this pad can tap it back.
+  // A keyboard shortcut, a shared link or an ordinary screening never can.
+  remote.addEventListener('loft:impact',()=>{
+    if (!connected || !document.hasFocus() || document.hidden || scene.open) return
+    const pad = pads()[index]
+    if (!pad?.connected || pad.mapping!=='standard') return
+    try {
+      pad.vibrationActuator?.playEffect?.('dual-rumble',{
+        startDelay:0, duration:64, strongMagnitude:.095, weakMagnitude:.23
+      })?.catch(()=>{})
+    } catch { /* haptics unavailable */ }
+  })
   function stop() {
+    stick('cancel')
     cancelAnimationFrame(raf)
     raf = 0
     last.clear()
@@ -300,12 +328,14 @@ export function controller(shelf) {
     if (document.hidden || !document.hasFocus()) return stop()
     const pad = pads()[index]
     if (!pad?.connected || pad.mapping !== 'standard') return stop()
-    const pressed = readPad(pad)
+    const pressed = readPad(pad,connected && last.has('slow') && stick('held'))
     // One action per frame. A simultaneous Back cancels Confirm. Consume the
     // whole chord so a held face button never fires in the next dialog.
-    const first = ['menu','b','rack','a','x','y','prev','next','snap','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
+    const first = ['menu','b','slow','rack','a','x','y','prev','next','snap','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
+    const released = last.has('slow') && !pressed.has('slow') &&
+      stick(first==='menu' || first==='b' ? 'cancel' : 'up')
     const key = first || (now > repeat && directions.find((k) => pressed.has(k)))
-    if (key) {
+    if (key && (!released || first==='menu')) {
       repeat = now + (first ? 385 : 154)
       action(key)
     }
@@ -329,6 +359,7 @@ export function controller(shelf) {
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : wake())
   for (const event of ['pointerdown','keydown']) document.addEventListener(event, (ev) => {
     if (!ev.isTrusted || !connected) return
+    stick('cancel')
     connected = false
     clear()
   }, { capture: true, passive: true })

@@ -1,15 +1,16 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { projector } from './projector.js?v=31'
-import { television } from './television.js?v=21'
-import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=21'
-import { recliner } from './lounge.js?v=23'
+import { projector } from './projector.js?v=33'
+import { replay } from './replay.js?v=33'
+import { television } from './television.js?v=33'
+import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=33'
+import { recliner } from './lounge.js?v=33'
 import { habits } from './habits.js?v=30'
 import { tide } from './tide.js?v=31'
 import { sailing } from './postage.js?v=31'
 import { fitsBay, outdoors } from './outdoors.js?v=24'
-import { cue, roomSounds } from './sound.js?v=31'
-import { windowPlay } from './weather.js?v=31'
+import { cue, roomSounds } from './sound.js?v=33'
+import { windowPlay } from './weather.js?v=33'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -27,6 +28,7 @@ const cloud = room.querySelector('[data-weather]')
 const boat = room.querySelector('.mail-boat')
 const sail = sailing()
 const cinema = projector(room, view, resume)
+const remote = replay(room,view,resume,()=>alive() && !cinema.held && !held)
 const outside = windowPlay(room, view, alive, (position) => {
   cat.scrub(position)
   until = performance.now() + 1200
@@ -221,6 +223,7 @@ function hideLayers() {
   pause.hidden = true
 }
 function stop() {
+  remote.cancel()
   if (frame) cancelAnimationFrame(frame)
   frame = prev = 0
   release()
@@ -234,13 +237,15 @@ function animate(now) {
   frame = 0
   if (!alive()) return
   const elapsed = now - prev
-  if (!prev || elapsed >= 1000 / (now < until || held ? 60 : 30) - 1.8) {
+  if (!prev || elapsed >= 1000 / (now < until || held || remote.active ? 60 : 30) - 1.8) {
+    remote.step(now)
     cinema.spin()
     if (televisionBeat() && character.dataset.pose !== 'purr') {
       cat.play()
       until = now + 1080
     }
-    const state = cat.step(prev ? Math.min(elapsed / 1000, 0.082) : 0)
+    const state = cat.step(prev ? Math.min(elapsed / 1000, 0.082)*remote.scale : 0)
+    if (!held) remote.pose(state)
     const buttons = scene.render(state)
     roomSounds({ ...state, buttons })
     prev = now
@@ -250,7 +255,8 @@ function animate(now) {
 function resume() {
   // Let the cat and bay follow a borrowed object. Never advance the old
   // screening or consume the next queued film during a tentative handoff.
-  liveTelevision(!modal && !cinema.held && (alive() || (explicitPlay && scene && visible && !room.inert)))
+  liveTelevision(!modal && !cinema.held && !remote.held && (alive() || (explicitPlay && scene && visible && !room.inert)))
+  remote.sync()
   if (!alive()) {
     stop()
     return

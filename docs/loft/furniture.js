@@ -1,11 +1,12 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=31'
-import { tuneTelevision, continuousPlayback } from './trailer.js?v=21'
+import { tuneTelevision, continuousPlayback } from './trailer.js?v=33'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
-import { cue } from './sound.js?v=31'
+import { cue } from './sound.js?v=33'
 import { Lineup } from './lineup.js?v=19'
 import { surfaceMatrix } from './compositions.js?v=25'
 import { readStill, develop } from './stills.js?v=21'
+import { cabinetBounds, readBeat } from './pace.js?v=33'
 
 const scene = document.querySelector('.vista')
 const view = scene.querySelector('.panorama')
@@ -22,6 +23,10 @@ const settings = (() => {
 const url = new URL(location.href)
 const selection = url.searchParams.get('play')
 const requested = byStation.get(selection)
+// Resolve the two fields together before removing this one-shot visit from
+// the address bar. A beat never carries over to a stored or fallback film.
+export const intro = !url.hash && !url.searchParams.has('slide') && !url.searchParams.has('ticket') ?
+  { channel:requested, index:readBeat(requested,selection,url.searchParams.get('beat')) } : null
 const gameLink = validId(selection) && /^(steam|psn|switch)-/.test(selection)
 // A posted picture can recall the weather without replacing the receiver's
 // ongoing film, queue, wall print or their pause choice.
@@ -44,6 +49,7 @@ if (visiting || gameLink) {
   url.searchParams.delete('hold')
   if (visiting) for (const param of ['bay','wall','photo','still']) url.searchParams.delete(param)
   url.searchParams.delete('play')
+  url.searchParams.delete('beat')
   try { history.replaceState(history.state, '', url.href) } catch {}
 }
 const prints = [...document.querySelectorAll('.reel figure')].map((row) => ({
@@ -473,6 +479,14 @@ export function placeFurniture({ plan, scale, x, y }, panorama) {
   stack.style.setProperty('--step', depth + 'px')
   hot(album, pictures)
   hot(consoleSlot, shelves[plan.w].slot)
+  // The white controller is painted between two other active objects.
+  // Keep both edges clear even when their minimum touch widths kick in.
+  const pad = scene.querySelector('[data-slow]')
+  const painted = { 1672:[430,671,72,45], 1254:[347,850,62,42], 941:[333,1147,67,48] }
+  const start = parseFloat(consoleSlot.style.left)+parseFloat(consoleSlot.style.width)
+  const bounds = cabinetBounds(painted[plan.w],scale,left(0),top(0),start,parseFloat(album.style.left))
+  for (const [k,v] of Object.entries(bounds)) pad.style[k] = v+'px'
+  pad.toggleAttribute('data-clipped',bounds.width<23 || bounds.top<0 || bounds.top+bounds.height/2>scene.clientHeight)
   Object.assign(rack.style, { left: left(sx) + 'px', top: top(sy) + 'px',
     width: sw * scale + 'px', height: sh * scale + 'px',
     transform: 'skewY(' + slant + 'deg)' })

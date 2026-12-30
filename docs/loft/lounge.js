@@ -12,7 +12,7 @@ const burst = [0, 93, 196, 290, 422, 519, 610, 738, 813, 923].map((atMs, i) => (
 export function controllerTrack(random = Math.random) {
   let start = 320
   let plan = createHandSegment({ random })
-  return ({ time, comboAge, pleased }) => {
+  return ({ time, comboAge, pleased, strike=0 }) => {
     const clock = time * 1000
     while (clock >= start + plan.durationMs + plan.pauseAfterMs) {
       start += plan.durationMs + plan.pauseAfterMs
@@ -21,7 +21,7 @@ export function controllerTrack(random = Math.random) {
     const fast = comboAge >= 0 && comboAge < 1.08
     const pressure = fast ? handPose(burst, comboAge * 1000) : handPose(plan.events, clock - start)
     const gain = (fast ? 1.48 : 1) * (1 - pleased)
-    return { left: pressure.left * gain, right: pressure.right * gain, fast }
+    return { left: pressure.left * gain, right: Math.max(pressure.right * gain,1.42*strike), fast }
   }
 }
 const n = (v) => Math.round(v * 100) / 100
