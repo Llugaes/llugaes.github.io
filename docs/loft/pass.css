@@ -1,0 +1,79 @@
+/* Punched tab on the existing discovery strip. Nothing in the resting room. */
+.room-map .map-tools [data-pass] {
+  display:flex; align-items:center; gap:6px; color:#ffdf9c;
+  padding-inline:12px; border-radius:18px;
+}
+.room-map .map-tools [data-pass]:is(:hover,:focus-visible) {color:#182139}
+[data-pass] svg {width:21px; height:18px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round}
+@media (max-width:480px) {
+  .room-map .map-tools [data-pass] {padding-inline:7px;gap:0}
+  .room-map .map-tools [data-pass] svg {display:none}
+  .room-map .map-tools button {padding-inline:6px}
+}
+@media (max-width:371px) {
+  .room-map .map-tools {font-size:12px}
+  .room-map .map-tools button,.room-map .map-tools [data-pass] {padding-inline:5px}
+  .room-map .map-tools [data-fold] {padding-inline:6px}
+}
+.bay-pass {
+  --pgold:#ffdc93; --pass-h:min(91svh,1120px);
+  --pass-w:min(93vw,calc((var(--pass-h) - 86px) * 10 / 13),614px);
+  background:transparent; color:#fff7e3; padding:0; border:0; width:fit-content; height:fit-content;
+  max-height:99svh; max-width:100vw; overflow:visible; margin:auto; inset:0; position:fixed;
+  font:500 15px/1.5 'PingFang SC','Microsoft YaHei',sans-serif; text-align:center;
+}
+.bay-pass:not([open]),.bay-pass [hidden] {display:none!important}
+.bay-pass::backdrop {background:#03071acc; backdrop-filter:blur(8px)}
+.bay-pass * {box-sizing:border-box}
+.bay-pass section {margin:0; padding:0; border:0; display:flex; align-items:center; flex-direction:column; gap:10px; width:auto; height:auto; min-height:0}
+.bay-pass .pass-body {width:var(--pass-w); aspect-ratio:10/13; flex:none; filter:drop-shadow(0 13px 22px #0005)}
+.bay-pass canvas {display:block; width:100%; height:auto; max-width:none}
+.bay-pass .pass-print {position:relative}
+.bay-pass .pass-print canvas {border-radius:14px}
+.bay-pass .pass-print button {
+  position:absolute; padding:0; margin:0; background:transparent; border:0; border-radius:12px;
+  -webkit-tap-highlight-color:transparent; cursor:zoom-in;
+}
+.bay-pass .pass-print button:focus-visible {outline:2px solid #ffbe57; outline-offset:-3px}
+.bay-pass [data-stamp-pass] {
+  top:0; left:0; width:100%; height:36.3%; touch-action:none; cursor:crosshair;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+.bay-pass [data-zoom-pass] {right:3%; bottom:1%; width:42%; height:31.2%}
+.bay-pass .pass-reverse {height:100%; background:#fffaf0; color:#192c49; border-radius:14px; padding:4%; display:flex; flex-direction:column; align-items:center}
+.bay-pass .pass-reverse canvas {width:94%; cursor:zoom-out; flex:none; image-rendering:pixelated}
+.bay-pass .pass-list {
+  width:100%; margin:1.5% 0 0; text-align:left; list-style:decimal-leading-zero; overflow:auto;
+  padding:4px 0 0 2.3em; border-top:1px dashed #ad704b; font-size:clamp(12px,1.85svh,18px);
+  scrollbar-width:thin; white-space:normal; overflow-wrap:anywhere; overscroll-behavior:contain;
+}
+.pass-list li {padding:3px 0 3px .3em}
+.pass-list li::marker {color:#a63c2b; font-weight:700}
+.bay-pass [data-pass-note] {font:inherit; margin:0; color:#fff2d7; font-size:clamp(12px,1.7svh,16px); max-width:93vw}
+.bay-pass .pass-tools {display:flex; align-items:center; gap:9px; justify-content:center}
+.bay-pass .pass-tools button {
+  background:#14213c; border:1px solid #ffe2ab69; color:#ffebc8; cursor:pointer; min-height:42px;
+  padding:7px 17px; border-radius:24px; font:inherit; text-align:center; white-space:nowrap;
+}
+.bay-pass .pass-tools [data-save-pass] {background:var(--pgold); color:#241735; font-weight:650}
+.bay-pass .pass-tools button:is(:hover,:focus-visible) {background:#fff1cd; color:#121934}
+.bay-pass .pass-tools button:focus-visible {outline:2px solid #ffcc72; outline-offset:3px}
+.bay-pass:is([data-side=link],[data-side=waiting]) .pass-body {aspect-ratio:auto; width:min(85vw,440px)}
+.bay-pass[data-side=link] [data-turn-pass],.bay-pass[data-side=waiting] [disabled] {display:none}
+.bay-pass[data-side=link][data-pass-pad] [data-save-pass]::before {content:"X　"}
+.bay-pass:is([data-side=link],[data-side=waiting])[data-pass-pad] [data-close-pass]::before {content:"B　"}
+.bay-pass .pass-body input {display:block; width:100%; font-size:16px; padding:9px; border-radius:6px; color:#10243b; background:#fff3dc}
+.bay-pass .controller-hint {display:none}
+@media(max-width:420px),(max-height:590px) {
+  .bay-pass .pass-tools {gap:6px}
+  .bay-pass .pass-tools button {font-size:13px; padding:6px 13px; min-height:38px}
+}
+@media (max-height:540px) and (min-aspect-ratio: 7/5) {
+  .bay-pass {--pass-w:min(65vw,72svh)}
+  .bay-pass section {display:grid; grid-template-columns:auto min(25vw,200px); gap:14px 22px}
+  .bay-pass .pass-body {grid-row:1/3}
+  .bay-pass [data-pass-note] {align-self:end}
+  .bay-pass .pass-tools {align-self:start; flex-direction:column; gap:10px}
+  .bay-pass .pass-tools button {min-width:min(24vw,132px)}
+  .bay-pass:is([data-side=link],[data-side=waiting]) .pass-body {width:55vw}
+}

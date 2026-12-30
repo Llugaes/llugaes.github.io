@@ -1,5 +1,7 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup } from './furniture.js?v=35'
+import { hideTag, lineup, presented } from './furniture.js?v=35'
+import { byStation } from './programs.js?v=15'
+import { admission } from './admission.js?v=36'
 import { cue } from './sound.js?v=33'
 
 // The little star in the title is the key to the room. All of the marks
@@ -22,6 +24,8 @@ export function explore(room, view, roomLink) {
   map.innerHTML = '<ul></ul><div class="map-tools">' +
     '<button type="button" data-view aria-keyshortcuts="H">只看风景</button>' +
     '<button type="button" data-leave-note>雨窗留画</button>' +
+    '<button type="button" data-pass aria-keyshortcuts="I" aria-haspopup="dialog" title="取一张能扫码的放映票 · I">' +
+      '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 2H22V6A3 3 0 0 0 22 12V16H2V12A3 3 0 0 0 2 6Z M15 3V5M15 8V10M15 13V15"/></svg>放映票</button>' +
     '<button type="button" data-link aria-live="polite">复制客厅链接</button>' +
     '<button type="button" data-fold aria-label="收起提示">×</button></div>'
   const back = document.createElement('button')
@@ -166,10 +170,32 @@ export function explore(room, view, roomLink) {
     room.dispatchEvent(new CustomEvent('loft:write', { detail: { roomLink, keys } }))
   }
   back.onclick = () => scenery(false)
-  copy.onclick = async () => {
+  function invitation() {
     const down = room.querySelector('.screen-pull').getAttribute('aria-pressed')==='true'
-    const link = roomLink() + (down ? '&screen=down' : '') +
+    return roomLink() + (down ? '&screen=down' : '') +
       (down && room.dataset.slide ? '&slide='+encodeURIComponent(room.dataset.slide) : '')
+  }
+  const pass=map.querySelector('[data-pass]')
+  admission(pass,{
+    capture(){
+      if (room.matches('[inert],[data-grip],[data-picking],[data-lifting],[data-sorting],[data-ejecting],[data-shelf-out],[data-departing]') ||
+          root.matches('[data-writing],[data-passing],[data-scenery]') || room.querySelector('.disc-dial[data-held]')) return
+      const href=invitation()
+      const params=new URL(href).searchParams
+      const items=new Map()
+      for (const id of [params.get('play'),...(params.get('next') || '').split('.')].filter(Boolean)) {
+        const movie=byStation.get(id)
+        items.set(id,movie ? {title:movie.title,kind:movie.src?'实录':movie.scenes?'官网片段':'预告'} :
+          {title:presented().title,kind:'游戏盒'})
+      }
+      return {href,items}
+    },
+    load:()=>import('./pass-print.js?v=36'),
+    assets:{day:'./loft/bay/day.webp',night:'./loft/bay/night.webp',cat:'./loft/bay/lounger-still.webp'},
+    cue,returnTo:star,
+  })
+  copy.onclick = async () => {
+    const link=invitation()
     try {
       await navigator.clipboard.writeText(link)
       copy.textContent = lineup.first ? '客厅和片单已复制' : '客厅链接已复制'
@@ -198,7 +224,9 @@ export function explore(room, view, roomLink) {
       return
     }
     if (ev.target.matches('input, textarea, select, [contenteditable]')) return
-    if (ev.key === '?' || ev.key === '？') {
+    if (ev.key.toLowerCase()==='i' && back.hidden && !room.hasAttribute('data-shelf-out') && !ev.isComposing) {
+      pass.click()
+    } else if (ev.key === '?' || ev.key === '？') {
       if (!back.hidden) scenery(false)
       unfold(map.hidden)
     } else if (ev.key.toLowerCase() === 'h') scenery(back.hidden)

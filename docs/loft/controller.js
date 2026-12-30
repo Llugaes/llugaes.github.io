@@ -10,7 +10,7 @@ const home = {
   '.mail-boat': '做明信片',
 }
 const directions = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
-const commands = ['a','b','x','y','prev','next','snap','queue','rack','menu','','slow',...directions]
+const commands = ['a','b','x','y','prev','next','snap','queue','rack','menu','pass','slow',...directions]
 export function readPad(pad, picking=false) {
   const down = (i) => pad.buttons[i]?.pressed
   const [x = 0, y = 0] = pad.axes
@@ -28,6 +28,7 @@ export function controller(shelf) {
   if (!navigator.getGamepads) return
   const room = document.querySelector('.vista')
   const scene = document.querySelector('.loft-rooms-panel')
+  const pass = document.querySelector('.bay-pass')
   const remote = room.querySelector('[data-slow]')
   const stick = detail => !remote.dispatchEvent(new CustomEvent('loft:stick',{detail,cancelable:true}))
   const rail = document.createElement('div')
@@ -43,6 +44,7 @@ export function controller(shelf) {
     expiry = setTimeout(() => { rail.hidden = true }, 3650)
   }
   const clear = () => {
+    pass?.removeAttribute('data-pass-pad')
     target?.removeAttribute('data-pointed')
     target = undefined
     rail.hidden = true
@@ -58,7 +60,7 @@ export function controller(shelf) {
     const label = target.matches('.stack') && target.firstElementChild ? '片单和最近在玩' : home[name]
     show('A　' + label + (target.matches('[data-weather]') ? '　 ·　 X　雨窗留画' : target.matches('.console-slot') ?
       '　 ·　 X　取出来看看' : '　 ·　 Y　游戏柜　 ·　 View　书架　 ·　 LT　投影　 ·　 LB / RB　换台' +
-        (target.matches('.stereo') && !remote.hidden ? '　 ·　 R3　慢放' : '')))
+        (target.matches('.stereo') ? '　 ·　 L3　放映票' + (!remote.hidden ? '　 ·　 R3　慢放' : '') : '')))
   }
   function aim(direction) {
     const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight'
@@ -92,6 +94,25 @@ export function controller(shelf) {
       return
     }
     if (!connected || room.hasAttribute('data-picking')) return
+    if (pass?.open) {
+      if (input==='b' || input==='pass') {
+        repeat=Infinity
+        pass.close()
+      }
+      if (input==='a') click(pass.querySelector('[data-turn-pass]'))
+      if (input==='x') click(pass.querySelector('[data-save-pass]'))
+      if (input==='y' && pass.dataset.side==='front') click(pass.querySelector('[data-stamp-pass]'))
+      if (directions.includes(input)) {
+        if (pass.dataset.side==='back') pass.querySelector('.pass-list').scrollBy(0,/Up|Left/.test(input)?-52:52)
+        else key(pass.querySelector('[data-stamp-pass]'),input)
+      }
+      return
+    }
+    if (input==='pass') {
+      if (!document.querySelector('dialog[open]') && !shelf.active && !last.has('slow') &&
+          !document.documentElement.matches('[data-writing],[data-scenery]')) click(room.querySelector('[data-pass]'))
+      return
+    }
     if (input==='slow') {
       if (scene.open && scene.dataset.inside==='post') {
         click(scene.querySelector('.post-office:not([data-back]) [data-motion-post]'))
@@ -278,6 +299,11 @@ export function controller(shelf) {
   }
   const guide = () => {
     if (!connected) return
+    if (pass?.open) {
+      clear()
+      pass.setAttribute('data-pass-pad','')
+      return
+    }
     if (document.documentElement.hasAttribute('data-writing')) {
       clear()
       return show('方向键　移动　 ·　 X　爪印　 ·　 Y　撤销　 ·　 A　回放　 ·　 B　返回')
@@ -316,6 +342,7 @@ export function controller(shelf) {
   dialogs.observe(room, { attributeFilter: ['data-shelf-out','data-slide'] })
   dialogs.observe(room.querySelector('.display-shelf'), { attributeFilter: ['data-offered'] })
   dialogs.observe(document.querySelector('.ticket'), { attributeFilter: ['open'] })
+  if (pass) dialogs.observe(pass,{attributeFilter:['open']})
   function pads() {
     try { return [...navigator.getGamepads()] } catch { return [] }
   }
@@ -347,7 +374,7 @@ export function controller(shelf) {
     const pressed = readPad(pad,connected && last.has('slow') && stick('held'))
     // One action per frame. A simultaneous Back cancels Confirm. Consume the
     // whole chord so a held face button never fires in the next dialog.
-    const first = ['menu','b','slow','rack','a','x','y','prev','next','snap','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
+    const first = ['menu','b','slow','rack','pass','a','x','y','prev','next','snap','queue',...directions].find((k) => pressed.has(k) && !last.has(k))
     const released = last.has('slow') && !pressed.has('slow') &&
       stick(first==='menu' || first==='b' ? 'cancel' : 'up')
     const key = first || (now > repeat && directions.find((k) => pressed.has(k)))

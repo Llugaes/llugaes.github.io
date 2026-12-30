@@ -3985,12 +3985,23 @@ def exercise(qa, browser, home, dest=None, only=''):
     def post_reel_touch(page):
         roll_touch(page,qa,home,mailed)
 
-    for action in [post_wall_loop,post_wall_pad,post_wall_touch,post_reel,post_reel_pad,post_reel_touch,replay,replay_cancel,replay_pad,replay_touch,post,post_paths,post_touch,post_data,post_return,post_wall,post_wall_phone,media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
+    from pass_checks import check as print_pass, check_pad as print_pass_pad
+
+    def pass_ticket(page):
+        print_pass(page,qa)
+
+    def pass_touch(page):
+        print_pass(page,qa,touch=True)
+
+    def pass_pad(page):
+        print_pass_pad(page,qa)
+
+    for action in [pass_ticket,pass_touch,pass_pad,post_wall_loop,post_wall_pad,post_wall_touch,post_reel,post_reel_pad,post_reel_touch,replay,replay_cancel,replay_pad,replay_touch,post,post_paths,post_touch,post_data,post_return,post_wall,post_wall_phone,media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
         if only and only!=action.__name__:
             continue
         # Firefox suppresses mouse PointerEvents in touch-only emulation.
         hybrid = action==turn_bay and browser.browser_type.name=='chromium'
-        p = new(hybrid or action in (post_wall_touch,post_reel_touch,replay_touch,post_touch,post_wall_phone,media_touch,touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (post_data,media_paper,still,reel_modes,slide_modes), action==turn_bay)
+        p = new(hybrid or action in (pass_touch,post_wall_touch,post_reel_touch,replay_touch,post_touch,post_wall_phone,media_touch,touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (post_data,media_paper,still,reel_modes,slide_modes), action==turn_bay)
         try:
             action(p)
             qa.track(p)
