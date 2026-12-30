@@ -3,6 +3,9 @@ import { byStation } from './programs.js?v=15'
 // The five local, silent recordings have a constant 30 fps. A link names
 // the clip and frame, never an arbitrary URL or a visitor's image data.
 const fps = 30
+// Only legacy print decoders use the widened timebase. The television,
+// links, film metadata, and read() callbacks all use the original clock.
+export const printScale = 20
 const key = film => film?.src?.match(/^[.]\/loft\/replays\/([a-z]+)[.]mp4$/)?.[1]
 function moment(film, frame) {
   const clip = key(film)
@@ -68,9 +71,11 @@ export function readFrames(film,first,read,fail,timeout=14000) {
   video.muted=video.defaultMuted=video.playsInline=true
   video.preload='metadata'
   const legacy=typeof VideoFrame!=='function' && !video.requestVideoFrameCallback
+  const alternate=legacy && key(film) && './loft/replays/print/'+key(film)+'.mp4'
+  let scale=alternate ? printScale : 1
   const probe=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
   probe.canvas.width=probe.canvas.height=1
-  let target=first, attempts=0, retry, closed=false
+  let target=first, jumps=0, paints=0, retry, reloaded=false, closed=false, awaiting=false
   const timer=setTimeout(miss,timeout)
   function release() {
     if (closed) return
@@ -87,10 +92,34 @@ export function readFrames(film,first,read,fail,timeout=14000) {
     release()
     fail()
   }
+  function later(fn,delay) {
+    clearTimeout(retry)
+    retry=setTimeout(()=>{if (!closed) fn()},delay)
+  }
+  function recover() {
+    // A legacy surface can stay empty even after a second seek. Recreate
+    // it once for the entire strip, keeping the original deadline and frame.
+    if (!legacy || reloaded) return miss()
+    reloaded=true
+    awaiting=false
+    jumps=paints=0
+    clearTimeout(retry)
+    video.load()
+  }
+  function retrySeek() {
+    awaiting=false
+    if (++jumps>(legacy ? 5 : 3)) return recover()
+    later(seek,legacy ? Math.min(135,36*jumps) : 96*jumps)
+  }
   function seek() {
     // On older players without either frame API a half-frame timestamp
     // can round up into the next picture. Seek just inside this frame.
-    video.currentTime=legacy ? (Math.floor(target*fps)+.05)/fps : target
+    awaiting=true
+    // Some old surfaces miss a seeked event under load. Bound the stall
+    // inside the existing deadline. Never skip a frame to catch up.
+    if (legacy) later(retrySeek,1150)
+    try { video.currentTime=legacy ? (Math.floor(target*fps)/fps+.00025)*scale : target }
+    catch { miss() }
   }
   function attach() {
     if (video.isConnected) return
@@ -99,38 +128,65 @@ export function readFrames(film,first,read,fail,timeout=14000) {
     document.body.append(video)
   }
   function pixels() {
-    if (video.readyState<2 || !video.videoWidth || Math.floor(video.currentTime*fps)!==Math.floor(target*fps)) return false
+    if (video.readyState<2 || !video.videoWidth) return false
     probe.clearRect(0,0,1,1)
     probe.drawImage(video,0,0,1,1)
     return !!probe.getImageData(0,0,1,1).data[3]
   }
   video.onloadedmetadata=()=>{
-    if (Math.abs(video.duration-film.durationSeconds)>1.01/fps) return miss()
-    if (legacy) retry=setTimeout(seek,180)
+    // A cache can serve the previous print track with a successful HTTP
+    // status. Try the normal recording once under the original deadline.
+    const seconds=video.duration/scale
+    if (!Number.isFinite(seconds) || Math.abs(seconds-film.durationSeconds)>1.01/fps) return fallback()
+    if (legacy) later(seek,180)
     else seek()
   }
   function readPicture() {
+    if (closed) return
+    if (video.seeking) return retrySeek()
     try {
-      if (!pixels()) {
-        if (++attempts>2) return miss()
-        attach()
-        retry=setTimeout(seek,96*attempts)
-        return
+      // The media clock may report zero or the end of the file first.
+      // Wait for the requested frame independently of its paint time.
+      // Without a frame timestamp the decoder can already be showing the
+      // next texture after a late seek. Allow at most 5 ms from the frame
+      // boundary on this path, leaving the normal midpoint alone.
+      const seconds=video.currentTime/scale
+      const offset=seconds*fps-Math.floor(target*fps)
+      if (!(offset>=0 && offset<(legacy ? .005*fps : 1))) {
+        return retrySeek()
       }
-      attempts=0
-      target=read(video)
+      if (!pixels()) {
+        attach()
+        // Re-seeking immediately can discard the texture we are waiting for.
+        if (++paints<=3) return later(readPicture,64*paints)
+        if (paints===4) return later(seek,96)
+        return recover()
+      }
+      jumps=paints=0
+      target=read(video,seconds)
       if (target==null) return release()
       seek()
     } catch { miss() }
   }
   video.onseeked=()=>{
     // Legacy video surfaces commit their texture after the seek event.
-    if (legacy) retry=setTimeout(readPicture,32)
+    if (!awaiting || video.seeking) return
+    awaiting=false
+    clearTimeout(retry)
+    if (legacy) later(readPicture,32)
     else readPicture()
   }
-  video.onerror=miss
+  function fallback() {
+    if (closed || scale===1) return miss()
+    clearTimeout(retry)
+    jumps=paints=0
+    awaiting=false
+    scale=1
+    video.src=film.src
+  }
+  video.onerror=fallback
   if (typeof VideoFrame!=='function') attach()
-  video.src=film.src
+  video.src=alternate || film.src
   return release
 }
 
@@ -139,8 +195,8 @@ export function readFrames(film,first,read,fail,timeout=14000) {
 export function develop(still, done) {
   const nearby=still.verify && still.url ? [1,-1,2,-2,3,-3,4,-4] : []
   let candidate=still
-  return readFrames(still.film,still.time,video=>{
-    const frame=sample(still.film,video,video.currentTime)
+  return readFrames(still.film,still.time,(video,seconds)=>{
+    const frame=sample(still.film,video,seconds)
     if (!frame || frame.token!==candidate.token) return done('')
     if (!still.verify || frame.url===still.url) return done(frame.url,candidate)
     while (nearby.length) {

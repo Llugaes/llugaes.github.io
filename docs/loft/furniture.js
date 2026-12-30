@@ -1,16 +1,18 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=31'
-import { tuneTelevision, continuousPlayback } from './trailer.js?v=34'
+import { tuneTelevision, continuousPlayback } from './trailer.js?v=35'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=33'
 import { Lineup } from './lineup.js?v=19'
 import { surfaceMatrix } from './compositions.js?v=25'
-import { readStill, develop } from './stills.js?v=34'
+import { readStill, develop } from './stills.js?v=35'
+import { wallPlayer } from './wall-reel.js?v=35'
 import { cabinetBounds, readBeat } from './pace.js?v=33'
 
 const scene = document.querySelector('.vista')
 const view = scene.querySelector('.panorama')
 const frame = scene.querySelector('.framed img')
+const animateWall = wallPlayer(frame)
 const box = scene.querySelector('.floor-case')
 const originalPrint = frame.getAttribute('src')
 const tv = scene.querySelector('.stereo')
@@ -42,12 +44,12 @@ if (visiting || gameLink) {
   Object.assign(settings, {
     current: requested?.gameId || (gameLink ? selection : original), inserted: true, rotation: true,
     program: channels.indexOf(requested), wall: visiting ? read('wall') : '', photo: visiting ? read('photo') : '',
-    still: visiting ? read('still') : '',
+    still: visiting ? read('still') : '', wallLoop: visiting && url.searchParams.get('loop')==='1',
     upcoming: (url.searchParams.get('next') || '').split('.'), hold: url.searchParams.get('hold') === '1', waiting: '',
   })
   url.searchParams.delete('next')
   url.searchParams.delete('hold')
-  if (visiting) for (const param of ['bay','wall','photo','still']) url.searchParams.delete(param)
+  if (visiting) for (const param of ['bay','wall','photo','still','loop']) url.searchParams.delete(param)
   url.searchParams.delete('play')
   url.searchParams.delete('beat')
   try { history.replaceState(history.state, '', url.href) } catch {}
@@ -82,6 +84,7 @@ export function setSide(id, side) {
 let catalog = programs
 let current = original, photo = '', wall = '', program = 0
 let still, cancelDevelopment
+let wallLoop=false
 let rotation = settings.rotation !== false
 let inserted = false
 let waiting = ''
@@ -96,6 +99,7 @@ export const wallGame = () => lookup(wall) || presented()
 export const pinned = () => Boolean(wall)
 export const onWall = () => wallGame()?.shots.find((s) => s.id === photo)
 export const wallStill = () => still
+export const loopingWall = () => wallLoop
 export function roomLink() {
   const link = new URL(location.href)
   link.search = link.hash = ''
@@ -109,7 +113,10 @@ export function roomLink() {
   }
   if (wall && lookup(wall)) {
     link.searchParams.set('wall', wall)
-    if (still) link.searchParams.set('still', still.token)
+    if (still) {
+      link.searchParams.set('still', still.token)
+      if (wallLoop) link.searchParams.set('loop','1')
+    }
     else if (onWall()) link.searchParams.set('photo', photo)
   }
   return link.href
@@ -119,7 +126,7 @@ export const print = () => still?.url || still?.film.poster || onWall()?.url ||
 function save() {
   try {
     sessionStorage.setItem(key, JSON.stringify({
-      current, program, photo, wall, still:still?.token, flipped:[...flipped],
+      current, program, photo, wall, still:still?.token, wallLoop, flipped:[...flipped],
       rotation, inserted, upcoming: lineup.ids, hold: lineup.paused, waiting,
     }))
   } catch {}
@@ -173,7 +180,7 @@ consoleSlot.draggable = false
 consoleSlot.setAttribute('aria-keyshortcuts','E')
 scene.append(consoleSlot)
 
-function paintWall() {
+function paintWall(preview) {
   const g = wallGame()
   const link = frame.closest('a')
   const isShot = !!onWall() || !!still
@@ -190,7 +197,19 @@ function paintWall() {
     frame.alt = g.title + ' 实录定格 ' + still.stamp
     link.dataset.tag = '从 ' + still.stamp + ' 回到实录'
     link.setAttribute('aria-label', '查看《' + g.title + '》的实录定格，' + still.stamp)
+    if (wallLoop) {
+      link.dataset.tag = '点开放大 · 拖到电视接着放'
+      link.setAttribute('aria-label','查看《' + g.title + '》的动图画框，' + still.stamp)
+    }
   }
+  animateWall(wallLoop ? still : null,preview)
+}
+export function changeWallLoop() {
+  if (!still?.url) return
+  wallLoop=!wallLoop
+  save()
+  paintWall()
+  cue(wallLoop?'rollers':'catch',.2,-.4)
 }
 export function developWall() {
   if (!still || (still.url && !still.verify) || cancelDevelopment) return
@@ -220,17 +239,18 @@ function swap(el) {
 }
 // A deliberately hung print belongs to the wall. Neither its caption nor the
 // TV playhead should drift when its neighbour changes. Empty id follows the TV.
-export function hang(id = '', shot = '', captured = null) {
+export function hang(id = '', shot = '', captured = null, preview = null) {
   const g = id ? lookup(id) : presented()
   if (!g || (shot && !g.shots.some((s) => s.id === shot))) return false
   if (captured && (captured.film.gameId !== id || !captured.url || shot)) return false
   cancelDevelopment?.()
   cancelDevelopment = null
   still = captured
+  wallLoop=!!(captured && preview)
   wall = id
   photo = shot
   if (still?.verify && !navigator.connection?.saveData) developWall()
-  paintWall()
+  paintWall(preview)
   swap(frame.closest('a'))
   save()
   window.dispatchEvent(new Event('loft:print'))
@@ -362,6 +382,7 @@ function refresh() {
       photo = validId(settings.photo) ? settings.photo : ''
       wall = validId(settings.wall) ? settings.wall : photo ? saved.id : ''
       still = !photo && lookup(wall) ? readStill(wall, settings.still) : null
+      wallLoop=!!still && settings.wallLoop===true
       if (still) {
         still.state = 'deferred'
         if (!navigator.connection?.saveData) developWall()
@@ -561,13 +582,28 @@ export function showTag(target, message) {
   const bounds = scene.getBoundingClientRect()
   const center = rect.left - bounds.left + rect.width / 2
   const half = display.offsetWidth / 2 + 10
-  display.style.left = Math.min(bounds.width - half, Math.max(half, center)) + 'px'
   const gap = document.documentElement.hasAttribute('data-player') ? (innerWidth < 800 ? 93 : 122) : 10
   const clearance = target === box ? Math.max(gap, rect.height * .78) : gap
   const top = rect.top - bounds.top - clearance
   const min = document.querySelector('.mast.over').offsetHeight + 42
   const below = Math.min(bounds.height - 9, rect.bottom - bounds.top + 48)
-  display.style.top = (top < min ? below : top) + 'px'
+  let x=center, y=top < min ? below : top
+  if (target.matches('.framed')) {
+    // Keep the tip to the right of the glass, clear of the hanging
+    // thread, the cat pointer and the two lines of lettering.
+    const h=display.offsetHeight
+    const right=rect.right-bounds.left
+    x=Math.min(bounds.width-half,right+half+gap*.55)
+    y=Math.max(min,rect.top-bounds.top+(rect.height+h)/2)
+    if (x-half<right+6) y=below
+    for (const el of scene.querySelectorAll('.welcome h1,.welcome p')) {
+      const r=el.getBoundingClientRect()
+      if (x-half<r.right-bounds.left && y>r.top-bounds.top-6 && y-h<r.bottom-bounds.top+6)
+        y=r.bottom-bounds.top+h+8
+    }
+  }
+  display.style.left = Math.min(bounds.width - half, Math.max(half, x)) + 'px'
+  display.style.top = Math.min(bounds.height-9,y) + 'px'
   display.classList.add('show')
 }
 export const hideTag = () => display.classList.remove('show')

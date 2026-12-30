@@ -1,4 +1,4 @@
-import { readStill, readFrames } from './stills.js?v=34'
+import { readStill, readFrames } from './stills.js?v=35'
 
 // One short contiguous take, centred on the chosen print. The two cuts of
 // 影之刃零 meet at 16.40 s on the public timeline, many hours apart on tape.

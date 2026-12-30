@@ -1,9 +1,9 @@
 import { escapeHTML as e } from '../content.js'
 import { selectBooks, jacket, boxLink, articleLink, photoLink, number } from './collection.js?v=31'
-import { library, presented, lookup, discFilm, setSide, otherSide } from './furniture.js?v=34'
+import { library, presented, lookup, discFilm, setSide, otherSide } from './furniture.js?v=35'
 import { stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=33'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=34'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=35'
 
 const session = 'loft-cabinet-v1'
 const read = () => {

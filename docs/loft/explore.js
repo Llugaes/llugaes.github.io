@@ -1,5 +1,5 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup } from './furniture.js?v=34'
+import { hideTag, lineup } from './furniture.js?v=35'
 import { cue } from './sound.js?v=33'
 
 // The little star in the title is the key to the room. All of the marks
@@ -66,7 +66,8 @@ export function explore(room, view, roomLink) {
       ['.stereo', slide ? moving ? '横拖胶片 · 点中间连放' : '横拖胶片 · 点中间挂画' : print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
       !rain && !projecting && ['.mail-boat', compact ? '拖船挑照片' : '拖船挑照片 · M 做明信片', .73, -1],
       !small && ['.today', '翻看评测和截图的日期', -.8, -.85],
-      ['.framed', room.querySelector('.framed[data-still]') ? '点开回到这一帧' :
+      ['.framed', room.querySelector('.framed[data-reel=playing]') ? '放大后按住拨动图' :
+        room.querySelector('.framed[data-still]') ? '点开回到这一帧' :
         room.querySelector('.framed.landscape-print') ? '把相片拖到铜环' : '把相片挂在这', .92, -.86],
       ['[data-pad]', '按住连打 · 左右压手柄', -.8, 1],
       moving && ['[data-poke=near]', '戳戳肉垫', .7, 1],

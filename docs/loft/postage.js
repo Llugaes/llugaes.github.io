@@ -1,4 +1,4 @@
-import { readStill } from './stills.js?v=34'
+import { readStill } from './stills.js?v=35'
 import { photographs } from './filmstrip.js?v=31'
 
 // A postcard carries only a public catalogue photo or a frame number from

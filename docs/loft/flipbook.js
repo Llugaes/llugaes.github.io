@@ -1,4 +1,5 @@
-import { exposures, expose } from './contact.js?v=34'
+import { exposures, expose } from './contact.js?v=35'
+import { wallStrip } from './wall-reel.js?v=35'
 
 function sheet(w,h,read=false) {
   const canvas=document.createElement('canvas')
@@ -13,7 +14,7 @@ function stampAt(ctx,mark,ink) {
 
 // A separate layer covers only the photograph. The original print and
 // its address never change until the viewer deliberately keeps a new frame.
-export function flipbook(office,{current,keep,save,note,cue}) {
+export function flipbook(office,{current,keep,save,note,cue,hang}) {
   const find=s=>office.querySelector(s)
   const main=find('.mail-paper > canvas')
   const stamp=find('[data-postmark] canvas')
@@ -31,6 +32,13 @@ export function flipbook(office,{current,keep,save,note,cue}) {
   const contact=find('.post-track canvas').getContext('2d',{alpha:false})
   const spin=find('[data-spin]')
   const use=find('[data-keep-frame]')
+  const mount=document.createElement('button')
+  mount.dataset.hangReel=''
+  mount.textContent='挂动图'
+  mount.setAttribute('aria-keyshortcuts','P')
+  mount.title='把这段动图挂到墙上 · P'
+  mount.onclick=()=>{if (valid() && !roll.worker) hang()}
+  find('.mail-details').append(mount)
   const windowpane=document.createElement('div')
   windowpane.className='post-screen'
   windowpane.hidden=true
@@ -74,6 +82,7 @@ export function flipbook(office,{current,keep,save,note,cue}) {
     roll.worker?.terminate()
     roll.worker=null
     roll.blob=null
+    mount.disabled=false
     saveButton.textContent='保存 GIF'
   }
   function blur() {
@@ -89,7 +98,7 @@ export function flipbook(office,{current,keep,save,note,cue}) {
     blur()
     invalidate()
     roll.cancel.abort()
-    for (const frame of roll.frames) frame.width=1
+    if (!roll.handedOff) for (const frame of roll.frames) frame.width=1
     roll=null
     delete office.dataset.reel
     row.hidden=windowpane.hidden=true
@@ -207,6 +216,7 @@ export function flipbook(office,{current,keep,save,note,cue}) {
     if (key==='g') {if (!e.repeat) toggle.click()}
     else if (!roll) return false
     else if (key==='escape') close(true)
+    else if (key==='p') {if (!e.repeat) mount.click()}
     else if (e.target.closest('[data-postmark]')) return false
     else if (key==='arrowleft' || key==='arrowright') scrub(roll.i+(key==='arrowleft'?-1:1))
     else if (e.target===track && ['home','end',' ','enter'].includes(key)) {
@@ -249,6 +259,7 @@ export function flipbook(office,{current,keep,save,note,cue}) {
           clearTimeout(r.timeout)
           worker.terminate()
           r.worker=null
+          mount.disabled=false
           r.blob=new Blob([data.bytes],{type:'image/gif'})
           saveButton.textContent='再存 GIF'
           save(r.blob)
@@ -263,6 +274,7 @@ export function flipbook(office,{current,keep,save,note,cue}) {
       }
       worker.onerror=worker.onmessageerror=fail
       worker.postMessage({sample:palette},[palette.buffer])
+      mount.disabled=true
       saveButton.textContent='取消 0%'
       note('正在制作动图…')
     } catch {
@@ -275,6 +287,13 @@ export function flipbook(office,{current,keep,save,note,cue}) {
   document.addEventListener('visibilitychange',hidden)
   office.addEventListener('loft:mail-turn',()=>close())
   return {keys,exportGIF,invalidate,close,
+    strip(){
+      if (!roll?.ready || roll.handedOff) return null
+      stop()
+      invalidate()
+      roll.handedOff=true
+      return wallStrip(roll.plan,roll.frames)
+    },
     get open(){return !!roll},
     get loading(){return roll && !roll.ready},
     dispose(){

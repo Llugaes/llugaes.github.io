@@ -2,8 +2,8 @@ import { tapActions } from './tap.js?v=22'
 import { escapeHTML as e } from '../content.js'
 import { art, number } from './collection.js?v=31'
 import { byStation, filmLabel } from './programs.js?v=15'
-import { lineup, takeNext, station } from './furniture.js?v=34'
-import { continuousPlayback } from './trailer.js?v=34'
+import { lineup, takeNext, station } from './furniture.js?v=35'
+import { continuousPlayback } from './trailer.js?v=35'
 import { cue } from './sound.js?v=33'
 
 export function updateStackButton(parent) {

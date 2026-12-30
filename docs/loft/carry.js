@@ -1,13 +1,13 @@
-import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall, wallStill, switchTo } from './furniture.js?v=34'
+import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall, wallStill, switchTo } from './furniture.js?v=35'
 import { channels, stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=33'
-import { takePicture } from './trailer.js?v=34'
+import { takePicture } from './trailer.js?v=35'
 import { dropDate } from './dates.js?v=31'
 import { sideways } from './blind.js?v=25'
 import { placeAt } from './picks.js?v=26'
 import { tapActions } from './tap.js?v=22'
-import { inHand, atFrame, hold, deliver } from './inlay.js?v=34'
-import { sendPrint } from './postage.js?v=34'
+import { inHand, atFrame, hold, deliver } from './inlay.js?v=35'
+import { sendPrint } from './postage.js?v=35'
 
 // Keep the open shelf / album mounted while an object is in the visitor's hand.
 // Cancelling returns to the same page, search, selected box and focused control.

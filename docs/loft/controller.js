@@ -177,6 +177,7 @@ export function controller(shelf) {
       if (input==='b') return hit('[data-motion-post]')
       if (input==='a') return hit('[data-spin]')
       if (input==='y') return hit('[data-keep-frame]')
+      if (input==='ArrowUp') return hit('[data-hang-reel]')
       if (shoulder || input==='ArrowLeft' || input==='ArrowRight')
         return key(find('.post-track'),previous?'ArrowLeft':'ArrowRight')
     }
@@ -267,6 +268,8 @@ export function controller(shelf) {
       if (input === 'x') hit('.daybook [data-take]')
       if (input === 'y') hit('.daybook [href^="#box"]')
     } else if (inside === 'poster') {
+      if (input==='ArrowLeft' || input==='ArrowRight') key(find('[data-magnify]'), input)
+      if (input === 'snap') hit('[data-wall-motion]')
       if (input === 'queue') hit('[href^="#post="]')
       if (input === 'a') hit('.book-edges [href^="#tv"]')
       if (input === 'x') hit('.book-edges [href^="#frames"]')
@@ -298,12 +301,12 @@ export function controller(shelf) {
       tv: 'A　播放　 ·　 LB / RB　换台　 ·　 RT　接播' + (scene.querySelector('[data-snap]:not([hidden])') ? '　 ·　 LT　挂画' : ''),
       frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图　 ·　 LT　放幻灯片　 ·　 RT　明信片',
       post: scene.querySelector('.post-office[data-back]') ? 'LT　翻面　 ·　 A　放映　 ·　 X　挂画　 ·　 Y　换天气　 ·　 RT　开盒' :
-        scene.querySelector('.post-office[data-reel]') ? '左右　拨胶片　 ·　 A　播放或暂停　 ·　 Y　留这帧　 ·　 X　保存 GIF' :
+        scene.querySelector('.post-office[data-reel]') ? '左右　拨胶片　 ·　 ↑　挂动图　 ·　 A　播放或暂停　 ·　 Y　留这帧　 ·　 X　保存 GIF' :
         'LT　翻面　 ·　 方向键　挪邮票　 ·　 A　换票　 ·　 X　保存　 ·　 Y　原片　 ·　 RT　复制链接'+
         (scene.querySelector('[data-motion-post]:not([hidden])')?'　 ·　 R3　做动图':''),
       written: '上下　阅读　 ·　 左右　换篇　 ·　 A　开盒',
       calendar: '左右　翻日历　 ·　 上下　换记录　 ·　 A　查看　 ·　 Y　开盒',
-      poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒',
+      poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒'+(scene.querySelector('[data-wall-motion]')?'　 ·　 LT　动图或定格　 ·　 左右　拨动图':''),
     }[scene.dataset.inside]
     show((line ? line + '　 ·　 ' : '') + 'B　返回')
   }

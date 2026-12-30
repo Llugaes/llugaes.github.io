@@ -1,13 +1,13 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { projector } from './projector.js?v=34'
-import { replay } from './replay.js?v=34'
-import { television } from './television.js?v=34'
-import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=34'
+import { projector } from './projector.js?v=35'
+import { replay } from './replay.js?v=35'
+import { television } from './television.js?v=35'
+import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=35'
 import { recliner } from './lounge.js?v=33'
 import { habits } from './habits.js?v=30'
 import { tide } from './tide.js?v=31'
-import { sailing } from './postage.js?v=34'
+import { sailing } from './postage.js?v=35'
 import { fitsBay, outdoors } from './outdoors.js?v=24'
 import { cue, roomSounds } from './sound.js?v=33'
 import { windowPlay } from './weather.js?v=33'
@@ -478,6 +478,13 @@ geometry.observe(view)
 geometry.observe(room)
 new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-motion', 'data-light'] })
 view.addEventListener('loft:repaint', () => scene?.render(cat.step(0), true))
+view.addEventListener('loft:hang',()=>{
+  if (paused || held || !room.querySelector('.framed[data-reel=playing]')) return
+  cat.move(-1,-1)
+  cat.tickle('tail')
+  until=performance.now()+1420
+  resume()
+})
 view.addEventListener('loft:cartridge', (ev) => {
   // In a still room, an explicit insert plays just the requested film once.
   explicitPlay = paused && !!ev.detail?.insert

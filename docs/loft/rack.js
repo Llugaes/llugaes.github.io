@@ -1,5 +1,5 @@
 import { art, boxLink } from './collection.js?v=31'
-import { lookup, presented, roomLink, hideTag, discFilm, station, lineup } from './furniture.js?v=34'
+import { lookup, presented, roomLink, hideTag, discFilm, station, lineup } from './furniture.js?v=35'
 import { channels, stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=33'
 import { unpack, seat, placeAt, resolveRow } from './picks.js?v=26'

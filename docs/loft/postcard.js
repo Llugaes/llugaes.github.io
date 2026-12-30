@@ -1,11 +1,11 @@
-import { library, wallStill } from './furniture.js?v=34'
+import { library, wallStill } from './furniture.js?v=35'
 import { loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=33'
-import { develop, frameStep } from './stills.js?v=34'
-import { address, photos, wrap, seal, mailLink, readMail, freshPrint } from './postage.js?v=34'
+import { develop, frameStep } from './stills.js?v=35'
+import { address, photos, wrap, seal, mailLink, readMail, freshPrint } from './postage.js?v=35'
 import { tapActions } from './tap.js?v=22'
-import { reverse } from './postback.js?v=34'
-import { flipbook } from './flipbook.js?v=34'
+import { reverse } from './postback.js?v=35'
+import { flipbook } from './flipbook.js?v=35'
 
 const names = ['晴湾','月夜','雨港']
 const same = (a,b) => a.style===b.style && a.x===b.x && a.y===b.y
@@ -26,7 +26,7 @@ export function postcard(body, {id}, ui, returning) {
   const dialog = body.parentElement
   const cached = freshPrint(order.still) || wallStill()
   const available = order.still && cached?.url && address(cached)===address(order.still)
-  let ink = order.ink, hand, link, picture, api, serial=0, release, timer, blockClick
+  let ink = order.ink, hand, link, picture, api, serial=0, release, timer, blockClick, reel
   let waiting = false, active = true
   body.innerHTML = '<section class="post-office">' +
     '<div class="mail-stage"><div class="mail-paper" hidden>' +
@@ -64,7 +64,7 @@ export function postcard(body, {id}, ui, returning) {
     ctx.drawImage(stamps,ink.x-(ink.x<900 ? 116 : 284),ink.y-160)
     return out
   }
-  const letter=reverse(office,ui,()=>({picture,ink,paper:copy,step,ready:!hand && !mark.disabled}),returning)
+  const letter=reverse(office,ui,()=>({picture,ink,paper:copy,step,ready:!hand && !mark.disabled,strip:()=>reel?.strip()}),returning)
   const busy = value=>{
     paper.setAttribute('aria-busy',String(value))
     mark.disabled=value
@@ -77,9 +77,9 @@ export function postcard(body, {id}, ui, returning) {
     info.textContent = text || (office.hasAttribute('data-reel') ? '拨胶片挑帧 · 扫码回原图' : names[ink.style]+' · 按住拖回客厅')
     if (text) timer=setTimeout(()=>note(),3200)
   }
-  const reel=order.still && flipbook(office,{
+  if (order.still) reel=flipbook(office,{
     current:()=>({picture,ink,ready:active && !paper.hidden && !hand && !mark.disabled && !letter.held}),
-    keep:step, save:blob=>download(blob,'gif'), note, cue
+    keep:step, save:blob=>download(blob,'gif'), note, cue, hang:letter.hang
   })
   find('[data-motion-post]').hidden=!reel
   const message = (text,fn,button='重试')=>{

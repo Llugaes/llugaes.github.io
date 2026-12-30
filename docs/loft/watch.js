@@ -1,11 +1,12 @@
 import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
-import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=34'
+import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=35'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=31'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=34'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=34'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall, loopingWall, changeWallLoop } from './furniture.js?v=35'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=35'
 import { cue } from './sound.js?v=33'
-import { readStill, frameStep } from './stills.js?v=34'
+import { readStill, frameStep } from './stills.js?v=35'
+import { tapActions } from './tap.js?v=22'
 
 function listen(node, f) {
   node.addEventListener('keydown', f)
@@ -292,8 +293,24 @@ export function screening(body, route, ui) {
 }
 
 export function framed(body, route, ui) {
+  function showStatus() {
+    const btn=body.querySelector('[data-wall-motion]')
+    const shot=wallStill()
+    if (!btn || !shot) return
+    const on=loopingWall()
+    const status=document.querySelector('.framed').dataset.reel
+    const label={loading:'正在取帧…',failed:'未能播放，已保留定格',playing:'实录动图 · 按住左右拨',paused:navigator.connection?.saveData?'省流模式 · 定格':'动画已暂停',idle:'实录动图'}
+    body.querySelector('.film-time').textContent=(on ? label[status] || '实录动图' : '实录定格')+'　'+shot.stamp
+    btn.textContent=on?'换回定格':'让画动起来'
+    btn.setAttribute('aria-pressed',String(on))
+  }
   function draw() {
     const game = wallGame()
+    const focus=body.contains(document.activeElement) ? document.activeElement : null
+    const selector=focus && ['[data-wall-motion]','[data-develop]','[data-follow]',
+      '[data-take]:not([data-follow])','figure > a','.book-edges [data-moment]',
+      '[href^="#post="]','[href^="#box="]','[href="#frames"]','.book-edges [href^="#tv="]',
+      '.book-edges [target="_blank"]'].find(s=>focus.matches(s))
     const shot = onWall()
     const still = wallStill()
     const url = print()
@@ -313,6 +330,7 @@ export function framed(body, route, ui) {
       (still ? '<a data-moment href="' + tv + '">从这帧播放</a>' :
         game.film ? '<a href="' + tv + '">看' + (game.film.src ? '实录' : game.film.scenes ? '片段' : '预告片') + '</a>' : '') +
       (still && !still.url && still.state !== 'loading' ? '<button data-develop>读取定格</button>' : '') +
+      (still?.url ? '<button data-wall-motion></button>' : '') +
       (shot || still ? '<a href="#post=' + e(shot?.id || game.id+'-at-'+still.token) + '">做明信片</a>' : '') +
       '<a href="' + boxLink(game.id) + '">打开游戏盒</a>' +
       '<a href="#frames">从相册换画</a>' +
@@ -321,6 +339,7 @@ export function framed(body, route, ui) {
       (src ? '<a href="' + src + '" target="_blank" rel="noopener noreferrer">© Falcom ↗</a>' : '') +
       '</div></figcaption></figure>'
     if (still) {
+      tapActions(body.querySelector('.portrait-wall'),'[data-moment],.book-edges button,.book-edges a')
       for (const link of body.querySelectorAll('[data-moment]')) link.onclick = (ev) => {
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return
         ev.preventDefault()
@@ -328,14 +347,19 @@ export function framed(body, route, ui) {
         replayPrint()
       }
       body.querySelector('[data-develop]')?.addEventListener('click',developWall)
+      body.querySelector('[data-wall-motion]')?.addEventListener('click',changeWallLoop)
+      showStatus()
     }
+    if (selector) (body.querySelector(selector) || body.querySelector('figure > a'))?.focus({preventScroll:true})
   }
   draw()
   window.addEventListener('loft:change', draw)
   window.addEventListener('loft:print', draw)
+  window.addEventListener('loft:wall-reel',showStatus)
   return () => {
     window.removeEventListener('loft:change', draw)
     window.removeEventListener('loft:print', draw)
+    window.removeEventListener('loft:wall-reel',showStatus)
   }
 }
 

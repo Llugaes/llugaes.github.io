@@ -1,7 +1,7 @@
 import { cue, slowRoom } from './sound.js?v=33'
-import { onGlass, takePicture } from './trailer.js?v=34'
-import { hideTag, intro } from './furniture.js?v=34'
-import { stillFor } from './stills.js?v=34'
+import { onGlass, takePicture } from './trailer.js?v=35'
+import { hideTag, intro } from './furniture.js?v=35'
+import { stillFor } from './stills.js?v=35'
 import { detent, lastBeat, previewTimes, strike, stretch } from './pace.js?v=33'
 import { handset } from './handset.js?v=34'
 

@@ -1,5 +1,5 @@
 import { cue } from './sound.js?v=33'
-import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=34'
+import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=35'
 import { channels, stationId } from './programs.js?v=15'
 import { dayLink, openingLine } from './dates.js?v=31'
 import { geometry } from './compositions.js?v=25'
@@ -39,7 +39,7 @@ export function reverse(office,ui,current,returning) {
   const calendar = query('[data-letter-date]')
   const article = query('[data-letter-article]')
   const cover = query('[data-letter-box]')
-  let reversed = false, press, disposed=false
+  let reversed = false, press, disposed=false, placing=false
   let restore=returning?.postBack
   function sync() {
     const {picture:s,ink}=current()
@@ -110,7 +110,7 @@ export function reverse(office,ui,current,returning) {
     watch(picture,picture.film,original)
   }
   function place(zone,ghost) {
-    if (disposed || !dialog.open) return
+    if (disposed || !dialog.open || placing) return
     const {picture:s,ink}=current()
     const game = lookup(s.gameId || s.film.gameId)
     if (zone===cloud && ink.style===2 && !ui.motion()) return
@@ -120,7 +120,9 @@ export function reverse(office,ui,current,returning) {
     // Keep a physical copy through history.go(), which closes the dialog
     // asynchronously. A card taken to the wall does not start its movie.
     const root=document.documentElement
+    placing=true
     const sheet=ghost || current().paper()
+    const strip=zone===frame && s.token ? current().strip() : null
     if (!ghost) {
       const r=paper.getBoundingClientRect()
       sheet.style.transform='translate3d('+(r.left+r.width/2)+'px,'+(r.top+r.height/2)+'px,0) translate(-50%,-50%)'
@@ -132,7 +134,8 @@ export function reverse(office,ui,current,returning) {
         window.dispatchEvent(new CustomEvent('loft:post-weather',{detail:skies[ink.style]}))
         cue(ink.style===0?'chirp':ink.style===1?'meteor':'splash',.19,.22)
       } else if (zone===frame) {
-        if (hang(game.id,s.id || '',s.token?s:null)) view.dispatchEvent(new Event('loft:hang'))
+        if (hang(game.id,s.id || '',s.token?s:null,strip)) view.dispatchEvent(new Event('loft:hang'))
+        else strip?.dispose()
       } else {
         if (s.token) switchTo(channels.indexOf(s.film),true,true,s.time)
         else exhibit(game.id,true)
@@ -161,7 +164,7 @@ export function reverse(office,ui,current,returning) {
     if (!game) return reset()
     const {id,x,y,touch}=press
     reset()
-    const targets=[[frame,'挂在这里'],[tv,shot.token?'从这帧放映':game.film?'放这款游戏':'看游戏画面']]
+    const targets=[[frame,office.dataset.reel==='ready'?'挂动图':'挂在这里'],[tv,shot.token?'从这帧放映':game.film?'放这款游戏':'看游戏画面']]
     if (!room.hasAttribute('data-theater') && !cloud.hidden) targets.push([cloud,forecasts[ink.style]])
     const {plan,scale,x:ox,y:oy}=geometry(view)
     const bounds = room.getBoundingClientRect()
@@ -212,6 +215,7 @@ export function reverse(office,ui,current,returning) {
   for (const ev of ['resize','blur','pagehide']) window.addEventListener(ev,reset)
   return {
     sync,
+    hang:()=>place(frame),
     get held(){return !!press || face.hasAttribute('data-carrying')},
     dispose(){
       disposed=true
