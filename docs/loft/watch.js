@@ -261,7 +261,10 @@ export function screening(body, route, ui) {
     screen.querySelector('.fresh-print')?.remove()
     clearTimeout(fadePrint)
     if (isFilm()) {
-      const hash = '#tv=' + stationId(channels[station()])
+      // Starting deliberate playback emits a second channel update after
+      // mount. Retain the frame in the address until an actual retune.
+      const fromPrint = jump && jump.film===channels[station()] && location.hash==='#tv='+route.id
+      const hash = '#tv=' + (fromPrint ? route.id : stationId(channels[station()]))
       if (location.hash !== hash) ui.replace(hash)
     }
     if (!bili && (!release || !isFilm())) mount()
@@ -321,7 +324,7 @@ export function framed(body, route, ui) {
       for (const link of body.querySelectorAll('[data-moment]')) link.onclick = (ev) => {
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return
         ev.preventDefault()
-        ui.open('#tv=' + game.id, link)
+        ui.open(tv, link)
         replayPrint()
       }
       body.querySelector('[data-develop]')?.addEventListener('click',developWall)

@@ -317,7 +317,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.locator('[data-lamp]').click()
         page.mouse.click(730,245)
         page.wait_for_function("mix.starts.some(x=>x[1]===3.12)")
-        page.mouse.click(715,464)
+        water(page,715,464)
         page.wait_for_function("mix.starts.some(x=>x[1]===4.89)")
         page.locator('[data-weather]').click()
         page.wait_for_function("mix.starts.filter(x=>x[0]).length===3")
@@ -789,9 +789,21 @@ def exercise(qa, browser, home, dest=None, only=''):
         qa.apartment(page)
         qa.log('PASS simulated controller, deliberate activation, View, swap, undo, batch queue, hold, 3D case, insert, TV, disconnect')
 
+    def water(page,x,y):
+        # The ferry crosses the same points. Keep both original water
+        # targets in this test, waiting for the hull to pass before clicking.
+        page.mouse.move(730,245)
+        page.wait_for_function("""([x,y])=>{
+          const boat=document.querySelector('.mail-boat').getBoundingClientRect()
+          return document.elementFromPoint(x,y)===document.querySelector('.vista') &&
+            (!boat.width || x<boat.left-9 || x>boat.right+9)
+        }""",arg=[x,y])
+        page.mouse.click(x,y)
+        expect(page.locator('.post-office')).to_have_count(0)
+
     def sky(page):
         qa.movie(page,'blade')
-        page.mouse.click(660,462)
+        water(page,660,462)
         page.wait_for_selector('[data-sky=water]')
         page.mouse.click(730,245)
         page.wait_for_selector('[data-sky=birds]')
@@ -1181,6 +1193,7 @@ def exercise(qa, browser, home, dest=None, only=''):
             other.locator('.book-edges [data-moment]').tap()
             qa.ready(other,'tv')
             qa.movie(other,'blade')
+            assert other.url.endswith(direct)
             assert 12.3 < other.locator('video').evaluate('v=>v.currentTime') < 16
             qa.close(other)
             other.locator('.framed').tap()
@@ -3775,7 +3788,45 @@ def exercise(qa, browser, home, dest=None, only=''):
         drag('.framed')
         assert page.evaluate('libraryCheck.wallStill()?.token')=='blade-571'
         qa.movie(page,'silk')
+        to_boat(page,'.framed',cancel=True)
+        qa.movie(page,'silk')
+        to_boat(page,'.framed')
+        mailed(page,'steam-4115450-at-blade-571')
+        qa.close(page)
+        qa.movie(page,'silk')
+        pointer(page,'.framed','.stereo')
+        assert 19<=qa.movie(page,'blade')[0]<22
+        assert page.evaluate('libraryCheck.wallStill()?.token')=='blade-571'
+        pointer(page,'.framed','.screen-pull')
+        page.wait_for_selector('.panorama[data-beaming]')
+        assert 19<=qa.movie(page,'blade')[0]<22
+        assert not page.locator('.slide-gate[data-ready]').count()
         qa.log('PASS two sides, linked calendar, return, abort, hang print, apply two skies, seek from card, independent film and still')
+
+    def post_wall(page):
+        # Ensure a held print uses its own pixels even when the current
+        # channel is hidden behind a slide from an unrelated game.
+        touch=page.evaluate("navigator.maxTouchPoints>0")
+        for channel in (qa.BLADE,qa.SILK):
+            path='?motion=on&bay=night&play='+channel+'&wall='+qa.BLADE+'&still=blade-372&screen=down&slide=steam-3567847603'
+            page.goto(home+path,wait_until='domcontentloaded')
+            expect(page.locator('.slide-gate')).to_have_attribute('data-ready','steam-3567847603',timeout=24000)
+            expect(page.locator('.framed')).to_have_attribute('data-still','ready',timeout=21000)
+            page.wait_for_function("document.querySelector('.panorama').style.getPropertyValue('--unrolled')==='1'")
+            to_boat(page,'.framed',touch=touch)
+            mailed(page,'steam-4115450-at-blade-372')
+            qa.close(page)
+            expect(page.locator('.slide-gate')).to_have_attribute('data-ready','steam-3567847603')
+            pointer(page,'.framed','.screen-face',touch=touch,hold=touch)
+            assert 12.3<=qa.movie(page,'blade')[0]<15
+            expect(page.locator('.vista[data-slide]')).to_have_count(0)
+            expect(page.locator('.panorama[data-beaming]')).to_be_visible()
+            expect(page.locator('.framed')).to_have_attribute('data-still','ready')
+            qa.take_image(page,dest,'return-film-'+channel+('-phone' if touch else ''))
+        qa.log('PASS wall still to postcard and exact projection, replacing slide over same and different films',touch)
+
+    def post_wall_phone(page):
+        post_wall(page)
 
     def post_touch(page):
         session=page.context.new_cdp_session(page)
@@ -3876,6 +3927,12 @@ def exercise(qa, browser, home, dest=None, only=''):
         qa.ready(page,'tv')
         qa.movie(page,'blade')
         assert page.evaluate('document.querySelector("#tv-video").currentTime>=12')
+        assert page.url.endswith('#tv='+frame)
+        page.reload(wait_until='domcontentloaded')
+        qa.ready(page,'tv')
+        assert page.eval_on_selector('video','v=>v.paused&&!v.currentSrc')
+        page.locator('[data-tv-play]').click()
+        assert 12<=qa.movie(page,'blade')[0]<15
         qa.close(page)
         n=len(page.requests)
         for key in ['steam-1030300-at-blade-372','steam-1030300-ink-7-420-610','steam-10000000000000001']:
@@ -3892,12 +3949,12 @@ def exercise(qa, browser, home, dest=None, only=''):
         assert not page.locator('.mail-paper').evaluate('el=>el.getAnimations({subtree:true}).length')
         qa.log('PASS static ferry, deferred video fetch, bad photos, forged clip and stamp rejected, denied clipboard')
 
-    for action in [post,post_paths,post_touch,post_data,post_return,media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
+    for action in [post,post_paths,post_touch,post_data,post_return,post_wall,post_wall_phone,media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
         if only and only!=action.__name__:
             continue
         # Firefox suppresses mouse PointerEvents in touch-only emulation.
         hybrid = action==turn_bay and browser.browser_type.name=='chromium'
-        p = new(hybrid or action in (post_touch,media_touch,touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (post_data,media_paper,still,reel_modes,slide_modes), action==turn_bay)
+        p = new(hybrid or action in (post_touch,post_wall_phone,media_touch,touch,day_phone,sofa_phone,turn_dark,reel_touch,rack_touch,rack_glide,slides_touch,rail_touch), action in (post_data,media_paper,still,reel_modes,slide_modes), action==turn_bay)
         try:
             action(p)
             qa.track(p)

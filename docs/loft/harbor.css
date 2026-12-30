@@ -15,6 +15,13 @@
 .vista[data-theater] .mail-boat:not([data-dock]),
 [data-rain] .mail-boat:not([data-dock]) { display:none }
 .vista[data-sorting] .mail-boat { cursor:grabbing }
+@media (pointer:fine) {
+  .vista .mail-boat:not([data-dock]) {
+    width:clamp(35px,3.05vw,80px);
+    height:clamp(24px,1.88vw,51px);
+  }
+}
+.vista .framed[data-still=ready] { touch-action:pinch-zoom; -webkit-touch-callout:none }
 .vista[data-sorting] .room-sign { visibility:hidden }
 .vista[data-sorting] .welcome, html:has(.vista[data-sorting]) .mast.over {opacity:0; pointer-events:none}
 .vista .mail-boat[data-dock] {

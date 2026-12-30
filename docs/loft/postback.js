@@ -98,7 +98,7 @@ export function reverse(office,ui,current,returning) {
   function watch(s,show,source) {
     // Open the foreground player first. In Data Saver or reduced motion
     // merely routing to #tv selects a poster and will not start decoding.
-    ui.open('#tv='+stationId(show),source)
+    ui.open('#tv='+stationId(show)+(s.token?'-at-'+s.token:''),source)
     switchTo(channels.indexOf(show),true,true,s.time)
   }
   const original = query('[data-source-post]')

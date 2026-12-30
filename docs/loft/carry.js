@@ -1,5 +1,5 @@
-import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall } from './furniture.js?v=31'
-import { stationId } from './programs.js?v=15'
+import { library, presented, exhibit, hang, lookup, hideTag, lineup, showTag, discFilm, otherSide, onWall, wallStill, switchTo } from './furniture.js?v=31'
+import { channels, stationId } from './programs.js?v=15'
 import { cue } from './sound.js?v=31'
 import { takePicture } from './trailer.js?v=21'
 import { dropDate } from './dates.js?v=31'
@@ -18,7 +18,7 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
   const slot = room.querySelector('.console-slot')
   const stack = room.querySelector('.stack')
   const picture = room.querySelector('.framed')
-  const wallPrint = '.framed.landscape-print:not([data-still])'
+  const wallPrint = '.framed.landscape-print'
   const television = room.querySelector('.stereo')
   const screen = room.querySelector('.screen-face')
   const pull = room.querySelector('.screen-pull')
@@ -187,10 +187,10 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
     if (touch && source.matches('[data-pick]')) return // horizontal paging on the shelf
     let game, shot
     if (source===picture) {
-      shot = onWall()
+      shot = wallStill() || onWall()
       const image = picture.querySelector('img')
       if (!shot || !image.complete || !image.naturalWidth || image.getAttribute('src') !== shot.url) return
-      game = lookup(shot.gameId)
+      game = lookup(shot.gameId || shot.film?.gameId)
       picture.removeAttribute('data-carried')
     } else if (source===screen && room.dataset.slide) {
       const current = view.querySelector('.slide-gate')?.dataset.ready
@@ -334,7 +334,8 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
     // A replay frame has no capture date or public album entry. It can
     // still be mounted on the wall or given to the ferry as a postcard.
     const still = film(source) && !shot?.id
-    const available = still ? [[picture, '挂在这里']] : zones
+    const available = still ? [[picture, '挂在这里']] : shot?.token ?
+      [[television,'从这帧放映'],[screen,'从这帧放映'],[pull,'投影这一帧']] : zones
     if (shot?.token || /^steam-\d+$/.test(shot?.id)) {
       boat.dataset.dock = ''
       view.dispatchEvent(new Event('loft:repaint'))
@@ -529,6 +530,16 @@ export function carry(room, friend, open, putAway, goHome, shelf, train) {
       return sendPrint(open,shot,stub ? train.bridge : source)
     }
     if (zone===train.bridge) return train.arrive(game.id,dialog,goHome)
+    if (source===picture && shot?.token) {
+      // The paused instant may be from another game or another side of
+      // its disc. Never substitute the TV's current channel or cover.
+      const foreground = navigator.connection?.saveData || root.dataset.motion!=='on'
+      if (foreground) open('#tv='+stationId(shot.film)+'-at-'+shot.token,picture)
+      else if (zone===pull) room.dispatchEvent(new Event('loft:project'))
+      switchTo(channels.indexOf(shot.film),true,true,shot.time)
+      if (!foreground) view.dispatchEvent(new CustomEvent('loft:cartridge',{detail:{insert:true}}))
+      return
+    }
     if (film(source) && !shot?.id) {
       if (zone === picture && hang(game.id, '', shot))
         view.dispatchEvent(new Event('loft:hang'))
