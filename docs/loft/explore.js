@@ -37,9 +37,18 @@ export function explore(room, view, roomLink) {
   const list = map.querySelector('ul')
   const tools = map.querySelector('.map-tools')
   const copy = map.querySelector('[data-link]')
-  let timer
+  let timer, revision=0, shared=''
+  function resetCopy() {
+    revision++
+    shared=''
+    copy.textContent = lineup.first ? '复制客厅和片单' : '复制客厅链接'
+    const field=tools.querySelector('input')
+    if (!map.hidden && field===document.activeElement) copy.focus({preventScroll:true})
+    field?.remove()
+  }
   function arrange() {
     if (map.hidden) return
+    if (shared && shared!==invitation()) resetCopy()
     list.replaceChildren()
     const { plan, x, y, scale } = geometry(view)
     const width = room.clientWidth, height = room.clientHeight
@@ -81,7 +90,7 @@ export function explore(room, view, roomLink) {
       !compact && ['.camera-roll', '相册 · 放幻灯片', -.8, 1],
       !projecting && !compact && moving && !rain && [[sky[0] + 80, sky[1] + 94], night ? '点出流星' : '惊起飞鸟', 1, .93],
     ].filter(Boolean)
-    const occupied = [title, room.querySelector('.welcome p'), room.querySelector('[data-pet]'), tools, document.querySelector('.mast.over'),
+    const occupied = [title, room.querySelector('.welcome p'), room.querySelector('[data-pet]'), tools, ...tools.querySelectorAll('input'), document.querySelector('.mast.over'),
       ...room.querySelectorAll('.room-controls button')].map((el) => el.getBoundingClientRect())
     const collides = (left, top, w, h) => occupied.some((r) =>
       left < r.right + 5 && left + w > r.left - 5 && top < r.bottom + 5 && top + h > r.top - 5)
@@ -133,8 +142,7 @@ export function explore(room, view, roomLink) {
     root.toggleAttribute('data-exploring', on)
     map.hidden = !on
     star.setAttribute('aria-expanded', String(on))
-    copy.textContent = lineup.first ? '复制客厅和片单' : '复制客厅链接'
-    map.querySelector('input')?.remove()
+    resetCopy()
     if (on) {
       arrange()
       cue('sheet', .16)
@@ -195,20 +203,27 @@ export function explore(room, view, roomLink) {
     cue,returnTo:star,
   })
   copy.onclick = async () => {
-    const link=invitation()
+    const link=invitation(), request=++revision
+    shared=link
+    const current=()=>request===revision && !map.hidden && invitation()===link
     try {
       await navigator.clipboard.writeText(link)
+      if (!current()) return
+      tools.querySelector('input')?.remove()
       copy.textContent = lineup.first ? '客厅和片单已复制' : '客厅链接已复制'
       cue('stamp', .23)
     } catch {
-      if (map.hidden) return
-      const field = map.querySelector('input') || document.createElement('input')
+      if (!current()) return
+      copy.textContent='已选中，请复制'
+      const field = tools.querySelector('input') || document.createElement('input')
       field.setAttribute('aria-label','客厅链接，可直接复制')
       field.readOnly = true
       field.value = link
       tools.append(field)
+      field.focus({preventScroll:true})
       field.select()
     }
+    arrange()
   }
   document.addEventListener('pointerdown', (ev) => {
     rest()
@@ -241,8 +256,7 @@ export function explore(room, view, roomLink) {
   window.addEventListener('loft:print',arrange)
   lineup.addEventListener('change', () => {
     if (map.hidden) return
-    copy.textContent = lineup.first ? '复制客厅和片单' : '复制客厅链接'
-    map.querySelector('input')?.remove()
+    resetCopy()
     arrange()
   })
   window.addEventListener('resize', () => { if (!map.hidden) requestAnimationFrame(arrange) })

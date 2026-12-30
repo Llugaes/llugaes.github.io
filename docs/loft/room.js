@@ -9,7 +9,7 @@ import { pullShelf } from './rack.js?v=35'
 import { navigate, place, close as goHome } from './rooms-panel.js?v=35'
 import { controller } from './controller.js?v=36'
 import { eject } from './inlay.js?v=35'
-import { explore } from './explore.js?v=36'
+import { explore } from './explore.js?v=37'
 import { leafThrough } from './daybook.js?v=35'
 
 const root = document.documentElement

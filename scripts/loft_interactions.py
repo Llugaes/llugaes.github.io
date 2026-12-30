@@ -876,6 +876,27 @@ def exercise(qa, browser, home, dest=None, only=''):
         params = parse_qs(url.query)
         assert (url.scheme,url.netloc,url.path)==urlsplit(home)[:3] and not url.fragment
         assert params == dict(play=[qa.BLADE],wall=[qa.SILK],bay=['night-rain'],photo=[wall.split('/')[-1].split('.')[0]]), params
+        page.evaluate("""()=>{navigator.clipboard.writeText=async()=>{throw Error('denied')}}""")
+        page.locator('[data-link]').click()
+        field=page.locator('.room-map input')
+        expect(field).to_be_focused()
+        expect(page.locator('[data-link]')).to_have_text('已选中，请复制')
+        assert field.evaluate("""(e,link)=>{
+          const r=e.getBoundingClientRect(), bar=e.parentElement.getBoundingClientRect()
+          return e.value===link && e.selectionStart===0 && e.selectionEnd===e.value.length &&
+            r.left>=bar.left && r.right<=bar.right && e.parentElement.scrollWidth<=e.parentElement.clientWidth+1
+        }""",link)
+        page.evaluate("""()=>{navigator.clipboard.writeText=async url=>window.roomCopy=url}""")
+        page.locator('[data-link]').click()
+        expect(field).to_have_count(0)
+        expect(page.locator('[data-link]')).to_have_text('客厅链接已复制')
+        page.evaluate("""()=>{navigator.clipboard.writeText=()=>new Promise((_,reject)=>window.failLater=reject)}""")
+        page.locator('[data-link]').click()
+        page.locator('[data-fold]').click()
+        page.locator('[data-explore]').click()
+        page.evaluate("()=>failLater(Error('late rejection'))")
+        expect(field).to_have_count(0)
+        expect(page.locator('[data-link]')).to_have_text('复制客厅链接')
         page.locator('[data-view]').click()
         page.wait_for_selector('.mast.over',state='hidden')
         page.wait_for_selector('html[data-resting]')
