@@ -1,5 +1,5 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup } from './furniture.js?v=33'
+import { hideTag, lineup } from './furniture.js?v=34'
 import { cue } from './sound.js?v=33'
 
 // The little star in the title is the key to the room. All of the marks

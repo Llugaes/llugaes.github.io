@@ -84,6 +84,18 @@
   transition:transform .19s ease,opacity .15s;
 }
 .replay-frames i[data-now] { opacity:1; border-color:var(--ice); transform:none; z-index:1; box-shadow:0 0 12px #71cffd53 }
+.replay-frames i::before {
+  content:attr(data-number);
+  position:absolute; inset:0; border-radius:inherit;
+  display:grid; place-items:center;
+  background:linear-gradient(114deg,#254261,#182338);
+  color:#ffdf9f;
+  font:600 clamp(11px,3.1cqw,15px)/1 var(--body);
+  font-variant-numeric:tabular-nums;
+  transition:opacity .15s;
+}
+.replay-frames i[data-now]::before { color:var(--ice) }
+.replay-frames[data-loaded] i::before { opacity:0 }
 .replay-clock { display:flex; align-items:center; gap:.62em; font:600 clamp(11px,2.7cqw,14px)/1.1 var(--body); font-variant-numeric:tabular-nums }
 .replay-clock b { margin-right:auto; font-size:1.04em; color:#ffd596; white-space:nowrap }
 .replay-clock strong { color:var(--ice); min-width:3.2em; text-align:right }

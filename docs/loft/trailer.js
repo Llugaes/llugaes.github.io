@@ -1,5 +1,5 @@
 import { TV_CONFIG } from '../art-study-video-config.js?v=11'
-import { capture } from './stills.js?v=21'
+import { capture } from './stills.js?v=34'
 
 // One picture source serves both the glass in the painting and the enlarged
 // player. Moving the video keeps the buffer, current time and user's pause.

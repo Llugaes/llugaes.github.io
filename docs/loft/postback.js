@@ -1,5 +1,5 @@
 import { cue } from './sound.js?v=33'
-import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=33'
+import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=34'
 import { channels, stationId } from './programs.js?v=15'
 import { dayLink, openingLine } from './dates.js?v=31'
 import { geometry } from './compositions.js?v=25'
@@ -89,6 +89,7 @@ export function reverse(office,ui,current,returning) {
   if (restore) side(true)
   function turn() {
     if (press || paper.hidden || !current().ready || room.hasAttribute('data-picking')) return
+    office.dispatchEvent(new Event('loft:mail-turn'))
     const focus = paper.contains(document.activeElement) || paperLinks.contains(document.activeElement)
     side(!reversed)
     if (reversed) sync()

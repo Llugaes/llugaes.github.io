@@ -1,10 +1,11 @@
-import { library, wallStill } from './furniture.js?v=33'
+import { library, wallStill } from './furniture.js?v=34'
 import { loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=33'
-import { develop, frameStep } from './stills.js?v=21'
-import { address, photos, wrap, seal, mailLink, readMail, freshPrint } from './postage.js?v=31'
+import { develop, frameStep } from './stills.js?v=34'
+import { address, photos, wrap, seal, mailLink, readMail, freshPrint } from './postage.js?v=34'
 import { tapActions } from './tap.js?v=22'
-import { reverse } from './postback.js?v=33'
+import { reverse } from './postback.js?v=34'
+import { flipbook } from './flipbook.js?v=34'
 
 const names = ['晴湾','月夜','雨港']
 const same = (a,b) => a.style===b.style && a.x===b.x && a.y===b.y
@@ -35,7 +36,8 @@ export function postcard(body, {id}, ui, returning) {
     '<div class="mail-wait"><p role="status"></p><button class="gold" data-read-mail hidden>重试</button> <a href="#frames">去相册选一张</a></div></div>' +
     '<div class="mail-tray" hidden><div class="mail-date"><button data-mail-step="-1">‹</button><span></span><button data-mail-step="1">›</button></div>' +
     '<div class="mail-actions"><button data-change-ink>换邮票</button>' +
-    '<button data-save-post class="gold">保存图片</button><button data-copy-post>复制链接</button></div>' +
+    '<button data-save-post class="gold">保存图片</button>' +
+    '<button data-motion-post aria-keyshortcuts="G" aria-expanded="false" hidden>做动图</button><button data-copy-post>复制链接</button></div>' +
     '<div class="mail-details"><button data-flip-post aria-keyshortcuts="F" aria-pressed="false">翻面</button><span role="status"></span><a data-source-post></a></div>'+
     '<input type="text" readonly hidden aria-label="这张明信片的链接"></div></section>'
   const office = body.firstElementChild
@@ -72,9 +74,14 @@ export function postcard(body, {id}, ui, returning) {
   }
   const note = (text='')=>{
     clearTimeout(timer)
-    info.textContent = text || (names[ink.style]+' · 按住拖回客厅')
+    info.textContent = text || (office.hasAttribute('data-reel') ? '拨胶片挑帧 · 扫码回原图' : names[ink.style]+' · 按住拖回客厅')
     if (text) timer=setTimeout(()=>note(),3200)
   }
+  const reel=order.still && flipbook(office,{
+    current:()=>({picture,ink,ready:active && !paper.hidden && !hand && !mark.disabled && !letter.held}),
+    keep:step, save:blob=>download(blob,'gif'), note, cue
+  })
+  find('[data-motion-post]').hidden=!reel
   const message = (text,fn,button='重试')=>{
     status.firstElementChild.textContent=text
     status.hidden=false
@@ -95,6 +102,7 @@ export function postcard(body, {id}, ui, returning) {
     mark.setAttribute('aria-label',names[next.style]+'蛋白邮票，按方向键移动，轻点换一枚')
   }
   function set(next,animate=true) {
+    reel?.invalidate()
     ink=next
     at(ink)
     field.hidden=true
@@ -137,6 +145,7 @@ export function postcard(body, {id}, ui, returning) {
   }
   async function print(next,dir=0) {
     if (!active || hand) return
+    reel?.close()
     release?.()
     release=null
     const index=++serial
@@ -224,6 +233,7 @@ export function postcard(body, {id}, ui, returning) {
     blockClick=true
     delete mark.dataset.lifted
     for (const action of actions) action.disabled=false
+    if (reel?.loading) find('[data-save-post]').disabled=true
     if (mark.hasPointerCapture(id)) mark.releasePointerCapture(id)
     at(ink)
   }
@@ -233,6 +243,7 @@ export function postcard(body, {id}, ui, returning) {
   }
   mark.onpointerdown = e=>{
     if (!e.isPrimary || e.button || hand || mark.disabled || letter.held) return
+    reel?.invalidate()
     blockClick=false
     hand={id:e.pointerId,x:e.clientX,y:e.clientY,rect:paper.getBoundingClientRect()}
     mark.setPointerCapture(e.pointerId)
@@ -271,6 +282,7 @@ export function postcard(body, {id}, ui, returning) {
       return
     }
     if (hand || mark.disabled || letter.held) return
+    if (reel?.keys(e)) return
     const n=e.shiftKey?8:72
     const delta={ArrowLeft:[-n,0],ArrowRight:[n,0],ArrowUp:[0,-n],ArrowDown:[0,n]}[e.key]
     if (!delta) return
@@ -295,22 +307,26 @@ export function postcard(body, {id}, ui, returning) {
       field.select()
     }
   }
+  function download(blob,ext) {
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob)
+    a.download='海湾明信片·'+label.textContent.replace(/[\\/:*?"<>|]/g,'')+'·'+(picture.stamp || picture.date).replace(':','-')+'.'+ext
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+    cue('mail',.27,.1)
+    note(ext==='gif'?'已生成 900 × 630 动图':'已生成 1800 × 1260 图片')
+  }
   find('[data-save-post]').onclick=()=>{
+    if (reel?.open) return reel.exportGIF()
     const index=serial
+    const address=link
     const out=copy()
-    const filename='海湾明信片·'+label.textContent.replace(/[\\/:*?"<>|]/g,'')+'·'+(picture.stamp || picture.date).replace(':','-')+'.png'
     const warn=()=>note('未能生成图片，请重试')
     try {
       out.toBlob(blob=>{
-        if (!active || index!==serial) return
+        if (!active || index!==serial || address!==link || reel?.open) return
         if (!blob) return warn()
-        const a=document.createElement('a')
-        a.href=URL.createObjectURL(blob)
-        a.download=filename
-        a.click()
-        setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-        cue('mail',.27,.1)
-        note('已生成 1800 × 1260 图片')
+        download(blob,'png')
       },'image/png')
     } catch { warn() }
   }
@@ -323,6 +339,7 @@ export function postcard(body, {id}, ui, returning) {
   first()
   return ()=>{
     active=false
+    reel?.dispose()
     clearTimeout(timer)
     release?.()
     letter.dispose()

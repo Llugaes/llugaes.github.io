@@ -52,6 +52,25 @@ export function handset(room,pad) {
   const title = field('b'), clock = field('time'), speed = field('strong'), hint = field('small')
   const hand = field('.lifted-pad')
   let step, label, face, wait
+  // The film is playable before the separate thumbnail strip arrives. The
+  // numbered positions work immediately, including on an interrupted download.
+  function contactSheet(channel, points) {
+    const sheet = new Image()
+    const tiles = points.map((_,i)=>{
+      const thumb = document.createElement('i')
+      thumb.dataset.number = String(i+1).padStart(2,'0')
+      thumb.style.backgroundPosition = 100*i/(points.length-1)+'% 50%'
+      thumb.style.backgroundSize = points.length*100+'% 100%'
+      row.append(thumb)
+      return thumb
+    })
+    sheet.src = new URL('./replays/'+reelName(channel)+'-beats.webp',import.meta.url)
+    sheet.decode().then(()=>{
+      if (tiles[0].parentNode!==row || sheet.naturalWidth!==176*points.length || sheet.naturalHeight!==100) return
+      for (const thumb of tiles) thumb.style.backgroundImage = 'url("'+sheet.src+'")'
+      row.dataset.loaded = ''
+    }).catch(()=>{})
+  }
   function open(s) {
     clearTimeout(wait)
     const points = s.channel.inputs
@@ -70,17 +89,9 @@ export function handset(room,pad) {
     tray.style.cssText = 'left:'+left+'px;top:'+top+'px;width:'+width+'px;--return:'+from
     tray.removeAttribute('data-away')
     row.replaceChildren()
+    delete row.dataset.loaded
     row.hidden = !points
-    if (points) {
-      const url = new URL('./replays/'+reelName(s.channel)+'-beats.webp',import.meta.url)
-      for (let i=0;i<points.length;i++) {
-        const thumb = document.createElement('i')
-        thumb.style.backgroundImage = 'url("'+url.href+'")'
-        thumb.style.backgroundPosition = 100*i/(points.length-1)+'% 50%'
-        thumb.style.backgroundSize = points.length*100+'% 100%'
-        row.append(thumb)
-      }
-    }
+    if (points) contactSheet(s.channel, points)
     step = label = face = undefined
     tray.hidden = false
     room.setAttribute('data-grip','')

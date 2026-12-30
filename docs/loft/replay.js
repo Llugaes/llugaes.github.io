@@ -1,9 +1,9 @@
 import { cue, slowRoom } from './sound.js?v=33'
-import { onGlass, takePicture } from './trailer.js?v=33'
-import { hideTag, intro } from './furniture.js?v=33'
-import { stillFor } from './stills.js?v=21'
+import { onGlass, takePicture } from './trailer.js?v=34'
+import { hideTag, intro } from './furniture.js?v=34'
+import { stillFor } from './stills.js?v=34'
 import { detent, lastBeat, previewTimes, strike, stretch } from './pace.js?v=33'
-import { handset } from './handset.js?v=33'
+import { handset } from './handset.js?v=34'
 
 // A temporary hold changes only the visibility gate of the existing TV.
 // The player owns all play/pause decisions including the user's explicit pause.

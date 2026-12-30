@@ -1,7 +1,7 @@
 import { escapeHTML as e } from '../content.js'
 import { boxLink } from './collection.js?v=31'
 import { cue } from './sound.js?v=33'
-import { library, showTag, hideTag } from './furniture.js?v=33'
+import { library, showTag, hideTag } from './furniture.js?v=34'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { dayLink, dayPages, locateDay, openingLine } from './dates.js?v=31'
 import { tapActions } from './tap.js?v=22'

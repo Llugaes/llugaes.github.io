@@ -1,7 +1,7 @@
 import { cue } from './sound.js?v=33'
-import { library, presented, onWall, wallStill, hideTag, showTag } from './furniture.js?v=33'
-import { takePicture } from './trailer.js?v=33'
-import { photos, sendPrint, wrap } from './postage.js?v=31'
+import { library, presented, onWall, wallStill, hideTag, showTag } from './furniture.js?v=34'
+import { takePicture } from './trailer.js?v=34'
+import { photos, sendPrint, wrap } from './postage.js?v=34'
 import { tapActions } from './tap.js?v=22'
 
 // Catching the ferry stops only its crossing. Lay real prints out over the

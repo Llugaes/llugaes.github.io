@@ -93,6 +93,10 @@ export function controller(shelf) {
     }
     if (!connected || room.hasAttribute('data-picking')) return
     if (input==='slow') {
+      if (scene.open && scene.dataset.inside==='post') {
+        click(scene.querySelector('.post-office:not([data-back]) [data-motion-post]'))
+        return
+      }
       if (stick('down')) clear()
       return
     }
@@ -169,6 +173,13 @@ export function controller(shelf) {
     const inside = scene.dataset.inside
     const find = (s) => scene.querySelector(s)
     const hit = (s) => click(find(s))
+    if (inside==='post' && find('.post-office[data-reel]')) {
+      if (input==='b') return hit('[data-motion-post]')
+      if (input==='a') return hit('[data-spin]')
+      if (input==='y') return hit('[data-keep-frame]')
+      if (shoulder || input==='ArrowLeft' || input==='ArrowRight')
+        return key(find('.post-track'),previous?'ArrowLeft':'ArrowRight')
+    }
     if (input === 'b') {
       const back = find('.loft-panel-backstep')
       click(back.hidden ? find('.loft-panel-close') : back)
@@ -287,7 +298,9 @@ export function controller(shelf) {
       tv: 'A　播放　 ·　 LB / RB　换台　 ·　 RT　接播' + (scene.querySelector('[data-snap]:not([hidden])') ? '　 ·　 LT　挂画' : ''),
       frames: 'A　翻面　 ·　 X　挂画　 ·　 LB / RB　换图　 ·　 LT　放幻灯片　 ·　 RT　明信片',
       post: scene.querySelector('.post-office[data-back]') ? 'LT　翻面　 ·　 A　放映　 ·　 X　挂画　 ·　 Y　换天气　 ·　 RT　开盒' :
-        'LT　翻面　 ·　 方向键　挪邮票　 ·　 A　换票　 ·　 X　保存　 ·　 Y　原片　 ·　 RT　复制链接',
+        scene.querySelector('.post-office[data-reel]') ? '左右　拨胶片　 ·　 A　播放或暂停　 ·　 Y　留这帧　 ·　 X　保存 GIF' :
+        'LT　翻面　 ·　 方向键　挪邮票　 ·　 A　换票　 ·　 X　保存　 ·　 Y　原片　 ·　 RT　复制链接'+
+        (scene.querySelector('[data-motion-post]:not([hidden])')?'　 ·　 R3　做动图':''),
       written: '上下　阅读　 ·　 左右　换篇　 ·　 A　开盒',
       calendar: '左右　翻日历　 ·　 上下　换记录　 ·　 A　查看　 ·　 Y　开盒',
       poster: 'A　电视　 ·　 X　相册　 ·　 Y　开盒',
@@ -296,7 +309,7 @@ export function controller(shelf) {
   }
   const dialogs = new MutationObserver(guide)
   dialogs.observe(document.documentElement, { attributeFilter: ['data-writing'] })
-  dialogs.observe(scene, { subtree:true,attributeFilter:['open','data-inside','data-back'] })
+  dialogs.observe(scene, { subtree:true,attributeFilter:['open','data-inside','data-back','data-reel'] })
   dialogs.observe(room, { attributeFilter: ['data-shelf-out','data-slide'] })
   dialogs.observe(room.querySelector('.display-shelf'), { attributeFilter: ['data-offered'] })
   dialogs.observe(document.querySelector('.ticket'), { attributeFilter: ['open'] })

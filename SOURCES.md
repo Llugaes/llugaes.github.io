@@ -28,7 +28,7 @@ Steam 预告直接读取 `_video.m3u8` 独立视频轨。首台沿用 [Steam《�
 
 PlayStation、Nintendo 和 Pokémon 官网的 12 段无声 MP4 由浏览器直接播放。原始地址见 `programs.js` 的 `originals`，其中《异度神剑：终极版》的 Switch 2 记录使用原 Switch 版官网片段。外部预告和官网片段不随本站分发。没有确认片源的收藏保留对应截图、封面和可用的来源链接。
 
-以下片段来自站主自己的游戏录屏和直播回放。`docs/loft/replays/` 仅保存无声的 960×540、30 帧每秒的剪辑和对应封面。游戏图像及商标归各自权利人所有。
+以下片段来自站主自己的游戏录屏和直播回放。`docs/loft/replays/` 只保存无声的 960×540、30 帧每秒的剪辑、对应封面和按键时刻的小图。游戏图像及商标归各自权利人所有。
 
 | 片段 | 游戏 | 时长 |
 | --- | --- | --- |
@@ -42,10 +42,12 @@ PlayStation、Nintendo 和 Pokémon 官网的 12 段无声 MP4 由浏览器直�
 
 HLS.js 1.6.13 的代码与许可位于 `docs/assets/art-study/vendor/`，许可文件为 `HLS-LICENSE.txt`。
 
+实录明信片直接从以上五段剪辑取帧，GIF 在本机的网页工作线程中制作。编码器为 [gifenc 1.0.3](https://www.npmjs.com/package/gifenc/v/1.0.3)，使用发行包中的 `dist/gifenc.esm.js`，移除末尾的 source map 引用。代码和 MIT 许可见 `docs/assets/art-study/vendor/gifenc-1.0.3.mjs` 与 `GIFENC-LICENSE.txt`。静态明信片和动图共用 qrcode-generator 2.0.4，许可见 `QR-LICENSE.txt`。
+
 画内与 `#tv` 共用同一个播放器。悬停地上的游戏盒时，电视临时显示对应游戏的截图或封面，移开后接着播放。默认画面为本人公开截图 `docs/loft/frames/steam-3814504880.webp`。画框和书架从游戏柜按编号取图。缺少可用图片时保留 `television.js` 绘制的飞行动画。
 
 ## 客厅声音
 
-海湾、夜虫、雨窗、猫叫与呼噜、列车、手柄、光盘与盒扣、纸张、印章、杯子、水花、拍爪、振翅和流星等声音由 Sound 生成并剪辑混音。`docs/loft/sound/` 包含三条循环环境声和三条分段取用的拟音素材。`station.mp3` 里依次是站牌翻页、出票、撕票、到站铃和打孔声。网页以 Web Audio 播放，电视预告保持静音。未使用游戏配乐或抓取预告音轨。
+海湾、夜虫、雨窗、猫叫与呼噜、列车、手柄、光盘与盒扣、纸张、印章、杯子、水花、拍爪、振翅和流星等声音由 Sound 生成并剪辑混音。`docs/loft/sound/` 包含三条循环环境声和六条分段取用的拟音素材。`station.mp3` 里依次是站牌翻页、出票、撕票、到站铃和打孔声。胶片复用 `drive.mp3` 的滚轮与扣合声，以及 `trigger.mp3` 的拨杆声。网页以 Web Audio 播放，电视预告保持静音。未使用游戏配乐或抓取预告音轨。
 
 本记录不声称取得额外的官方美术再授权，也不授予第三方素材的额外使用许可。

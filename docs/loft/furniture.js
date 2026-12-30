@@ -1,11 +1,11 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=31'
-import { tuneTelevision, continuousPlayback } from './trailer.js?v=33'
+import { tuneTelevision, continuousPlayback } from './trailer.js?v=34'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=33'
 import { Lineup } from './lineup.js?v=19'
 import { surfaceMatrix } from './compositions.js?v=25'
-import { readStill, develop } from './stills.js?v=21'
+import { readStill, develop } from './stills.js?v=34'
 import { cabinetBounds, readBeat } from './pace.js?v=33'
 
 const scene = document.querySelector('.vista')

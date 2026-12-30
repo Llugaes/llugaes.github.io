@@ -60,45 +60,93 @@ export function capture(film, video, seconds = video?.currentTime) {
   return sample(film,video,seconds)
 }
 
-// A visitor may be watching an entirely different program. Decode just the
-// requested frame in a detached, paused element and release it after seeking.
-export function develop(still, done) {
-  const video = document.createElement('video')
-  // A browser without accurate frame timestamps can be a few frames away
-  // from the playback clock. Only the owner of a new print has pixels to
-  // check. A visitor always seeks once, and never needs the owner's data.
-  const nearby = still.verify && still.url ? [1,-1,2,-2,3,-3,4,-4] : []
-  let candidate = still
-  video.muted = video.defaultMuted = video.playsInline = true
-  video.preload = 'metadata'
-  const timer = setTimeout(() => finish(''), 14000)
+// A paused decoder serves both single prints and short strips. Keep it
+// detached on browsers with VideoFrame unless painting needs a layout box.
+// Some decoders dispatch seeked before the first seek has actually landed.
+export function readFrames(film,first,read,fail,timeout=14000) {
+  const video=document.createElement('video')
+  video.muted=video.defaultMuted=video.playsInline=true
+  video.preload='metadata'
+  const legacy=typeof VideoFrame!=='function' && !video.requestVideoFrameCallback
+  const probe=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+  probe.canvas.width=probe.canvas.height=1
+  let target=first, attempts=0, retry, closed=false
+  const timer=setTimeout(miss,timeout)
   function release() {
+    if (closed) return
+    closed=true
     clearTimeout(timer)
-    video.onloadedmetadata = video.onseeked = video.onerror = null
+    clearTimeout(retry)
+    video.onloadedmetadata=video.onseeked=video.onerror=null
     video.removeAttribute('src')
     video.load()
+    video.remove()
   }
-  function finish(url, match) {
+  function miss() {
+    if (closed) return
     release()
-    done(url, match)
+    fail()
   }
-  video.onloadedmetadata = () => {
-    if (Math.abs(video.duration-still.film.durationSeconds) > 1.01/fps) return finish('')
-    video.currentTime = still.time
+  function seek() {
+    // On older players without either frame API a half-frame timestamp
+    // can round up into the next picture. Seek just inside this frame.
+    video.currentTime=legacy ? (Math.floor(target*fps)+.05)/fps : target
   }
-  video.onseeked = () => {
-    const frame = video.readyState >= 2 && video.videoWidth && sample(still.film,video,video.currentTime)
-    if (!frame || frame.token !== candidate.token) return finish('')
-    if (!still.verify || frame.url === still.url) return finish(frame.url, candidate)
-    while (nearby.length) {
-      candidate = moment(still.film,Math.floor(still.time*fps) + nearby.shift())
-      if (!candidate) continue
-      video.currentTime = candidate.time
-      return
-    }
-    finish('')
+  function attach() {
+    if (video.isConnected) return
+    video.inert=true
+    video.style.cssText='visibility:hidden;pointer-events:none;position:fixed;top:0;right:0;width:960px;height:540px;max-width:none'
+    document.body.append(video)
   }
-  video.onerror = () => finish('')
-  video.src = still.film.src
+  function pixels() {
+    if (video.readyState<2 || !video.videoWidth || Math.floor(video.currentTime*fps)!==Math.floor(target*fps)) return false
+    probe.clearRect(0,0,1,1)
+    probe.drawImage(video,0,0,1,1)
+    return !!probe.getImageData(0,0,1,1).data[3]
+  }
+  video.onloadedmetadata=()=>{
+    if (Math.abs(video.duration-film.durationSeconds)>1.01/fps) return miss()
+    if (legacy) retry=setTimeout(seek,180)
+    else seek()
+  }
+  function readPicture() {
+    try {
+      if (!pixels()) {
+        if (++attempts>2) return miss()
+        attach()
+        retry=setTimeout(seek,96*attempts)
+        return
+      }
+      attempts=0
+      target=read(video)
+      if (target==null) return release()
+      seek()
+    } catch { miss() }
+  }
+  video.onseeked=()=>{
+    // Legacy video surfaces commit their texture after the seek event.
+    if (legacy) retry=setTimeout(readPicture,32)
+    else readPicture()
+  }
+  video.onerror=miss
+  if (typeof VideoFrame!=='function') attach()
+  video.src=film.src
   return release
+}
+
+// A browser without accurate frame timestamps can be a few frames away
+// from the playback clock. Only a new print has pixels to compare.
+export function develop(still, done) {
+  const nearby=still.verify && still.url ? [1,-1,2,-2,3,-3,4,-4] : []
+  let candidate=still
+  return readFrames(still.film,still.time,video=>{
+    const frame=sample(still.film,video,video.currentTime)
+    if (!frame || frame.token!==candidate.token) return done('')
+    if (!still.verify || frame.url===still.url) return done(frame.url,candidate)
+    while (nearby.length) {
+      candidate=moment(still.film,Math.floor(still.time*fps)+nearby.shift())
+      if (candidate) return candidate.time
+    }
+    done('')
+  },()=>done(''))
 }

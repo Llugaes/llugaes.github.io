@@ -8,12 +8,12 @@ import {
   JOURNAL_BASE,
 } from '../content.js'
 import { routing, art, medium } from './collection.js?v=31'
-import { exhibit, hang, lookup, discFilm } from './furniture.js?v=33'
+import { exhibit, hang, lookup, discFilm } from './furniture.js?v=34'
 import { stationId } from './programs.js?v=15'
-import { shelf } from './shelf.js?v=33'
-import { screening, framed, inspect } from './watch.js?v=33'
-import { journal as notebook, album, desk } from './memories.js?v=33'
-import { postcard } from './postcard.js?v=33'
+import { shelf } from './shelf.js?v=34'
+import { screening, framed, inspect } from './watch.js?v=34'
+import { journal as notebook, album, desk } from './memories.js?v=34'
+import { postcard } from './postcard.js?v=34'
 
 const interiors = {
   shelf: ['游戏柜', shelf, '.collection'],
