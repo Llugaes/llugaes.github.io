@@ -20,7 +20,7 @@ const gaits = ['walk', 'run', 'push']
 const pawViews = [-2, -1, 1, 2]
 const pounceViews = [-1, 1]
 
-export function playmate(canvas, button) {
+export function playmate(canvas, button, voice = () => {}) {
   const pixel = canvas.getContext('2d')
   if (!pixel) return
   const fine = matchMedia('(any-pointer: fine)')
@@ -76,6 +76,12 @@ export function playmate(canvas, button) {
     rollHeading = 0,
     rolling
   let anchoredUntil = 0, movingSince = 0, strikeX = 0, strikeY = 0
+  let sounded = -1, turnSound = -1, stepSound = -1
+  function contactSound() {
+    if (sounded === actionId || !clicks.includes(task) || !ready) return
+    sounded = actionId
+    voice(task, strikeX)
+  }
   function resetGesture(px, py) {
     turnX = aimX = px
     turnY = aimY = py
@@ -200,6 +206,7 @@ export function playmate(canvas, button) {
     }
     task = name
     actionId++
+    turnSound = -1
     rising = false
     if (name === 'roll' || name === 'call') {
       lastMove = performance.now()
@@ -349,7 +356,8 @@ export function playmate(canvas, button) {
       if (next === 'stretch') fetchPose('lie')
       if (next === 'lie') fetchPose('sleep')
       if (next === 'walk' || next === 'run') fetchPose('push')
-      if (!gaits.includes(shown) && gaits.includes(next)) walkCycle = 0
+      if (!gaits.includes(shown) && gaits.includes(next)) walkCycle = stepSound = 0
+      if (next === 'call' || next === 'purr') voice(next, x)
       since = task && !carrying ? start : clock
       shown = next
     }
@@ -514,6 +522,17 @@ export function playmate(canvas, button) {
       canvas.dataset.action = complete ? next : 'idle'
       canvas.dataset.facing = String(Math.round(look))
       canvas.dataset.frame = String(complete ? index : 0)
+      // The painted pose owns the sound, including clicks on furniture.
+      // One wheel gesture can carry the cat through several full turns.
+      if (complete && impact) contactSound()
+      if (complete && next === 'roll' && Math.floor(roll.windup) !== turnSound) {
+        turnSound = Math.floor(roll.windup)
+        voice('roll', x)
+      }
+      if (complete && (next === 'walk' || next === 'run') && Math.floor(walkCycle * 2) !== stepSound) {
+        stepSound = Math.floor(walkCycle * 2)
+        voice(next, x)
+      }
       if (canvas.hidden) {
         canvas.hidden = false
         root.dataset.player = 'active'
@@ -610,7 +629,11 @@ export function playmate(canvas, button) {
   // Opening a native dialog or entering a full-size viewer is immediate,
   // even if the user has not moved the mouse since the activating click.
   new MutationObserver(() => {
-    if (active && document.querySelector('dialog[open]')) clear()
+    if (active && document.querySelector('dialog[open]')) {
+      // Native dialogs remove the pointer before the wind-up can finish.
+      if (hot && !carrying) contactSound()
+      clear()
+    }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
   for (const query of [fine, contrast]) query.addEventListener('change', change)
   reduced.addEventListener('change', restore)

@@ -1,8 +1,8 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup, presented } from './furniture.js?v=35'
+import { hideTag, lineup, presented } from './furniture.js?v=38'
 import { byStation } from './programs.js?v=15'
 import { admission } from './admission.js?v=36'
-import { cue } from './sound.js?v=33'
+import { cue } from './sound.js?v=38'
 
 // The little star in the title is the key to the room. All of the marks
 // point to the real objects. No duplicate navigation or click-through layer.
@@ -79,8 +79,7 @@ export function explore(room, view, roomLink) {
       ['.stereo', slide ? moving ? '横拖胶片 · 点中间连放' : '横拖胶片 · 点中间挂画' : print && !projecting ? dial + ' · 上拖挂画' : dial, -.7, .55],
       !rain && !projecting && ['.mail-boat', compact ? '拖船挑照片' : '拖船挑照片 · M 做明信片', .73, -1],
       !small && ['.today', '翻看评测和截图的日期', -.8, -.85],
-      ['.framed', room.querySelector('.framed[data-reel=playing]') ? '放大后按住拨动图' :
-        room.querySelector('.framed[data-still]') ? '点开回到这一帧' :
+      ['.framed', room.querySelector('.framed[data-still]') ? '拖回电视从这帧放' :
         room.querySelector('.framed.landscape-print') ? '把相片拖到铜环' : '把相片挂在这', .92, -.86],
       ['[data-pad]', '按住连打 · 左右压手柄', -.8, 1],
       moving && ['[data-poke=near]', '戳戳肉垫', .7, 1],
@@ -198,7 +197,7 @@ export function explore(room, view, roomLink) {
       }
       return {href,items}
     },
-    load:()=>import('./pass-print.js?v=36'),
+    load:()=>import('./pass-print.js?v=38'),
     assets:{day:'./loft/bay/day.webp',night:'./loft/bay/night.webp',cat:'./loft/bay/lounger-still.webp'},
     cue,returnTo:star,
   })

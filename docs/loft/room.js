@@ -1,16 +1,17 @@
 import { fitCase } from './carpet.js?v=15'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { playmate } from './player.js?v=29'
-import { railway } from './railway.js?v=35'
-import { harbor } from './harbor.js?v=35'
-import { placeFurniture } from './furniture.js?v=35'
-import { carry } from './carry.js?v=35'
-import { pullShelf } from './rack.js?v=35'
-import { navigate, place, close as goHome } from './rooms-panel.js?v=35'
-import { controller } from './controller.js?v=36'
-import { eject } from './inlay.js?v=35'
-import { explore } from './explore.js?v=37'
-import { leafThrough } from './daybook.js?v=35'
+import { playmate } from './player.js?v=38'
+import { cursorSound } from './sound.js?v=38'
+import { railway } from './railway.js?v=38'
+import { harbor } from './harbor.js?v=38'
+import { placeFurniture } from './furniture.js?v=38'
+import { carry } from './carry.js?v=38'
+import { pullShelf } from './rack.js?v=38'
+import { navigate, place, close as goHome } from './rooms-panel.js?v=38'
+import { controller } from './controller.js?v=38'
+import { eject } from './inlay.js?v=38'
+import { explore } from './explore.js?v=38'
+import { leafThrough } from './daybook.js?v=38'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -24,7 +25,7 @@ const ticket = document.querySelector('.ticket')
 function ready() {
   const ctx = canvas.getContext('2d')
   if (!ctx || typeof Path2D !== 'function' || !root.dataset.light || !ticket.showModal) return
-  const friend = playmate(canvas, toggle)
+  const friend = playmate(canvas, toggle, cursorSound)
   big.dataset.tag = '按住来回摸摸头'
   room.querySelector('[data-pad]').dataset.tag = '按住连按 · 左右压手柄'
   // Start fetching the next document only after someone reaches for the box.

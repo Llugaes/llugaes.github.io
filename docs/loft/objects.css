@@ -34,6 +34,15 @@ html[data-apartment], [data-apartment] body {
 .speaker button[aria-pressed=true] { background: #392c28df; border-color: #ffce8597; color: #ffd699 }
 .speaker svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 .speaker [aria-pressed=true] .silent, .speaker [aria-pressed=false] .audible { display: none }
+.speaker button[data-waiting]::after {
+  content:attr(data-waiting);
+  position:absolute; bottom:calc(100% + 9px); right:-5px;
+  border:1px solid #ffda9e75; border-radius:18px;
+  color:#ffe1a9; background:#11152be8;
+  padding:6px 10px; font:500 12px/1.35 var(--body);
+  white-space:nowrap; pointer-events:none;
+}
+.speaker:is(:hover,:focus-within,[data-volume-up]) button::after { display:none }
 .speaker label {
   position: absolute;
   bottom: calc(100% + 7px);

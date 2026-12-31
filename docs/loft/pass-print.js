@@ -149,7 +149,7 @@ function paper(c,bill,art,qr) {
   line(c,52,1036,1148,1036,'#ab8159',3)
   c.setLineDash([])
   type(c,'扫码进客厅',65,1225,'500 96px '+brush,ink,620)
-  type(c,'点书架上的耳机开声',73,1310,'550 42px '+body,blue,560)
+  type(c,'轻点客厅，听听这一场',73,1310,'550 42px '+body,blue,560)
   line(c,73,1377,616,1377,'#ba946a',2)
   type(c,'微信搜「蛋白单机日历」',71,1457,'600 39px '+body,vermilion,590)
   type(c,'llugaes.github.io',73,1516,'600 35px '+serif,blue,544)

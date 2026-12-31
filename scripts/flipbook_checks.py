@@ -158,21 +158,24 @@ def controller(p,qa,home,mailed):
     qa.log('PASS R3 on postcard, A pause, direction, shoulders, Y save a frame, B and A back to stamp')
 
 
-def wall_motion(p, selector='.framed[data-reel=playing] canvas.wall-reel'):
+def wall_still(p, selector='.framed[data-still=ready] img'):
+    expect(p.locator('.framed canvas,.framed video,.framed[data-reel],.portrait-wall video,.portrait-wall canvas,[data-wall-motion],[data-hang-reel],.wall-lens,.wall-detail')).to_have_count(0)
     p.wait_for_selector(selector,timeout=27000)
     frames=p.evaluate("""async s=>{
         const c=document.querySelector(s), dst=document.createElement('canvas')
-        dst.width=16;dst.height=9
+        await c.decode()
+        if (!c.complete || c.naturalWidth < 800 || !c.src.startsWith('data:image/jpeg')) return 0
+        dst.width=48;dst.height=27
         const ctx=dst.getContext('2d',{willReadFrequently:true})
         const seen=new Set()
         for(let i=0;i<14;i++){
-            ctx.drawImage(c,0,0,16,9)
-            seen.add(ctx.getImageData(0,0,16,9).data.join(','))
+            ctx.drawImage(c,0,0,48,27)
+            seen.add(ctx.getImageData(0,0,48,27).data.join(','))
             await new Promise(r=>setTimeout(r,75))
         }
         return c.isConnected ? seen.size : 0
     }""",selector)
-    assert frames>=4,frames
+    assert frames==1,frames
 
 
 def wall(p,qa,home,mailed,pointer):
@@ -180,26 +183,30 @@ def wall(p,qa,home,mailed,pointer):
     p.locator('.stereo').press('ArrowRight')
     qa.movie(p,'silk')
     start(p,home,mailed)
-    expect(p.locator('[data-hang-reel]')).to_be_hidden()
+    expect(p.locator('[data-hang-frame]')).to_be_hidden()
     p.keyboard.press('g')
     developed(p)
-    expect(p.locator('[data-hang-reel]')).to_be_visible()
+    expect(p.locator('[data-hang-frame]')).to_be_visible()
     expect(p.locator('[data-source-post]')).to_be_hidden()
+    p.locator(TRACK).press('End')
+    expect(p.locator(TRACK)).to_have_attribute('aria-valuetext','第 419 帧')
+    chosen=p.eval_on_selector('.post-screen canvas',"c=>c.toDataURL('image/jpeg',.94)")
     cut=len(p.requests)
     p.keyboard.press('p')
     qa.apartment(p)
     t0=qa.movie(p,'silk')
-    wall_motion(p)
+    wall_still(p)
     assert qa.movie(p,'silk')[0]>t0[0]
     assert p.locator('video').count()==1
     assert not any('gif-worker' in s or 'blade.mp4' in s for s in p.requests[cut:])
     link=p.evaluate('libraryCheck.roomLink()')
-    assert 'play='+qa.SILK in link and 'wall='+qa.BLADE+'&still=blade-407&loop=1' in link
+    assert 'play='+qa.SILK in link and 'wall='+qa.BLADE+'&still=blade-419' in link and 'loop=' not in link
+    assert p.locator('.framed img').get_attribute('src')==chosen
     # A shared room from the title is different from the postcard address.
     p.evaluate("""Object.defineProperty(navigator,'clipboard',{configurable:true,
         value:{writeText:async text=>window.roomCopy=text}})""")
     p.locator('[data-explore]').click()
-    expect(p.locator('.room-map')).to_contain_text('放大后按住拨动图')
+    expect(p.locator('.room-map')).to_contain_text('拖回电视从这帧放')
     p.locator('[data-link]').click()
     expect(p.locator('[data-link]')).to_have_text('客厅链接已复制')
     assert p.evaluate('roomCopy')==link
@@ -226,42 +233,79 @@ def wall(p,qa,home,mailed,pointer):
         }"""),(w,h)
     p.locator('.framed').click()
     qa.ready(p,'poster')
-    wall_motion(p,'.wall-detail')
-    picture=p.locator('.portrait-wall > a')
-    picture.press('ArrowLeft')
-    expect(p.locator('[data-inspect] .wall-lens')).to_be_visible()
-    p.keyboard.press('Escape')
-    qa.ready(p,'poster')
+    wall_still(p,'.portrait-wall > a img')
+    assert p.locator('.portrait-wall > a img').get_attribute('src')==chosen
+    p.locator('.portrait-wall > a').press('ArrowLeft')
+    expect(p.locator('.wall-lens,[data-wall-motion]')).to_have_count(0)
     assert p.evaluate('libraryCheck.roomLink()')==link
-    toggle=p.locator('[data-wall-motion]')
-    toggle.press('Enter')
-    expect(toggle).to_be_focused()
-    expect(toggle).to_have_text('让画动起来')
-    expect(p.locator('.wall-reel,.wall-detail')).to_have_count(0)
-    assert 'loop=' not in p.evaluate('libraryCheck.roomLink()')
-    toggle.press('Enter')
-    wall_motion(p,'.wall-detail')
-    expect(toggle).to_be_focused()
     qa.close(p)
     before=len(p.requests)
     p.locator('[data-pause-scene]').click()
-    expect(p.locator('.framed')).to_have_attribute('data-reel','paused')
-    expect(p.locator('.wall-reel')).to_have_count(0)
+    wall_still(p)
     p.locator('[data-pause-scene]').click()
-    wall_motion(p)
+    wall_still(p)
     assert not any(s.endswith('/blade.mp4') for s in p.requests[before:])
+    # Recover an old opt-in from a v37 tab, and then from an old invitation.
+    p.evaluate("""()=>{const k='loft-now-showing-v1'
+        const v=JSON.parse(sessionStorage[k])
+        if (v.still!=='blade-419') throw Error('wrong saved frame')
+        sessionStorage[k]=JSON.stringify({...v,wallLoop:true})}""")
     p.reload(wait_until='domcontentloaded')
-    wall_motion(p)
+    wall_still(p)
     qa.movie(p,'silk')
+    assert p.evaluate("!JSON.parse(sessionStorage['loft-now-showing-v1']).wallLoop")
+    expect(p.locator('.framed img')).to_have_attribute('alt','影之刃零 实录定格 00:13.97')
+    p.goto(link.replace('blade-419','blade-407')+'&loop=1', wait_until='domcontentloaded')
+    wall_still(p)
+    qa.movie(p,'silk')
+    assert 'loop=' not in p.url
+    expect(p.locator('.framed img')).to_have_attribute('alt','影之刃零 实录定格 00:13.57')
     pointer(p,'.framed','.stereo')
     v=qa.movie(p,'blade')[0]
     assert 13.55<=v<15.8,v
-    wall_motion(p)
+    wall_still(p)
     p.locator('.framed').click()
     p.locator('[data-follow]').click()
     qa.apartment(p)
-    expect(p.locator('.wall-reel,.wall-detail,.framed[data-reel]')).to_have_count(0)
-    qa.log('PASS G/P hang, independent TV, enlargement, key scrub, frame lock, pause, reload and drag from 407',v)
+    expect(p.locator('.wall-reel,.wall-detail,.framed[data-reel],.framed[data-still]')).to_have_count(0)
+    qa.log('PASS exact static 419, independent TV, enlarged, old tab and ticket, drag to play 407',v)
+
+
+def wall_drag(p,qa,home,mailed):
+    qa.movie(p,'blade')
+    p.locator('.stereo').press('ArrowRight')
+    qa.movie(p,'silk')
+    start(p,home,mailed)
+    p.locator(OPEN).click()
+    developed(p)
+    expect(p.locator('[data-spin]')).to_have_text('暂停')
+    p.wait_for_function("document.querySelector('.post-track').getAttribute('aria-valuenow')!=='13'")
+    # The lower border of the actual card is a handle even while the GIF
+    # preview is playing. Keep it in the air for longer than a full cycle.
+    r=p.locator('.mail-paper>canvas').bounding_box()
+    p.mouse.move(r['x']+.5*r['width'],r['y']+.91*r['height'])
+    p.mouse.down()
+    expect(p.locator('.posted-sheet')).to_be_visible()
+    expect(p.locator('[data-spin]')).to_have_text('播放')
+    frame=int(p.locator(TRACK).get_attribute('aria-valuenow'))+394
+    chosen=p.eval_on_selector('.post-screen canvas',"c=>c.toDataURL('image/jpeg',.94)")
+    r=p.locator('.framed').bounding_box()
+    p.mouse.move(r['x']+.5*r['width'],r['y']+.5*r['height'],steps=17)
+    expect(p.locator('.framed.waiting')).to_be_visible()
+    p.wait_for_timeout(1700)
+    assert int(p.locator(TRACK).get_attribute('aria-valuenow'))+394==frame
+    p.mouse.up()
+    qa.apartment(p)
+    wall_still(p)
+    assert p.locator('.framed img').get_attribute('src')==chosen
+    link=p.evaluate('libraryCheck.roomLink()')
+    assert 'still=blade-'+str(frame) in link and 'loop=' not in link and 'play='+qa.SILK in link
+    qa.movie(p,'silk')
+    p.locator('.framed').click()
+    qa.ready(p,'poster')
+    wall_still(p,'.portrait-wall > a img')
+    assert p.locator('.portrait-wall > a img').get_attribute('src')==chosen
+    qa.log('PASS drag from playing postcard, same pixels at lift, drop and in enlarged print',frame)
 
 
 def wall_pad(p,qa,home,mailed):
@@ -269,23 +313,25 @@ def wall_pad(p,qa,home,mailed):
     press=gamepad(p)
     press(11)
     developed(p)
+    press(0)
+    expect(p.locator('[data-spin]')).to_have_text('播放')
+    expected=int(p.locator(TRACK).get_attribute('aria-valuenow'))+394
     press(12)
     qa.apartment(p)
-    wall_motion(p)
+    wall_still(p)
+    link=p.evaluate('libraryCheck.roomLink()')
+    assert 'still=blade-'+str(expected) in link and 'loop=' not in link
     p.evaluate("location.hash='#poster'")
     qa.ready(p,'poster')
-    p.wait_for_selector('.wall-detail')
+    wall_still(p,'.portrait-wall > a img')
     press(14)
-    expect(p.locator('.portrait-wall [data-inspect]')).to_be_visible()
     press(6)
-    expect(p.locator('[data-wall-motion]')).to_have_text('让画动起来')
-    expect(p.locator('.wall-detail,.wall-lens')).to_have_count(0)
-    press(6)
-    wall_motion(p,'.wall-detail')
+    wall_still(p,'.portrait-wall > a img')
+    assert p.evaluate('libraryCheck.roomLink()')==link
     press(1)
     qa.apartment(p)
-    wall_motion(p)
-    qa.log('PASS R3, up to hang, left to scrub, LT still/loop, B keeps the moving picture')
+    wall_still(p)
+    qa.log('PASS gamepad hangs the selected still, left and LT cannot animate the picture',expected)
 
 
 def wall_touch(p,qa,home,mailed):
@@ -294,27 +340,32 @@ def wall_touch(p,qa,home,mailed):
         start(p,home,mailed)
         p.locator(OPEN).tap()
         developed(p)
-        p.locator('[data-hang-reel]').tap()
+        p.locator('[data-spin]').tap()
+        r=p.locator(TRACK).bounding_box()
+        p.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)
+        expect(p.locator(TRACK)).to_have_attribute('aria-valuetext','第 407 帧')
+        p.locator('[data-hang-frame]').tap()
         qa.apartment(p)
-        wall_motion(p)
+        wall_still(p)
         p.locator('.framed').tap()
         qa.ready(p,'poster')
-        wall_motion(p,'.wall-detail')
-        r=p.locator('.wall-detail').bounding_box()
+        wall_still(p,'.portrait-wall > a img')
+        r=p.locator('.portrait-wall > a img').bounding_box()
         c=p.context.new_cdp_session(p)
         try:
             for i in range(14):
                 finger=dict(x=r['x']+r['width']*(.16+.055*i),y=r['y']+.45*r['height'],id=3)
                 c.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',touchPoints=[finger]))
-            expect(p.locator('[data-inspect] .wall-lens')).to_have_text('第 419 帧')
+            expect(p.locator('.wall-lens')).to_have_count(0)
             c.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
         finally:c.detach()
-        wall_motion(p,'.wall-detail')
-        assert p.url.endswith('#poster') and 'blade-407&loop=1' in p.evaluate('libraryCheck.roomLink()')
+        wall_still(p,'.portrait-wall > a img')
+        link=p.evaluate('libraryCheck.roomLink()')
+        assert p.url.endswith('#poster') and 'blade-407' in link and 'loop=' not in link
         p.locator('.portrait-wall > a').tap()
         qa.ready(p,'tv')
         assert p.url.endswith('#tv='+START)
         assert 13.55<=qa.movie(p,'blade')[0]<15.8
         qa.close(p)
-        wall_motion(p)
-        qa.log('PASS touch hang, hold, scrub, release and tap original frame',w,h)
+        wall_still(p)
+        qa.log('PASS touch hang, static during swipe, tap original frame to play only on TV',w,h)

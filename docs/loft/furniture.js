@@ -1,18 +1,16 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=31'
-import { tuneTelevision, continuousPlayback } from './trailer.js?v=35'
+import { tuneTelevision, continuousPlayback } from './trailer.js?v=38'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
-import { cue } from './sound.js?v=33'
+import { cue } from './sound.js?v=38'
 import { Lineup } from './lineup.js?v=19'
 import { surfaceMatrix } from './compositions.js?v=25'
 import { readStill, develop } from './stills.js?v=35'
-import { wallPlayer } from './wall-reel.js?v=35'
 import { cabinetBounds, readBeat } from './pace.js?v=33'
 
 const scene = document.querySelector('.vista')
 const view = scene.querySelector('.panorama')
 const frame = scene.querySelector('.framed img')
-const animateWall = wallPlayer(frame)
 const box = scene.querySelector('.floor-case')
 const originalPrint = frame.getAttribute('src')
 const tv = scene.querySelector('.stereo')
@@ -37,6 +35,10 @@ if (url.hash.startsWith('#post=') && !gameLink && url.searchParams.has('bay')) {
   try { history.replaceState(history.state, '', url.href) } catch {}
 }
 const visiting = /^(day|night)(-rain)?$/.test(url.searchParams.get('bay'))
+if (url.searchParams.has('loop')) {
+  url.searchParams.delete('loop')
+  try { history.replaceState(history.state, '', url.href) } catch {}
+}
 if (visiting || gameLink) {
   // Only known catalog IDs may resolve to an image or movie. These fields
   // are never interpreted as external resource URLs or arbitrary selectors.
@@ -44,12 +46,12 @@ if (visiting || gameLink) {
   Object.assign(settings, {
     current: requested?.gameId || (gameLink ? selection : original), inserted: true, rotation: true,
     program: channels.indexOf(requested), wall: visiting ? read('wall') : '', photo: visiting ? read('photo') : '',
-    still: visiting ? read('still') : '', wallLoop: visiting && url.searchParams.get('loop')==='1',
+    still: visiting ? read('still') : '',
     upcoming: (url.searchParams.get('next') || '').split('.'), hold: url.searchParams.get('hold') === '1', waiting: '',
   })
   url.searchParams.delete('next')
   url.searchParams.delete('hold')
-  if (visiting) for (const param of ['bay','wall','photo','still','loop']) url.searchParams.delete(param)
+  if (visiting) for (const param of ['bay','wall','photo','still']) url.searchParams.delete(param)
   url.searchParams.delete('play')
   url.searchParams.delete('beat')
   try { history.replaceState(history.state, '', url.href) } catch {}
@@ -84,7 +86,6 @@ export function setSide(id, side) {
 let catalog = programs
 let current = original, photo = '', wall = '', program = 0
 let still, cancelDevelopment
-let wallLoop=false
 let rotation = settings.rotation !== false
 let inserted = false
 let waiting = ''
@@ -99,7 +100,6 @@ export const wallGame = () => lookup(wall) || presented()
 export const pinned = () => Boolean(wall)
 export const onWall = () => wallGame()?.shots.find((s) => s.id === photo)
 export const wallStill = () => still
-export const loopingWall = () => wallLoop
 export function roomLink() {
   const link = new URL(location.href)
   link.search = link.hash = ''
@@ -113,10 +113,7 @@ export function roomLink() {
   }
   if (wall && lookup(wall)) {
     link.searchParams.set('wall', wall)
-    if (still) {
-      link.searchParams.set('still', still.token)
-      if (wallLoop) link.searchParams.set('loop','1')
-    }
+    if (still) link.searchParams.set('still', still.token)
     else if (onWall()) link.searchParams.set('photo', photo)
   }
   return link.href
@@ -126,7 +123,7 @@ export const print = () => still?.url || still?.film.poster || onWall()?.url ||
 function save() {
   try {
     sessionStorage.setItem(key, JSON.stringify({
-      current, program, photo, wall, still:still?.token, wallLoop, flipped:[...flipped],
+      current, program, photo, wall, still:still?.token, flipped:[...flipped],
       rotation, inserted, upcoming: lineup.ids, hold: lineup.paused, waiting,
     }))
   } catch {}
@@ -180,7 +177,7 @@ consoleSlot.draggable = false
 consoleSlot.setAttribute('aria-keyshortcuts','E')
 scene.append(consoleSlot)
 
-function paintWall(preview) {
+function paintWall() {
   const g = wallGame()
   const link = frame.closest('a')
   const isShot = !!onWall() || !!still
@@ -197,19 +194,7 @@ function paintWall(preview) {
     frame.alt = g.title + ' 实录定格 ' + still.stamp
     link.dataset.tag = '从 ' + still.stamp + ' 回到实录'
     link.setAttribute('aria-label', '查看《' + g.title + '》的实录定格，' + still.stamp)
-    if (wallLoop) {
-      link.dataset.tag = '点开放大 · 拖到电视接着放'
-      link.setAttribute('aria-label','查看《' + g.title + '》的动图画框，' + still.stamp)
-    }
   }
-  animateWall(wallLoop ? still : null,preview)
-}
-export function changeWallLoop() {
-  if (!still?.url) return
-  wallLoop=!wallLoop
-  save()
-  paintWall()
-  cue(wallLoop?'rollers':'catch',.2,-.4)
 }
 export function developWall() {
   if (!still || (still.url && !still.verify) || cancelDevelopment) return
@@ -239,18 +224,17 @@ function swap(el) {
 }
 // A deliberately hung print belongs to the wall. Neither its caption nor the
 // TV playhead should drift when its neighbour changes. Empty id follows the TV.
-export function hang(id = '', shot = '', captured = null, preview = null) {
+export function hang(id = '', shot = '', captured = null) {
   const g = id ? lookup(id) : presented()
   if (!g || (shot && !g.shots.some((s) => s.id === shot))) return false
   if (captured && (captured.film.gameId !== id || !captured.url || shot)) return false
   cancelDevelopment?.()
   cancelDevelopment = null
   still = captured
-  wallLoop=!!(captured && preview)
   wall = id
   photo = shot
   if (still?.verify && !navigator.connection?.saveData) developWall()
-  paintWall(preview)
+  paintWall()
   swap(frame.closest('a'))
   save()
   window.dispatchEvent(new Event('loft:print'))
@@ -382,7 +366,6 @@ function refresh() {
       photo = validId(settings.photo) ? settings.photo : ''
       wall = validId(settings.wall) ? settings.wall : photo ? saved.id : ''
       still = !photo && lookup(wall) ? readStill(wall, settings.still) : null
-      wallLoop=!!still && settings.wallLoop===true
       if (still) {
         still.state = 'deferred'
         if (!navigator.connection?.saveData) developWall()
@@ -390,6 +373,15 @@ function refresh() {
       const loading = lineup.ids.includes(settings.waiting) && byStation.get(settings.waiting) === channels[index]
       air(saved.id, index, false, settings.inserted === true, !visiting, loading ? settings.waiting : '')
       return
+    }
+    // Start an unconfigured visit with the owner's recording and its
+    // soundtrack. Keep the original poster, channel order and saved choices.
+    if (!gameLink && !visiting && !settings.current) {
+      const opening=featured.findIndex(show=>show.src && lookup(show.gameId))
+      if (opening>=0) {
+        wall=original
+        return air(featured[opening].gameId,opening,false,false,false)
+      }
     }
     restored = true
     if (validId(settings.current)) {

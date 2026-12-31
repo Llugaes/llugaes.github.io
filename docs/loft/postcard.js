@@ -1,11 +1,11 @@
-import { library, wallStill } from './furniture.js?v=35'
+import { library, wallStill } from './furniture.js?v=38'
 import { loadingLibrary } from './welcome.js?v=14'
-import { cue } from './sound.js?v=33'
+import { cue } from './sound.js?v=38'
 import { develop, frameStep } from './stills.js?v=35'
 import { address, photos, wrap, seal, mailLink, readMail, freshPrint } from './postage.js?v=35'
 import { tapActions } from './tap.js?v=22'
-import { reverse } from './postback.js?v=35'
-import { flipbook } from './flipbook.js?v=35'
+import { reverse } from './postback.js?v=38'
+import { flipbook } from './flipbook.js?v=38'
 
 const names = ['晴湾','月夜','雨港']
 const same = (a,b) => a.style===b.style && a.x===b.x && a.y===b.y
@@ -61,10 +61,12 @@ export function postcard(body, {id}, ui, returning) {
     out.height=1260
     const ctx=out.getContext('2d')
     ctx.drawImage(main,0,0)
+    const preview=office.querySelector('.post-screen:not([hidden]) canvas')
+    if (preview) ctx.drawImage(preview,60,60,1680,945)
     ctx.drawImage(stamps,ink.x-(ink.x<900 ? 116 : 284),ink.y-160)
     return out
   }
-  const letter=reverse(office,ui,()=>({picture,ink,paper:copy,step,ready:!hand && !mark.disabled,strip:()=>reel?.strip()}),returning)
+  const letter=reverse(office,ui,()=>({picture,ink,paper:copy,step,ready:!hand && !mark.disabled,freeze:()=>reel?.freeze()}),returning)
   const busy = value=>{
     paper.setAttribute('aria-busy',String(value))
     mark.disabled=value

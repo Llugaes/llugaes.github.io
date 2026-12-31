@@ -1,5 +1,5 @@
 import { exposures, expose } from './contact.js?v=35'
-import { wallStrip } from './wall-reel.js?v=35'
+import { frameStep } from './stills.js?v=35'
 
 function sheet(w,h,read=false) {
   const canvas=document.createElement('canvas')
@@ -33,10 +33,10 @@ export function flipbook(office,{current,keep,save,note,cue,hang}) {
   const spin=find('[data-spin]')
   const use=find('[data-keep-frame]')
   const mount=document.createElement('button')
-  mount.dataset.hangReel=''
-  mount.textContent='挂动图'
+  mount.dataset.hangFrame=''
+  mount.textContent='挂这一帧'
   mount.setAttribute('aria-keyshortcuts','P')
-  mount.title='把这段动图挂到墙上 · P'
+  mount.title='把当前这一帧挂到墙上 · P'
   mount.onclick=()=>{if (valid() && !roll.worker) hang()}
   find('.mail-details').append(mount)
   const windowpane=document.createElement('div')
@@ -98,7 +98,7 @@ export function flipbook(office,{current,keep,save,note,cue,hang}) {
     blur()
     invalidate()
     roll.cancel.abort()
-    if (!roll.handedOff) for (const frame of roll.frames) frame.width=1
+    for (const frame of roll.frames) frame.width=1
     roll=null
     delete office.dataset.reel
     row.hidden=windowpane.hidden=true
@@ -287,12 +287,12 @@ export function flipbook(office,{current,keep,save,note,cue,hang}) {
   document.addEventListener('visibilitychange',hidden)
   office.addEventListener('loft:mail-turn',()=>close())
   return {keys,exportGIF,invalidate,close,
-    strip(){
-      if (!roll?.ready || roll.handedOff) return null
+    freeze(){
+      if (!roll?.ready) return null
       stop()
-      invalidate()
-      roll.handedOff=true
-      return wallStrip(roll.plan,roll.frames)
+      const {plan,i,frames}=roll
+      const still=frameStep(plan.film,plan.shots[plan.focus].time,i-plan.focus)
+      return {...still,url:frames[i].toDataURL('image/jpeg',.94)}
     },
     get open(){return !!roll},
     get loading(){return roll && !roll.ready},

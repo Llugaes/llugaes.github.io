@@ -1,16 +1,16 @@
 import { ease } from './paint.js'
 import { geometry as dimensions, hitBounds } from './compositions.js?v=25'
-import { projector } from './projector.js?v=35'
-import { replay } from './replay.js?v=35'
-import { television } from './television.js?v=35'
-import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=35'
+import { projector } from './projector.js?v=38'
+import { replay } from './replay.js?v=38'
+import { television } from './television.js?v=38'
+import { clearTelevision, liveTelevision, televisionBeat } from './trailer.js?v=38'
 import { recliner } from './lounge.js?v=33'
 import { habits } from './habits.js?v=30'
 import { tide } from './tide.js?v=31'
 import { sailing } from './postage.js?v=35'
 import { fitsBay, outdoors } from './outdoors.js?v=24'
-import { cue, roomSounds } from './sound.js?v=33'
-import { windowPlay } from './weather.js?v=33'
+import { cue, roomSounds } from './sound.js?v=38'
+import { windowPlay } from './weather.js?v=38'
 
 const root = document.documentElement
 const room = document.querySelector('.vista')
@@ -479,7 +479,7 @@ geometry.observe(room)
 new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-motion', 'data-light'] })
 view.addEventListener('loft:repaint', () => scene?.render(cat.step(0), true))
 view.addEventListener('loft:hang',()=>{
-  if (paused || held || !room.querySelector('.framed[data-reel=playing]')) return
+  if (paused || held || !room.querySelector('.framed[data-still=ready]')) return
   cat.move(-1,-1)
   cat.tickle('tail')
   until=performance.now()+1420

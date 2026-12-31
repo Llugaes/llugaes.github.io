@@ -53,24 +53,9 @@
   white-space:nowrap;
 }
 .post-office[data-reel] .mail-actions [data-motion-post] {color:#ffcd82}
-.post-office:not([data-reel=ready]) [data-hang-reel],
+.post-office:not([data-reel=ready]) [data-hang-frame],
 .post-office[data-reel=ready] [data-source-post] {display:none}
-.post-office[data-reel=ready] [data-hang-reel] {color:#ffda8f}
-.framed .wall-reel,.portrait-wall .wall-detail {
-  position:absolute; display:block; pointer-events:none; object-fit:cover;
-}
-.framed .wall-reel {
-  top:8%; left:11%; width:78%; height:84%;
-  box-shadow:0 0 7px #ffcd9166;
-}
-.framed .wall-spill {
-  display:block; position:absolute; pointer-events:none; z-index:-1;
-  inset:-8%; width:116%; height:116%;
-  opacity:.22; filter:blur(clamp(7px,1.2vw,24px)) saturate(1.4);
-  transition:opacity .5s;
-}
-[data-light=off] .framed[data-reel=playing] {filter:drop-shadow(-3px 6px 4px #0704188c)}
-[data-light=off] .framed .wall-spill {opacity:.54}
+.post-office[data-reel=ready] [data-hang-frame] {color:#ffda8f}
 .portrait-wall:has([data-moment]) .book-edges {row-gap:2px}
 [data-inside=poster] .portrait-wall .book-edges > [data-moment] {
   color:#ffdda5; font-weight:650;
@@ -79,43 +64,11 @@
   content:""; display:inline-block; width:7px; height:9px; margin-right:5px;
   background:currentColor; clip-path:polygon(0 0,100% 50%,0 100%);
 }
-.portrait-wall [data-wall-motion]::before {
-  content:""; display:inline-block; width:6px; height:6px;
-  box-shadow:0 0 0 1px #ffd091; border-radius:50%; margin:0 6px 1px 1px;
-}
-.portrait-wall [data-magnify] + figcaption [data-wall-motion]::before {
-  background:#ffe4a9; box-shadow:0 0 7px #ffbd5b;
-}
 @media(min-width:720px) and (min-height:512px) {
   [data-inside=poster] .portrait-wall:has([data-moment]) .book-edges > :nth-child(n+4) {color:#e1cfbc}
 }
-.portrait-wall .wall-detail {inset:9px;width:calc(100% - 18px);height:calc(100% - 18px)}
-.portrait-wall button[data-wall-motion] {color:#ffe0a1}
 .loft-rooms-panel .portrait-wall h3 {line-height:1.5}
 .portrait-wall .film-time {font-size:clamp(12px,1.2vw,15px);text-wrap:balance}
-.portrait-wall [data-magnify] {
-  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
-  cursor:ew-resize; touch-action:pan-y pinch-zoom;
-}
-.wall-lens {
-  position:absolute; bottom:19px; left:19px; right:19px; pointer-events:none;
-  font:600 13px/26px var(--body); text-align:left; font-variant-numeric:tabular-nums;
-  color:#fff1c7; text-shadow:0 1px 4px #000,0 1px 7px #000;
-  background:linear-gradient(#ffe197,#ffe197) left bottom/calc(var(--progress)*100%) 3px no-repeat,
-             linear-gradient(#fff3ca75,#fff3ca75) left bottom/100% 3px no-repeat;
-  opacity:0;
-}
-.portrait-wall [data-inspect] .wall-lens {opacity:1}
-.wall-lens::after {
-  content:""; position:absolute; bottom:-3px; left:calc(var(--progress)*100%);
-  width:8px; height:8px; border-radius:50%; transform:translateX(-50%); background:#fff6bc;
-  box-shadow:0 0 0 1px #5f3919,0 0 10px #ffad35;
-}
-@media (hover:hover) and (pointer:fine) {
-  .vista .framed.landscape-print[data-reel=playing]:is(:hover,:focus-visible) {
-    transform:perspective(680px) rotateY(3deg) rotateZ(-1deg) scale(1.09);
-  }
-}
 @media (aspect-ratio > 198/100) {
   .vista .framed.landscape-print {bottom:75.6%}
 }

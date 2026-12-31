@@ -1,5 +1,6 @@
 import { TV_CONFIG } from '../art-study-video-config.js?v=11'
 import { capture } from './stills.js?v=35'
+import { televisionAudio } from './tv-audio.js?v=38'
 
 // One picture source serves both the glass in the painting and the enlarged
 // player. Moving the video keeps the buffer, current time and user's pause.
@@ -55,6 +56,14 @@ const wanted = () =>
   !paused &&
   (panel ? requested : visible && !edition() && !navigator.connection?.saveData)
 const hasDecodedFrame = () => film.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && film.videoWidth > 0
+const audio = televisionAudio(film, () => state === 'playing' && frame && wanted() && channel, show)
+// Only called after the visitor explicitly selects the embedded live player.
+// Leave further volume changes to the player's own controls.
+export function livePlayer(url) {
+  const player = new URL(url)
+  player.searchParams.set('mute', audio.unmuted() ? '0' : '1')
+  return player.href
+}
 
 function describeChannel() {
   if (channel?.poster) film.poster = channel.poster
@@ -70,6 +79,7 @@ function releaseScreen() {
 }
 
 function show() {
+  audio.sync()
   const onGlass = frame && !!screen && !panel && !edition()
   mount.toggleAttribute('data-ready', onGlass)
   const waiting = channel && !frame && !panel && !edition() && visible
@@ -82,6 +92,7 @@ function show() {
     screen.dataset.program = 'trailer'
   } else releaseScreen()
   if (!panel) return
+  panel.sound()
   const playing = !film.paused && state === 'playing'
   const connecting = requested && state === 'loading'
   const unsupported = state === 'unsupported'
@@ -106,7 +117,7 @@ function show() {
       : state === 'blocked'
         ? '浏览器暂停了自动播放，点播放即可继续。'
         : playing
-          ? '正在静音播放'
+          ? audio.status()
           : connecting
             ? channel?.src
               ? '正在加载实录…'
@@ -114,7 +125,7 @@ function show() {
             : frame
               ? film.ended ? '本片已放完' : '已暂停'
               : channel
-                ? '点击播放，全程静音。'
+                ? '点播放开始'
                 : ''
   panel.time.disabled = !frame
   if (panel.camera) {
@@ -123,6 +134,7 @@ function show() {
   }
 }
 function resetSource(next) {
+  audio.reset()
   transport++
   if (film.playbackRate !== 1) film.playbackRate = 1
   attempt++
@@ -412,10 +424,10 @@ export function tuneTelevision(config, { play = false, seek } = {}) {
 }
 export function enlargeTelevision(body) {
   const controls = body.querySelector('.loft-panel-tv-actions')
-  const button = controls.querySelector('button')
-  const time = body.querySelector('input[type=range]')
+  const button = controls.querySelector('[data-tv-play]')
+  const time = controls.querySelector('[data-tv-time]')
   const currentPanel = (panel = { button, status: controls.querySelector('[role=status]'), time,
-    camera: controls.querySelector('[data-snap]') })
+    camera: controls.querySelector('[data-snap]'), sound: audio.bind(controls) })
   // Opening the poster temporarily pauses a playing TV. Going from there
   // to its trailer continues the same scene, unless the viewer paused it.
   requested =

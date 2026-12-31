@@ -1,10 +1,10 @@
 import { escapeHTML as e } from '../content.js'
 import { channels, featured, publisher, live, stationId, byStation, filmLabel } from './programs.js?v=15'
-import { enlargeTelevision, continuousPlayback, takePicture } from './trailer.js?v=35'
+import { enlargeTelevision, continuousPlayback, takePicture, livePlayer } from './trailer.js?v=38'
 import { number, art, boxLink, photoLink, articleLink, jacket } from './collection.js?v=31'
-import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall, loopingWall, changeWallLoop } from './furniture.js?v=35'
-import { updateStackButton, bindStackButton } from './next-cases.js?v=35'
-import { cue } from './sound.js?v=33'
+import { lookup, presented, station, switchTo, dialIndex, cycling, cycle, print, onWall, wallGame, pinned, lineup, hang, wallStill, replayPrint, developWall } from './furniture.js?v=38'
+import { updateStackButton, bindStackButton } from './next-cases.js?v=38'
+import { cue } from './sound.js?v=38'
 import { readStill, frameStep } from './stills.js?v=35'
 import { tapActions } from './tap.js?v=22'
 
@@ -202,7 +202,7 @@ export function screening(body, route, ui) {
       if (release) release()
       release = null
       if (bili) {
-        screen.innerHTML = '<iframe title="Llugaes 的 B 站直播间" class="bili-screen" src="' + e(live.player) +
+        screen.innerHTML = '<iframe title="Llugaes 的 B 站直播间" class="bili-screen" src="' + e(livePlayer(live.player)) +
           '" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
           '<div class="bili-links"><a class="outline" href="' + live.room +
           '" target="_blank" rel="noopener noreferrer">在 B 站观看 ↗</a><button class="gold" data-retune>返回游戏频道</button></div>'
@@ -213,7 +213,11 @@ export function screening(body, route, ui) {
       }
     } else if (!release) {
       screen.innerHTML = '<div class="loft-panel-tv-actions"><button type="button" data-tv-play>播放</button>' +
-        '<input type="range" aria-label="播放进度（秒）" step="0.1" min="0" value="0" disabled>' +
+        '<input type="range" data-tv-time aria-label="播放进度（秒）" step="0.1" min="0" value="0" disabled>' +
+        '<div class="tv-level"><button type="button" data-tv-sound aria-label="电视静音" aria-pressed="true">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/>' +
+          '<path class="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="m16 10 5 5m0-5-5 5"/></svg>' +
+        '</button><input type="range" data-tv-volume min="0" max="100" aria-label="电视音量"></div>' +
         '<button type="button" data-snap hidden disabled aria-keyshortcuts="P" title="把这一帧挂到墙上（P）">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>挂这一帧</button>' +
         '<span role="status" data-tv-status></span></div>'
@@ -293,21 +297,10 @@ export function screening(body, route, ui) {
 }
 
 export function framed(body, route, ui) {
-  function showStatus() {
-    const btn=body.querySelector('[data-wall-motion]')
-    const shot=wallStill()
-    if (!btn || !shot) return
-    const on=loopingWall()
-    const status=document.querySelector('.framed').dataset.reel
-    const label={loading:'正在取帧…',failed:'未能播放，已保留定格',playing:'实录动图 · 按住左右拨',paused:navigator.connection?.saveData?'省流模式 · 定格':'动画已暂停',idle:'实录动图'}
-    body.querySelector('.film-time').textContent=(on ? label[status] || '实录动图' : '实录定格')+'　'+shot.stamp
-    btn.textContent=on?'换回定格':'让画动起来'
-    btn.setAttribute('aria-pressed',String(on))
-  }
   function draw() {
     const game = wallGame()
     const focus=body.contains(document.activeElement) ? document.activeElement : null
-    const selector=focus && ['[data-wall-motion]','[data-develop]','[data-follow]',
+    const selector=focus && ['[data-develop]','[data-follow]',
       '[data-take]:not([data-follow])','figure > a','.book-edges [data-moment]',
       '[href^="#post="]','[href^="#box="]','[href="#frames"]','.book-edges [href^="#tv="]',
       '.book-edges [target="_blank"]'].find(s=>focus.matches(s))
@@ -330,7 +323,6 @@ export function framed(body, route, ui) {
       (still ? '<a data-moment href="' + tv + '">从这帧播放</a>' :
         game.film ? '<a href="' + tv + '">看' + (game.film.src ? '实录' : game.film.scenes ? '片段' : '预告片') + '</a>' : '') +
       (still && !still.url && still.state !== 'loading' ? '<button data-develop>读取定格</button>' : '') +
-      (still?.url ? '<button data-wall-motion></button>' : '') +
       (shot || still ? '<a href="#post=' + e(shot?.id || game.id+'-at-'+still.token) + '">做明信片</a>' : '') +
       '<a href="' + boxLink(game.id) + '">打开游戏盒</a>' +
       '<a href="#frames">从相册换画</a>' +
@@ -347,19 +339,15 @@ export function framed(body, route, ui) {
         replayPrint()
       }
       body.querySelector('[data-develop]')?.addEventListener('click',developWall)
-      body.querySelector('[data-wall-motion]')?.addEventListener('click',changeWallLoop)
-      showStatus()
     }
     if (selector) (body.querySelector(selector) || body.querySelector('figure > a'))?.focus({preventScroll:true})
   }
   draw()
   window.addEventListener('loft:change', draw)
   window.addEventListener('loft:print', draw)
-  window.addEventListener('loft:wall-reel',showStatus)
   return () => {
     window.removeEventListener('loft:change', draw)
     window.removeEventListener('loft:print', draw)
-    window.removeEventListener('loft:wall-reel',showStatus)
   }
 }
 

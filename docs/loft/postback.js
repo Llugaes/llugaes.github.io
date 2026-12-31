@@ -1,5 +1,5 @@
-import { cue } from './sound.js?v=33'
-import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=35'
+import { cue } from './sound.js?v=38'
+import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=38'
 import { channels, stationId } from './programs.js?v=15'
 import { dayLink, openingLine } from './dates.js?v=31'
 import { geometry } from './compositions.js?v=25'
@@ -109,9 +109,10 @@ export function reverse(office,ui,current,returning) {
     event.preventDefault()
     watch(picture,picture.film,original)
   }
-  function place(zone,ghost) {
+  function place(zone,ghost,lifted) {
     if (disposed || !dialog.open || placing) return
-    const {picture:s,ink}=current()
+    const {picture,ink,freeze}=current()
+    const s=lifted || (zone===frame ? freeze() || picture : picture)
     const game = lookup(s.gameId || s.film.gameId)
     if (zone===cloud && ink.style===2 && !ui.motion()) return
     if (zone!==cloud && !game) return
@@ -122,7 +123,6 @@ export function reverse(office,ui,current,returning) {
     const root=document.documentElement
     placing=true
     const sheet=ghost || current().paper()
-    const strip=zone===frame && s.token ? current().strip() : null
     if (!ghost) {
       const r=paper.getBoundingClientRect()
       sheet.style.transform='translate3d('+(r.left+r.width/2)+'px,'+(r.top+r.height/2)+'px,0) translate(-50%,-50%)'
@@ -134,8 +134,7 @@ export function reverse(office,ui,current,returning) {
         window.dispatchEvent(new CustomEvent('loft:post-weather',{detail:skies[ink.style]}))
         cue(ink.style===0?'chirp':ink.style===1?'meteor':'splash',.19,.22)
       } else if (zone===frame) {
-        if (hang(game.id,s.id || '',s.token?s:null,strip)) view.dispatchEvent(new Event('loft:hang'))
-        else strip?.dispose()
+        if (hang(game.id,s.id || '',s.token?s:null)) view.dispatchEvent(new Event('loft:hang'))
       } else {
         if (s.token) switchTo(channels.indexOf(s.film),true,true,s.time)
         else exhibit(game.id,true)
@@ -159,12 +158,13 @@ export function reverse(office,ui,current,returning) {
   }
   function lift(e) {
     if (!press || !face.hasPointerCapture(press.id) || !dialog.open || disposed) return reset()
-    const {picture:shot,ink,paper:copy}=current()
+    const {picture,ink,paper:copy,freeze}=current()
+    const shot=freeze() || picture
     const game=lookup(shot.gameId || shot.film.gameId)
     if (!game) return reset()
     const {id,x,y,touch}=press
     reset()
-    const targets=[[frame,office.dataset.reel==='ready'?'挂动图':'挂在这里'],[tv,shot.token?'从这帧放映':game.film?'放这款游戏':'看游戏画面']]
+    const targets=[[frame,shot.token?'挂这一帧':'挂在这里'],[tv,shot.token?'从这帧放映':game.film?'放这款游戏':'看游戏画面']]
     if (!room.hasAttribute('data-theater') && !cloud.hidden) targets.push([cloud,forecasts[ink.style]])
     const {plan,scale,x:ox,y:oy}=geometry(view)
     const bounds = room.getBoundingClientRect()
@@ -174,7 +174,7 @@ export function reverse(office,ui,current,returning) {
     const inside=e=>targets.length===3 && ghost.getContext('2d').isPointInPath(sky,
       (e.clientX-left)/scale,(e.clientY-top)/scale) ? cloud : null
     face.dispatchEvent(new CustomEvent('loft:carry-mail',{bubbles:true,
-      detail:{id,x,y,touch,shot,game,ghost,start:e,targets,sky:inside,place:zone=>place(zone,ghost)}}))
+      detail:{id,x,y,touch,shot,game,ghost,start:e,targets,sky:inside,place:zone=>place(zone,ghost,shot)}}))
   }
   face.onpointerdown=e=>{
     if (!e.isPrimary || e.button || press || reversed || !current().ready) return

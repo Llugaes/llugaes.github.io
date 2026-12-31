@@ -1,4 +1,4 @@
-"""Exercise the homepage, the real journal embed and silent video in an isolated browser.
+"""Exercise the homepage, the real journal embed and TV in an isolated browser.
 Usage: python scripts/check-loft.py https://llugaes.github.io/
 Pass --tune-all to request each of the video-only Steam playlists as well.
 """
@@ -41,6 +41,19 @@ def movie(page, key=None):
         (!name || v.currentSrc.endsWith(name+'.mp4'))
     }""",arg=key,timeout=22000)
     old = page.eval_on_selector(FILM, 'v=>[v.currentTime,v.getVideoPlaybackQuality().totalVideoFrames]')
+    if old[1] == 0 and page.context.browser.browser_type.name == 'webkit' and key:
+        # Windows WebKit returns zero for both frame counters. For readable
+        # recordings compare actual decoded pixels over time instead.
+        page.wait_for_function("""async old=>{
+          const v=document.querySelector('#tv-video'), c=document.createElement('canvas')
+          c.width=64; c.height=36
+          const ctx=c.getContext('2d',{willReadFrequently:true})
+          const pixels=()=>{ctx.drawImage(v,0,0,64,36);return ctx.getImageData(0,0,64,36).data}
+          const a=pixels()
+          await new Promise(r=>setTimeout(r,155))
+          return v.currentTime>old[0] && pixels().some((n,i)=>Math.abs(n-a[i])>10)
+        }""",arg=old,timeout=7000)
+        return old
     page.wait_for_function("""old=>{
       const v=document.querySelector('#tv-video')
       return v.currentTime>old[0] && v.getVideoPlaybackQuality().totalVideoFrames>old[1]
@@ -80,8 +93,10 @@ def take_image(page, dest, name):
     page.screenshot(path=dest / (name + '.png'))
 
 
-def visit(browser, home, width, height, reduced='no-preference', touch=False, suffix='?motion=on&play='+BLADE):
+def visit(browser, home, width, height, reduced='no-preference', touch=False, suffix='?motion=on&play='+BLADE, muted=False):
     p = browser.new_page(viewport=dict(width=width,height=height),locale='zh-CN',has_touch=touch,reduced_motion=reduced)
+    if muted:
+        p.add_init_script("""if (window===top && localStorage.getItem('loft-sound')===null) localStorage.setItem('loft-sound','off')""")
     p.set_default_timeout(13000)
     p.errors = []
     p.requests = []
@@ -155,7 +170,7 @@ def room(page,dest=None):
         assert '我的实录' in page.locator('.credits small').inner_text()
     page.locator('[data-film="1"]').click()
     movie(page,'blade')
-    page.locator('.cinema-screen input').fill('16.5')
+    page.locator('[data-tv-time]').fill('16.5')
     page.wait_for_function("document.querySelector('#tv-video').currentTime>=16.5")
     take_image(page,dest,'screening')
     page.keyboard.press('Escape')

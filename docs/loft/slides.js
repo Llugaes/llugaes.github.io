@@ -1,7 +1,7 @@
 import { photographs, reelAt, slideIndex, winding } from './filmstrip.js?v=31'
-import { hang, library, hideTag, presented, station, showTag } from './furniture.js?v=35'
+import { hang, library, hideTag, presented, station, showTag } from './furniture.js?v=38'
 import { loadingLibrary, journalForGame } from './welcome.js?v=14'
-import { cue } from './sound.js?v=33'
+import { cue } from './sound.js?v=38'
 import { number, photoLink } from './collection.js?v=31'
 import { tapActions } from './tap.js?v=22'
 
@@ -224,10 +224,13 @@ export function slides(room, view, face, tv, deck, changed) {
   }
   function release(cancel) {
     if (!hand) return
-    const {button, id, moved, start, count, wasPlaying} = hand
+    const {button, id, moved, start, count, wasPlaying, refresh} = hand
     hand = null
     if (button.hasPointerCapture(id)) button.releasePointerCapture(id)
     controls.removeAttribute('data-winding')
+    // A new journal can finish loading halfway through a drag. Apply it
+    // after this gesture settles so the finger never jumps to a new index.
+    if (refresh) queueMicrotask(refreshAlbum)
     if (!moved) return schedule()
     skipClick = true
     const translate = frames.style.translate
@@ -295,10 +298,12 @@ export function slides(room, view, face, tv, deck, changed) {
     else return
     e.preventDefault()
   })
-  window.addEventListener('loft:library', () => {
-    if (pending) select(pending,true)
+  function refreshAlbum() {
+    if (hand) hand.refresh = true
+    else if (pending) select(pending,true)
     else if (active() && !select(room.dataset.slide)) stop()
-  })
+  }
+  window.addEventListener('loft:library', refreshAlbum)
   window.addEventListener('loft:change', () => {
     // Tuning a station while a shared album is being fetched cancels
     // the pending print, even if it arrives after the new film starts.

@@ -1,6 +1,6 @@
 import { brush, clamp, ease, shape } from './paint.js'
-import { cue, wipe } from './sound.js?v=33'
-import { rainLetter } from './letter.js?v=33'
+import { cue, wipe } from './sound.js?v=38'
+import { rainLetter } from './letter.js?v=38'
 
 const { sin, cos, PI } = Math
 const root = document.documentElement

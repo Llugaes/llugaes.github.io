@@ -178,6 +178,16 @@ html[data-motion=on] .in-hand > div { animation: catch-print .23s cubic-bezier(.
   cursor:pointer;
 }
 .cinema .loft-panel-tv-actions span { max-width: 45%; line-height:1.42; color:#d6d5e2; font-size:13px }
+.cinema .tv-level { position:relative; display:flex; flex:none; align-items:center; gap:6px }
+.cinema .tv-level [data-tv-sound] {
+  display:grid; place-items:center; flex:none; min-width:34px;
+  padding:5px; border:1px solid #efc18366; color:#ffdfab; background:#242436;
+}
+.cinema .tv-level [data-tv-sound]:is(:hover,:focus-visible) { background:#524133 }
+.tv-level svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.tv-level [aria-pressed=true] .silent, .tv-level [aria-pressed=false] .audible { display:none }
+.cinema .tv-level [data-tv-volume] { flex:none; width:clamp(58px,6vw,98px); height:26px; margin:0 }
+.cinema [data-tv-status] { text-align:center; text-wrap:balance }
 .cinema .loft-panel-tv-actions [data-snap]:not([hidden]) {
   display:inline-flex; align-items:center; justify-content:center; gap:6px;
   background:#262638; color:#ffe5b4; border:1px solid #efc18380;
@@ -235,13 +245,7 @@ html[data-motion=on] .in-hand > div { animation: catch-print .23s cubic-bezier(.
   .disc-sides button { padding:.24em .55em; min-height:25px }
 }
 @media (max-width:720px), (max-height:540px) {
-  .cinema .loft-panel-tv-actions:has([data-snap]:not([hidden])) [data-tv-status] {
-    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
-  }
   .cinema .loft-panel-tv-actions:has([data-snap]:disabled:not([hidden])) [data-snap] {display:none}
-  .cinema .loft-panel-tv-actions:has([data-snap]:disabled:not([hidden])) [data-tv-status] {
-    position:static; width:auto; height:auto; clip-path:none;
-  }
   .cinema .loft-panel-tv-actions [data-snap] { min-width:0; gap:3px }
   .cinema [data-snap] svg { width:14px; height:14px }
 }
@@ -356,6 +360,8 @@ html[data-motion=on] .in-hand > div { animation: catch-print .23s cubic-bezier(.
   .cinema .loft-panel-tv-actions button { min-height:30px; padding:4px 8px; min-width:54px; font-size:12px }
   .cinema .loft-panel-tv-actions span { font-size:11px }
   .cinema .loft-panel-tv-actions input { flex:1 1 64px }
+  .cinema .loft-panel-tv-actions [data-tv-time] { flex:1 1 48px; width:0 }
+  .cinema .loft-panel-tv-actions .tv-level [data-tv-sound] { min-width:32px; padding:4px }
   .dial .bili-station { min-height:33px; font-size:12px }
   .dial-top button { min-width:29px; height:30px }
   .portrait-wall a img { max-height:51dvh }
@@ -389,4 +395,27 @@ html[data-motion=on] .in-hand > div { animation: catch-print .23s cubic-bezier(.
   .dial { max-height:31%; gap:6px 12px }
   .reel-slot { height:18svh }
   .bili-links :is(.gold,a.outline) { padding-inline:9px; font-size:12px }
+}
+/* At phone widths keep both sliders out of the picture. The full-width
+   playhead is also easier to seek with a thumb than a narrow inline range. */
+@media (max-width:580px) and (min-height:461px) {
+  .cinema .loft-panel-tv-actions { flex-wrap:wrap; padding:1px 3px 4px; gap:1px 6px }
+  .cinema .loft-panel-tv-actions [data-tv-time] {
+    order:-1; flex:1 0 100%; margin:0; height:24px;
+  }
+  .cinema .tv-level { gap:3px }
+  .cinema .tv-level [data-tv-volume] { width:clamp(48px,16vw,82px) }
+  .cinema .loft-panel-tv-actions [data-tv-status] { min-width:0; flex:1; line-height:1.2 }
+  .cinema .loft-panel-tv-actions [data-snap] { padding-inline:5px }
+  .cinema-screen::after { display:none }
+}
+@media (max-height:460px), (max-width:359px) {
+  .cinema .loft-panel-tv-actions { gap:2px 5px }
+  .cinema .loft-panel-tv-actions [data-snap]:not([hidden]) {
+    font-size:0; gap:0; min-width:32px; padding-inline:4px;
+  }
+  .cinema [data-snap] svg { width:18px; height:18px }
+  .cinema .tv-level { gap:3px }
+  .cinema .tv-level [data-tv-volume] { width:50px }
+  .cinema .loft-panel-tv-actions [data-tv-status] { max-width:48px; line-height:1.22 }
 }
