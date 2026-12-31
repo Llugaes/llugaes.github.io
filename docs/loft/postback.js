@@ -1,5 +1,5 @@
 import { cue } from './sound.js?v=38'
-import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=38'
+import { lookup, exhibit, hang, switchTo, discFilm } from './furniture.js?v=39'
 import { channels, stationId } from './programs.js?v=15'
 import { dayLink, openingLine } from './dates.js?v=31'
 import { geometry } from './compositions.js?v=25'

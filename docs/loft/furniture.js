@@ -1,6 +1,6 @@
 import { byId, byStation, channels, featured, filmLabel, stationId } from './programs.js?v=15'
 import { art, books, boxLink, medium, number, original, validId } from './collection.js?v=31'
-import { tuneTelevision, continuousPlayback } from './trailer.js?v=38'
+import { tuneTelevision, continuousPlayback, planNextAudio } from './trailer.js?v=39'
 import { journalForGame, loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=38'
 import { Lineup } from './lineup.js?v=19'
@@ -338,6 +338,7 @@ export function dialIndex(step) {
   return outside ? (step > 0 ? 0 : featured.length - 1) : next(program + step, featured.length)
 }
 const hop = (step, play = false) => switchTo(dialIndex(step), play)
+planNextAudio(() => cycling() && (lineup.first || channels[dialIndex(1)]))
 function refresh() {
   const snapshot = journalForGame()
   const fresh = snapshot ? books(snapshot, prints) : programs

@@ -1,6 +1,6 @@
 import { cue } from './sound.js?v=38'
-import { library, presented, onWall, wallStill, hideTag, showTag } from './furniture.js?v=38'
-import { takePicture } from './trailer.js?v=38'
+import { library, presented, onWall, wallStill, hideTag, showTag } from './furniture.js?v=39'
+import { takePicture } from './trailer.js?v=39'
 import { photos, sendPrint, wrap } from './postage.js?v=35'
 import { tapActions } from './tap.js?v=22'
 

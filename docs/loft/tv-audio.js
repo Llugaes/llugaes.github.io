@@ -5,6 +5,7 @@ import { roomAudio } from './sound.js?v=38'
 function trackFor(channel) {
   return channel.src?.match(/\/(blade|silk|sora|sword|duel)\.mp4$/)?.[1] || 'effects'
 }
+const assetFor = track => track === 'effects' ? 'tv-air' : 'tv-' + track
 
 // The store supplies picture-only renditions. Make quiet cuts from the
 // *displayed* frames. No second player, audio playlist or cross-origin read.
@@ -57,7 +58,7 @@ export function televisionAudio(film, playing, draw) {
     if (stored > 0 && stored <= 1) level = stored
     muted = localStorage.getItem('loft-tv-sound') === 'off'
   } catch {}
-  let voice, loading, failed, retry, retried = false
+  let voice, loading, prepared, failed, retry, retried = false
   const live = () => !muted && roomAudio.ready && !waiting && !film.paused && !film.ended &&
     !film.seeking && film.readyState >= 2 && playing()
 
@@ -104,8 +105,21 @@ export function televisionAudio(film, playing, draw) {
     if (media.playbackRate !== film.playbackRate) media.playbackRate = film.playbackRate
     media.volume = level * roomAudio.level
   }
-  function nativeTrack(channel, track, name, loop) {
-    const media = new Audio(roomAudio.file(name))
+  // Start the download alongside the picture, or in the last few seconds
+  // of the preceding film. Only start() can route a sound to the speakers.
+  function prepare(channel) {
+    if (!channel || muted || !roomAudio.ready || navigator.connection?.saveData ||
+        channel === failed || channel === voice?.channel || channel === loading?.channel) return
+    const name = assetFor(trackFor(channel))
+    if (prepared?.name === name) return
+    if (roomAudio.context) prepared = { name, buffer: roomAudio.load(name) }
+    else {
+      const media = new Audio(roomAudio.file(name))
+      media.preload = 'auto'
+      prepared = { name, media }
+    }
+  }
+  function nativeTrack(channel, track, media, loop) {
     media.loop = loop
     media.preservesPitch = false
     // On WebKit a seek on a fresh, cached MP3 can stall it permanently at
@@ -127,10 +141,14 @@ export function televisionAudio(film, playing, draw) {
   function start(channel) {
     const track = trackFor(channel)
     const loop = track === 'effects'
-    const name = loop ? 'tv-air' : 'tv-' + track
-    if (!roomAudio.context) return nativeTrack(channel, track, name, loop)
+    const name = assetFor(track)
+    const ready = prepared?.name === name ? prepared : null
+    prepared = null
+    if (!roomAudio.context)
+      return nativeTrack(channel, track, ready?.media || new Audio(roomAudio.file(name)), loop)
     const ticket = loading = { channel }
-    roomAudio.load(name).then(buffer => {
+    const audio = ready?.buffer || roomAudio.load(name)
+    audio.then(buffer => {
       if (loading !== ticket) return
       loading = null
       if (live() !== channel) return
@@ -230,5 +248,5 @@ export function televisionAudio(film, playing, draw) {
     sync()
     voice?.sample?.()
   })
-  return { sync, reset, bind, status, unmuted: () => !muted && roomAudio.ready }
+  return { sync, reset, prepare, bind, status, unmuted: () => !muted && roomAudio.ready }
 }

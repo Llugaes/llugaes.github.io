@@ -192,6 +192,60 @@ def television(p,qa,home,probe):
     qa.log('PASS metered TV, default, V, seek, pause, volume, mute, retune, poster, hidden and saved preferences',levels)
 
 
+def queue(p,qa,home,probe):
+    p.add_init_script(probe+meter+r"""
+    {
+      const request=window.fetch
+      window.upcoming=[]
+      window.fetch=async (...args)=>{
+        if(!String(args[0]).endsWith('tv-sword.mp3'))return request(...args)
+        upcoming.push(mix.film().currentSrc.split('/').pop())
+        const r=await request(...args)
+        await new Promise(done=>setTimeout(done,900))
+        return r
+      }
+    }
+    """)
+    # Firefox can already have played the harness's initial Blade visit.
+    # Count requests from the actual three-title invitation, including loads
+    # which might be fulfilled from the HTTP cache.
+    begin=len(p.requests)
+    p.goto(home+'?motion=on&play='+qa.SILK+'&next=steam-3974650.steam-4115450&hold=1',wait_until='domcontentloaded')
+    qa.movie(p,'silk')
+    p.keyboard.press('Shift')
+    sounding(p,'silk')
+    p.evaluate("async()=>{window.queueCheck=await import('./loft/furniture.js?v=39')}")
+    p.evaluate("mix.film().currentTime=mix.film().duration-7.9")
+    p.wait_for_timeout(500)
+    assert not p.evaluate('upcoming.length')
+    p.locator('.stereo').click()
+    qa.ready(p,'tv')
+    p.locator('[data-tv-play]').click()
+    stopped(p)
+    p.evaluate("queueCheck.lineup.hold(false)")
+    p.locator('[data-tv-time]').fill('16.1')
+    p.wait_for_timeout(370)
+    assert not p.evaluate('upcoming.length')
+    p.locator('[data-tv-sound]').click()
+    p.locator('[data-tv-play]').click()
+    p.wait_for_timeout(450)
+    assert not p.evaluate('upcoming.length')
+    p.locator('[data-tv-sound]').click()
+    sounding(p,'silk')
+    p.wait_for_function("upcoming.length===1",timeout=2400)
+    assert p.evaluate("upcoming[0]==='silk.mp4'")
+    assert not any('tv-blade.mp3' in u for u in p.requests[begin:])
+    p.wait_for_timeout(1350)
+    sounding(p,'silk')
+    assert p.evaluate("!mix.voices.some(r=>r.name==='tv-sword')")
+    p.wait_for_function("mix.film().currentSrc.endsWith('/sword.mp4')",timeout=10000)
+    row=sounding(p,'sword')
+    assert p.evaluate("upcoming.length===1") and row['offset']<.3,row
+    assert not any('tv-blade.mp3' in u for u in p.requests[begin:])
+    assert not p.evaluate("mix.voices.some(r=>r.name==='tv-blade')")
+    qa.log('PASS prepared only the next track, no early playback, respecting hold, pause and mute',row['offset'])
+
+
 def interruptions(p,qa,home,probe):
     """Hold the first response across a channel change, then fail two loads."""
     p.add_init_script(probe+meter+r"""

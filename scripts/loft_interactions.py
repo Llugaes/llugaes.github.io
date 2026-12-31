@@ -90,7 +90,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         p = qa.visit(browser,home,390 if touch or portrait else 1440,844 if touch or portrait else 900,
                      'reduce' if reduced else 'no-preference',touch,
                      '?play='+qa.BLADE if reduced else '?motion=on&play='+qa.BLADE,muted=muted)
-        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=38')}")
+        p.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=39')}")
         p.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length > 0")
         return p
 
@@ -953,7 +953,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Get a real short row from the current collection. In the original
         # five-column layout the two steam-384… matches triggered a -1 index.
         query = page.evaluate("""async()=>{
-          const {library}=await import('./loft/furniture.js?v=38')
+          const {library}=await import('./loft/furniture.js?v=39')
           const {selectBooks}=await import('./loft/collection.js?v=31')
           const books=library(), cols=Number(document.querySelector('.woodwork').style.getPropertyValue('--columns'))
           for(const b of books)for(let n=8;n<=11;n++){
@@ -2309,7 +2309,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         row=[qa.BLADE,qa.SILK,still,sora,sword,initial[-1]]
         page.goto(home+'?motion=on&play='+qa.BLADE+'&next='+sword+'.'+qa.SILK+'&hold=1&rack='+'.'.join(row)+'#rack',wait_until='domcontentloaded')
         qa.movie(page,'blade')
-        page.evaluate("async()=>{window.lib=await import('./loft/furniture.js?v=38');window.film=document.querySelector('#tv-video')}")
+        page.evaluate("async()=>{window.lib=await import('./loft/furniture.js?v=39');window.film=document.querySelector('#tv-video')}")
         page.wait_for_function("lib.lookup('switch-0100770008dd8000') && lib.lookup('steam-1030300')?.shots.length")
         assert shelf_row(page)==row
         assert page.evaluate('lib.lineup.paused && !lib.lookup("switch-0100770008dd8000").film')
@@ -2593,7 +2593,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.wait_for_function("albumCheck.journalForGame()?.mode==='live'",timeout=18000)
         ids=page.evaluate("""async()=>{
           const {photographs}=await import('./loft/filmstrip.js?v=31')
-          const {library}=await import('./loft/furniture.js?v=38')
+          const {library}=await import('./loft/furniture.js?v=39')
           return photographs(library()).map(photo=>photo.id)
         }""")
         n=ids.index(key)
@@ -3044,7 +3044,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         base=home+'?motion=on&bay=night-rain&play='+qa.BLADE+'&next='+qa.SILK+'&wall='+qa.SILK
         page.goto(base,wait_until='domcontentloaded')
         qa.movie(page,'blade')
-        page.evaluate("async()=>{window.program=await import('./loft/furniture.js?v=38')}")
+        page.evaluate("async()=>{window.program=await import('./loft/furniture.js?v=39')}")
         page.wait_for_function("program.lookup('steam-1030300')?.review")
         page.locator('.stereo').click()
         qa.ready(page,'tv')
@@ -3358,7 +3358,7 @@ def exercise(qa, browser, home, dest=None, only=''):
     def media(page):
         page.add_init_script(probe)
         page.reload(wait_until='domcontentloaded')
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=38')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=39')}")
         qa.movie(page,'blade')
         assert not [u for u in page.requests if '/loft/sound/' in u]
         page.locator('[data-headphones]').click()
@@ -3488,7 +3488,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         # Data, neither inspecting nor cancelling a handoff starts a stream.
         page.add_init_script("Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true})")
         page.goto(home+'?motion=on&play='+qa.BLADE+'&next=steam-3974650#media='+qa.SILK,wait_until='domcontentloaded')
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=38')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=39')}")
         f=inspector(page,qa.SILK,'media')
         expect(page.locator('.waiting-cases')).to_have_attribute('data-top','steam-3974650')
         assert page.eval_on_selector('video','v=>v.paused&&!v.currentSrc')
@@ -3541,7 +3541,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         page.add_init_script("""const native=HTMLCanvasElement.prototype.getContext;
             HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:native.call(this,type,...args)}""")
         page.reload(wait_until='domcontentloaded')
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=38')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=39')}")
         page.wait_for_function("libraryCheck.lookup('steam-1030300')?.shots.length>0")
         expect(page.locator('html')).to_have_attribute('data-motion','off')
         f=cabinet(page,qa.SILK,'media')
@@ -3604,7 +3604,7 @@ def exercise(qa, browser, home, dest=None, only=''):
     def post(page):
         page.add_init_script(probe+"""Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>window.mailURL=t}})""")
         page.goto(home+'?motion=on&bay=night&play='+qa.BLADE+'&wall='+qa.SILK+'&photo=steam-3567847603&next=steam-3974650&hold=1',wait_until='domcontentloaded')
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=38')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=39')}")
         qa.movie(page,'blade')
         page.wait_for_function("libraryCheck.onWall()?.id==='steam-3567847603'")
         assert not any('harbor.mp3' in url or 'qrcode-2' in url for url in page.requests)
@@ -3708,7 +3708,7 @@ def exercise(qa, browser, home, dest=None, only=''):
         expect(page.locator('html')).to_have_attribute('data-light','on')
         expect(page.locator('html[data-rain]')).to_have_count(0)
         assert urlsplit(link).fragment==urlsplit(page.url).fragment
-        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=38')}")
+        page.evaluate("async()=>{window.libraryCheck=await import('./loft/furniture.js?v=39')}")
         assert page.evaluate('libraryCheck.lineup.ids')==['steam-3974650']
         assert page.evaluate('libraryCheck.onWall().id')=='steam-3567847603'
         qa.log('PASS ferry cancellation, keyboard, 4 sounds, PNG, stamp drag + cancel, wall, TV frame, keyboard shot, verified queue and wall')
@@ -4032,10 +4032,13 @@ def exercise(qa, browser, home, dest=None, only=''):
     def pass_pad(page):
         print_pass_pad(page,qa)
 
-    from audio_checks import television, paws, interruptions
+    from audio_checks import television, paws, interruptions, queue
 
     def tv_audio(page):
         television(page,qa,home,probe)
+
+    def tv_advance(page):
+        queue(page,qa,home,probe)
 
     def tv_retry(page):
         interruptions(page,qa,home,probe)
@@ -4043,7 +4046,7 @@ def exercise(qa, browser, home, dest=None, only=''):
     def cursor_audio(page):
         paws(page,qa,home,probe)
 
-    for action in [tv_audio,tv_retry,cursor_audio,post_wall_drag,pass_ticket,pass_touch,pass_pad,post_wall_loop,post_wall_pad,post_wall_touch,post_reel,post_reel_pad,post_reel_touch,replay,replay_cancel,replay_pad,replay_touch,post,post_paths,post_touch,post_data,post_return,post_wall,post_wall_phone,media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
+    for action in [tv_audio,tv_advance,tv_retry,cursor_audio,post_wall_drag,pass_ticket,pass_touch,pass_pad,post_wall_loop,post_wall_pad,post_wall_touch,post_reel,post_reel_pad,post_reel_touch,replay,replay_cancel,replay_pad,replay_touch,post,post_paths,post_touch,post_data,post_return,post_wall,post_wall_phone,media,media_touch,media_side,inserts,media_paper,media_data,audio,move,touch,still,network,pad,sky,share,letter,print_frame,darkroom,sides,keys,direct,backup,pile,recovery,segments,save_data,calendar,day_phone,calendar_data,sofa,sofa_phone,turn_bay,turn_dark,project,spin,matinee,reel_touch,reel_modes,reel_pv,rack,rack_touch,rack_keys,rack_glide,rack_queue,rack_data,slides,slides_touch,slide_modes,slide_pad,slide_paths,slide_recovery,slide_wind,rail,rail_touch,rail_back,rail_data,rail_preview]:
         if only and only!=action.__name__:
             continue
         # Firefox suppresses mouse PointerEvents in touch-only emulation.

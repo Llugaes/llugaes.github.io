@@ -1,5 +1,5 @@
 import { geometry } from './compositions.js?v=25'
-import { hideTag, lineup, presented } from './furniture.js?v=38'
+import { hideTag, lineup, presented } from './furniture.js?v=39'
 import { byStation } from './programs.js?v=15'
 import { admission } from './admission.js?v=36'
 import { cue } from './sound.js?v=38'

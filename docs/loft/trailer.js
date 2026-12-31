@@ -1,6 +1,6 @@
 import { TV_CONFIG } from '../art-study-video-config.js?v=11'
 import { capture } from './stills.js?v=35'
-import { televisionAudio } from './tv-audio.js?v=38'
+import { televisionAudio } from './tv-audio.js?v=39'
 
 // One picture source serves both the glass in the painting and the enlarged
 // player. Moving the video keeps the buffer, current time and user's pause.
@@ -57,6 +57,16 @@ const wanted = () =>
   (panel ? requested : visible && !edition() && !navigator.connection?.saveData)
 const hasDecodedFrame = () => film.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && film.videoWidth > 0
 const audio = televisionAudio(film, () => state === 'playing' && frame && wanted() && channel, show)
+film.addEventListener('play', () => {
+  if (wanted() && !frame) audio.prepare(channel)
+})
+export function planNextAudio(upNext) {
+  film.addEventListener('timeupdate', () => {
+    if (!film.dataset.track || film.paused || film.seeking || film.ended || !continuousPlayback()) return
+    if (channel?.scenes && sceneIndex + 1 < channel.scenes.length) return
+    if (film.duration - film.currentTime <= 8) audio.prepare(upNext())
+  })
+}
 // Only called after the visitor explicitly selects the embedded live player.
 // Leave further volume changes to the player's own controls.
 export function livePlayer(url) {

@@ -1,5 +1,5 @@
 import { glassMatrix } from './compositions.js?v=25'
-import { fitTelevision } from './trailer.js?v=38'
+import { fitTelevision } from './trailer.js?v=39'
 import { fly } from './seaplane.js?v=7'
 import { brush, ease, clamp } from './paint.js'
 const { sin, cos, PI } = Math

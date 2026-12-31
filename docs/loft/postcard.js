@@ -1,10 +1,10 @@
-import { library, wallStill } from './furniture.js?v=38'
+import { library, wallStill } from './furniture.js?v=39'
 import { loadingLibrary } from './welcome.js?v=14'
 import { cue } from './sound.js?v=38'
 import { develop, frameStep } from './stills.js?v=35'
 import { address, photos, wrap, seal, mailLink, readMail, freshPrint } from './postage.js?v=35'
 import { tapActions } from './tap.js?v=22'
-import { reverse } from './postback.js?v=38'
+import { reverse } from './postback.js?v=39'
 import { flipbook } from './flipbook.js?v=38'
 
 const names = ['晴湾','月夜','雨港']
